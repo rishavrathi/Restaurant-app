@@ -1,0 +1,13 @@
+{
+  "name": "resto",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "db:generate": "pnpm -F @resto/db generate",
+    "db:migrate": "pnpm -F @resto/db migrate",
+    "db:studio": "pnpm -F @resto/db studio"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

@@ -4,6 +4,17 @@ You are building `apps/mobile`, the React Native Expo app for the restaurant pla
 
 Read this whole file before you write anything. Then read the files listed under "Read first". Do not skip that step. Most of what "consistent with the web" means lives in those files, not here.
 
+## Run it end to end without stopping
+
+This is one unattended run. Nobody is watching, and nobody will answer a question until it is over.
+
+- Build the whole thing, start to finish, in one go: Step 1 through Step 5, the review, the fixes, the push and the PR.
+- Do not stop, pause, hand back or end your turn before the PR is open. Not after a step, not after a slice, not to report progress.
+- Do not ask clarifying questions, and do not ask for confirmation or approval. When something is unclear, pick the option that best fits `plan.md`, the shipped web dashboard and this file, write the choice down, and keep going.
+- When something fails or blocks you, work around it, note it, and move on to the next piece. One broken piece never stops the rest.
+- Put every open question, assumption, workaround and skipped item in a "Decisions and open questions" section of the PR description. Everything else waits until after the PR.
+- Tell every subagent the same: finish its slice completely, ask nothing, and return only when the slice is done.
+
 ## Working rules
 
 These come from the repo owner and override any default you have.

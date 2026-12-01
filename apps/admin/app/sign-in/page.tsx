@@ -19,7 +19,8 @@ export default function SignIn() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [code, setCode] = useState(['', '', '', '', '', ''])
-  const [sent, setSent] = useState('')
+  const [token, setToken] = useState('')
+  const [demo, setDemo] = useState(false)
   const [busy, setBusy] = useState(false)
   const cells = useRef<(HTMLInputElement | null)[]>([])
 
@@ -28,7 +29,7 @@ export default function SignIn() {
     if (mounted && me(s)) router.replace('/dashboard')
   }, [mounted, s, router])
 
-  const sendCode = (value = email) => {
+  const sendCode = async (value = email) => {
     const r = canSignIn(s, value)
     if (!r.ok) {
       setError(r.reason)
@@ -36,25 +37,40 @@ export default function SignIn() {
     }
     setError('')
     setBusy(true)
-    setTimeout(() => {
-      setSent('563051')
-      setCode(['', '', '', '', '', ''])
-      setStep('code')
-      setBusy(false)
-      setTimeout(() => cells.current[0]?.focus(), 50)
-    }, 500)
+    const res = await fetch('/api/otp/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: value }) }).catch(() => null)
+    const local = !res || res.status === 404 || res.status === 405
+    const data = res && !local ? await res.json().catch(() => ({})) : {}
+    setBusy(false)
+    if (!local && (!res?.ok || !data.token)) return setError(data.error ?? 'The code email could not be sent. Try again in a minute.')
+    setDemo(local)
+    setToken(local ? '' : data.token)
+    setCode(['', '', '', '', '', ''])
+    setStep('code')
+    setTimeout(() => cells.current[0]?.focus(), 50)
   }
 
-  const verify = (digits: string[]) => {
+  const verify = async (digits: string[]) => {
     const value = digits.join('')
-    if (value.length < 6) return
-    if (value !== sent) {
-      setError('That code does not match. Check the latest email, or send a new code.')
-      return
+    if (value.length < 6 || busy) return
+    setBusy(true)
+    if (demo) {
+      if (value !== '563051') {
+        setBusy(false)
+        return setError('That code does not match. Check the latest email, or send a new code.')
+      }
+    } else {
+      const res = await fetch('/api/otp/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, code: value }) }).catch(() => null)
+      const data = res ? await res.json().catch(() => ({})) : {}
+      if (!res?.ok || data.email !== email.trim().toLowerCase()) {
+        setBusy(false)
+        return setError(data.error ?? 'Could not check the code. Try again.')
+      }
     }
     const r = canSignIn(s, email)
-    if (!r.ok) return setError(r.reason)
-    setBusy(true)
+    if (!r.ok) {
+      setBusy(false)
+      return setError(r.reason)
+    }
     signIn(r.person.id)
     router.replace('/dashboard')
   }
@@ -137,12 +153,14 @@ export default function SignIn() {
                   We sent a code to <span className="a-strong">{mask(email)}</span>. It works for 10 minutes.
                 </p>
               </div>
-              <div className="a-banner is-accent">
-                <Info aria-hidden="true" />
-                <span>
-                  Demo mode, so no email goes out. Your code is <strong className="a-num">{sent}</strong>.
-                </span>
-              </div>
+              {demo && (
+                <div className="a-banner is-accent">
+                  <Info aria-hidden="true" />
+                  <span>
+                    Local preview, so no email goes out. Use <strong className="a-num">563051</strong>.
+                  </span>
+                </div>
+              )}
               <fieldset className="a-field" style={{ border: 0, padding: 0, margin: 0 }}>
                 <legend className="a-field-label" style={{ marginBottom: 8 }}>Six-digit code</legend>
                 <div className="a-otp">

@@ -812,30 +812,30 @@ Control
 
 ### Phase 3: mobile app, kitchen and waiter
 
-- [ ] Expo app with email code sign-in
-- [ ] Role switcher for people with several roles
-- [ ] Push notification setup
+- [x] Expo app with email code sign-in
+- [x] Role switcher for people with several roles
+- [x] Push notification setup
 
 Kitchen view
 
-- [ ] Station picker
-- [ ] Ticket grid with age colours from station time limits
-- [ ] Start, bump item and bump ticket
-- [ ] Reorder tickets by hand
-- [ ] Fire held courses
-- [ ] All-day item counts
+- [x] Station picker
+- [x] Ticket grid with age colours from station time limits
+- [x] Start, bump item and bump ticket
+- [x] Reorder tickets by hand
+- [x] Fire held courses
+- [x] All-day item counts
 - [ ] Change and cancel alerts that stay until acknowledged
-- [ ] Mark items unavailable and available
-- [ ] Waste log entry
-- [ ] Tablet and large screen layouts
+- [x] Mark items unavailable and available
+- [x] Waste log entry
+- [x] Tablet and large screen layouts
 
 Waiter view
 
-- [ ] Delivery list of ready dishes by table, oldest first
-- [ ] Tick a dish delivered
-- [ ] Guest requests with acknowledge and close
-- [ ] Table list with states
-- [ ] Open a table and show its code
+- [x] Delivery list of ready dishes by table, oldest first
+- [x] Tick a dish delivered
+- [x] Guest requests with acknowledge and close
+- [x] Table list with states
+- [x] Open a table and show its code
 
 ### Phase 4: desktop app
 
@@ -851,9 +851,9 @@ Waiter view
 ### Phase 5: mobile admin view
 
 - [ ] Every phase 1 feature in React Native, on the shared `queries` hooks
-- [ ] Approvals by push notification with approve and reject from the notification
-- [ ] Phone layouts for the floor, orders and bills
-- [ ] Print bills through the system print dialog
+- [x] Approvals by push notification with approve and reject from the notification
+- [x] Phone layouts for the floor, orders and bills
+- [x] Print bills through the system print dialog
 
 ### Phase 6: stock and purchasing
 

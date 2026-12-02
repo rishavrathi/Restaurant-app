@@ -19,7 +19,7 @@ export default function ClearancePage() {
   return (
     <Screen
       back="More"
-      title="Daily clearance"
+      title="Close the day"
       sub="Match what each payment method recorded against what actually arrived: cash counted, card and QR settlements. Closing a day locks its bills."
       footer={
         !day.closed ? (

@@ -5,7 +5,7 @@ import { ArrowUpRight, UtensilsCrossed } from '@/components/icons'
 import { cancelBooking, dietOk, fmtDateLong, fmtTime, joinWait, leaveWait, setPreorder, userBookings, userWait, waitPosition, type Booking } from '@resto/core'
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
-import { Button, ConfirmSheet, Field, Food, Press, Row, SearchInput, Section, Sheet, Status, Stepper, T, toast } from '@/components'
+import { Button, ConfirmSheet, SlideAction, Field, Food, Press, Row, SearchInput, Section, Sheet, Status, Stepper, T, toast } from '@/components'
 import { useUser } from '@/lib/session'
 import { useTick } from '@/lib/hooks'
 import { UserScreen } from '@/views/user/head'
@@ -88,11 +88,11 @@ export default function Visit() {
             <Button size="md" variant="ghost" label="Leave the waitlist" onPress={() => { leaveWait(wait.id); toast('You left the waitlist.') }} />
           </View>
         ) : (
-          <View style={{ gap: 16, paddingVertical: 20, borderRadius: radius.lg, backgroundColor: c.surface }}>
+          <View style={{ gap: 20, paddingVertical: 24, paddingHorizontal: 8, borderRadius: radius.lg, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
             <T v="bodyS" c="ink-muted" align="center">{waiting ? `${waiting} ${waiting === 1 ? 'party is' : 'parties are'} waiting now. How many of you?` : 'No queue right now. How many of you?'}</T>
             <Wheel horizontal size={64} label="Party size" values={Array.from({ length: 20 }, (_, i) => i + 1)} value={party} onChange={setParty} render={(p, on) => <T v={on ? 'displayM' : 'title'} c={on ? 'ink' : 'ink-muted'} tabular style={{ height: 72, lineHeight: 72 }}>{p}</T>} />
-            <View style={{ paddingHorizontal: 16 }}>
-              <Button block size="lg" variant="primary" label={`Join the waitlist for ${party}`} style={{ borderRadius: radius.pill }} onPress={() => { const r = joinWait(party); toast(r.msg, { tone: r.ok ? 'success' : 'danger' }) }} />
+            <View style={{ paddingHorizontal: 12, paddingBottom: 4 }}>
+              <SlideAction key={party} height={64} label={`Slide to join the waitlist · ${party}`} doneLabel="You’re on the waitlist" onCommit={() => { const r = joinWait(party); toast(r.msg, { tone: r.ok ? 'success' : 'danger' }) }} />
             </View>
           </View>
         )}
@@ -164,14 +164,15 @@ function PreorderSheet({ booking, onClose }: { booking?: Booking; onClose: () =>
       title="Pre-order food"
       sub="The kitchen starts it shortly before you arrive. Pay at the table as usual."
       footer={
-        <Button
-          block
-          variant="primary"
-          label="Save pre-order"
-          onPress={() => {
+        <SlideAction
+          key={booking?.id}
+          height={64}
+          label="Slide to save the pre-order"
+          doneLabel="Pre-order saved"
+          onCommit={() => {
             setPreorder(booking!.id, Object.entries(qty).filter(([, n]) => n > 0).map(([itemId, n]) => ({ itemId, qty: n })))
             toast('Pre-order saved.')
-            onClose()
+            setTimeout(onClose, 600)
           }}
         />
       }

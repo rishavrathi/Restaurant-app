@@ -4,9 +4,9 @@ import Animated, { Easing, FadeInDown } from 'react-native-reanimated'
 import { router } from 'expo-router'
 import { QrCode, Wallet } from '@/components/icons'
 import { nextReward, tierOf, type State, type User } from '@resto/core'
-import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { IconButton, Press, Screen, Sheet, T } from '@/components'
+import { MemberCard } from './member'
 
 export function WalletButton() {
   const [open, setOpen] = useState(false)
@@ -37,29 +37,16 @@ export function UserScreen({ title, sub, children, eyebrow, back, footer }: { ti
 }
 
 export function PointsCard({ s, user, onPress }: { s: State; user: User; onPress?: () => void }) {
-  const { c } = useTheme()
+  const [w, setW] = useState(0)
   const reward = nextReward(s, user)
   const { tier } = tierOf(s, user)
   const short = Math.max(reward.points - user.points, 0)
   const p = Math.min(1, user.points / Math.max(reward.points, 1))
   return (
-    <Press onPress={onPress} disabled={!onPress} scale={0.97} accessibilityLabel={`${user.points} points, ${tier.name} member. ${short ? `${short} more for ${reward.name.toLowerCase()}` : `${reward.name} is ready`}`} style={{ flex: 1, minWidth: 168, maxWidth: 240, padding: 20, gap: 14, borderRadius: radius.md, backgroundColor: c.surface }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <T v="label" c="ink-muted">{tier.name}</T>
-        <Press onPress={goCard} accessibilityLabel="Show member QR" hitSlop={8} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c['surface-2'], alignItems: 'center', justifyContent: 'center' }}>
-          <QrCode size={18} color={c.ink} />
-        </Press>
-      </View>
-      <View style={{ gap: 2 }}>
-        <T v="displayM" tabular>{user.points}</T>
-        <T v="caption" c="ink-muted">points</T>
-      </View>
-      <View style={{ gap: 8 }}>
-        <View style={{ height: 4, borderRadius: 2, backgroundColor: c['surface-3'], overflow: 'hidden' }}>
-          <View style={{ width: `${p * 100}%`, height: '100%', backgroundColor: c.accent }} />
-        </View>
-        <T v="caption" c="ink-muted" numberOfLines={2}>{short ? `${short} more for ${reward.name.toLowerCase()}` : `${reward.name} is ready`}</T>
-      </View>
+    <Press onPress={onPress} disabled={!onPress} scale={0.97} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessibilityLabel={`${user.points} points, ${tier.name} member. ${short ? `${short} more for ${reward.name.toLowerCase()}` : `${reward.name} is ready`}`} style={{ flex: 1, minWidth: 168, maxWidth: 240 }}>
+      {w ? (
+        <MemberCard compact width={w} tilt={false} name={user.name} points={user.points} tier={tier.name} tierId={tier.id} progress={p} foot={short ? `${short} more for ${reward.name.toLowerCase()}` : `${reward.name} is ready`} extra={<Press onPress={goCard} accessibilityLabel="Show member QR" hitSlop={8} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#ffffff59', alignItems: 'center', justifyContent: 'center' }}><QrCode size={18} color="#1b1a17" /></Press>} />
+      ) : <View style={{ height: 176 }} />}
     </Press>
   )
 }

@@ -14,6 +14,7 @@ export function useTick(ms = 30_000) {
 export const haptic = {
   select: () => Haptics.selectionAsync().catch(() => {}),
   add: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}),
+  level: (i: number) => Haptics.impactAsync([Haptics.ImpactFeedbackStyle.Soft, Haptics.ImpactFeedbackStyle.Light, Haptics.ImpactFeedbackStyle.Medium, Haptics.ImpactFeedbackStyle.Heavy][Math.max(0, Math.min(3, i))]!).catch(() => {}),
 }
 
 export function useLayout() {
@@ -64,7 +65,8 @@ export function onColor(hex: string) {
     const x = v / 255
     return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)
   })
-  return 0.2126 * ch[0]! + 0.7152 * ch[1]! + 0.0722 * ch[2]! > 0.4 ? '#141415' : '#ffffff'
+  const L = 0.2126 * ch[0]! + 0.7152 * ch[1]! + 0.0722 * ch[2]!
+  return (L + 0.05) / 0.059 >= 1.05 / (L + 0.05) ? '#1b1a17' : '#ffffff'
 }
 
 export function useArm() {

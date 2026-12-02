@@ -1,39 +1,64 @@
 import { useEffect } from 'react'
-import { Text, View, useWindowDimensions } from 'react-native'
-import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
-import Svg, { G, Path } from 'react-native-svg'
+import { Image, Text, View, useWindowDimensions } from 'react-native'
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
+import Svg, { Circle, Path, Rect } from 'react-native-svg'
+import { useTheme } from '@/theme'
 import { scheduleOnRN } from 'react-native-worklets'
 import { fonts, themes } from '@resto/tokens'
 
-const PIECE = 'M20 20H26A7 7 0 1 1 38 20H44A8 8 0 0 1 52 28V34A6 6 0 1 0 52 46V52A8 8 0 0 1 44 60H20A8 8 0 0 1 12 52V28A8 8 0 0 1 20 20Z'
-const CUP = 'M21 36H39L37.4 49.4A3 3 0 0 1 34.4 52H25.6A3 3 0 0 1 22.6 49.4Z'
-const HANDLE = 'M39 39.5A3.6 3.6 0 0 1 39 46.5'
-const STEAM = ['M27 31C25 29 29 27.5 27 25', 'M33 31C31 29 35 27.5 33 25']
-const BRAND = '#ff8a3d'
+const BRAND = '#0F3C65'
+const MILK = '#FFF2BA'
 const INK = themes.evening.canvas
+const grain = require('../../assets/images/grain.png')
 
-const APath = Animated.createAnimatedComponent(Path)
-
-export function Logo({ size = 40, color = BRAND, ink = INK }: { size?: number; color?: string; ink?: string }) {
+export function Bit({ size, color, hole }: { size: number; color: string; hole: string }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64" accessibilityRole="image" accessibilityLabel="Puzzles">
-      <Path d={PIECE} fill={color} />
-      <G fill="none" stroke={ink} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
-        <Path d={CUP} />
-        <Path d={HANDLE} />
-        {STEAM.map((d) => <Path key={d} d={d} />)}
-      </G>
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Circle cx={50} cy={50} r={30} fill={color} />
+      <Rect x={42} y={42} width={16} height={16} fill={hole} />
+      <Rect x={56} y={47} width={32} height={6} fill={hole} />
     </Svg>
   )
 }
 
-function Steam({ d, delay }: { d: string; delay: number }) {
-  const t = useSharedValue(1)
-  useEffect(() => {
-    t.set(withDelay(delay, withTiming(0, { duration: 360, easing: Easing.bezier(0.23, 1, 0.32, 1) })))
-  }, [t, delay])
-  const props = useAnimatedProps(() => ({ strokeDashoffset: t.value * 12 }))
-  return <APath d={d} strokeDasharray={12} animatedProps={props} />
+const DOODLES = [
+  'M18 70c14-22 40-22 46 0s-30 26-34 6 26-40 52-24',
+  'M300 40c10 10 30 8 34-6s-18-20-22-4 20 30 44 18',
+  'M330 210l40 28M338 196l40 28',
+  'M24 300c20-10 26 10 14 18s-22-14-2-26 40 6 30 26',
+  'M40 420h70M40 434h52',
+  'M318 380c-8-20 10-34 26-24s6 34-14 30-22-30 4-44',
+  'M58 560c12 0 12-14 24-14s12 14 24 14 12-14 24-14 12 14 24 14',
+  'M300 560a26 22 0 1 0 52 0a26 22 0 1 0-52 0M310 548c8-10 24-10 32 0',
+  'M40 690c24-30 60-30 70 0M60 686c0-10 30-10 30 0',
+  'M296 680l14 14m0-14l-14 14M340 720l10 10m0-10l-10 10',
+  'M180 110c0-14 12-14 12-28s-12-14-12-28M206 110c0-14 12-14 12-28s-12-14-12-28',
+  'M170 760c20-18 50-18 70 0',
+]
+
+export function Scribble({ opacity = 0.07 }: { opacity?: number }) {
+  const c = useTheme().c
+  return (
+    <Svg pointerEvents="none" width="100%" height="100%" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity }}>
+      {DOODLES.map((d, i) => <Path key={i} d={d} stroke={c.ink} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
+      <Circle cx={360} cy={120} r={4} fill={c.ink} />
+      <Circle cx={60} cy={210} r={3} fill={c.ink} />
+      <Circle cx={250} cy={640} r={4} fill={c.ink} />
+    </Svg>
+  )
+}
+
+function Mark({ size }: { size: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.225, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: BRAND, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="image" accessibilityLabel="Puzzles">
+      <Bit size={size} color={MILK} hole={BRAND} />
+      <Image source={grain} resizeMode="repeat" style={{ position: 'absolute', top: 0, left: 0, width: size, height: size, opacity: 0.35, mixBlendMode: 'overlay' }} />
+    </View>
+  )
+}
+
+export function Logo({ size = 40 }: { size?: number }) {
+  return <Mark size={size} />
 }
 
 function Ripple({ delay, size }: { delay: number; size: number }) {
@@ -42,7 +67,7 @@ function Ripple({ delay, size }: { delay: number; size: number }) {
     t.set(withDelay(delay, withTiming(1, { duration: 1100, easing: Easing.bezier(0.23, 1, 0.32, 1) })))
   }, [t, delay])
   const a = useAnimatedStyle(() => ({ opacity: (1 - t.value) * 0.5, transform: [{ scale: 0.5 + t.value * 1.4 }] }))
-  return <Animated.View style={[{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: BRAND }, a]} />
+  return <Animated.View style={[{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: MILK }, a]} />
 }
 
 function Letter({ ch, i }: { ch: string; i: number }) {
@@ -51,7 +76,7 @@ function Letter({ ch, i }: { ch: string; i: number }) {
     t.set(withDelay(560 + i * 34, withTiming(1, { duration: 420, easing: Easing.bezier(0.23, 1, 0.32, 1) })))
   }, [t, i])
   const a = useAnimatedStyle(() => ({ opacity: t.value, transform: [{ translateY: (1 - t.value) * 22 }, { rotate: `${(1 - t.value) * 8}deg` }] }))
-  return <Animated.Text style={[{ fontFamily: fonts.serif, fontSize: 44, color: themes.evening.ink, letterSpacing: -0.6 }, a]}>{ch}</Animated.Text>
+  return <Animated.Text style={[{ fontFamily: fonts.display, fontSize: 44, color: themes.evening.ink, letterSpacing: -1.3 }, a]}>{ch}</Animated.Text>
 }
 
 export function Splash({ onDone }: { onDone: () => void }) {
@@ -85,17 +110,10 @@ export function Splash({ onDone }: { onDone: () => void }) {
           </View>
         )}
         <Animated.View style={mark}>
-          <Svg width={size} height={size} viewBox="0 0 64 64">
-            <Path d={PIECE} fill={BRAND} />
-            <G fill="none" stroke={INK} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
-              <Path d={CUP} />
-              <Path d={HANDLE} />
-              {STEAM.map((d, i) => (reduced ? <Path key={d} d={d} /> : <Steam key={d} d={d} delay={60 + i * 70} />))}
-            </G>
-          </Svg>
+          <Mark size={size * 0.62} />
         </Animated.View>
         <View style={{ position: 'absolute', top: '50%', marginTop: size * 0.12, alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row' }}>{reduced ? <Text style={{ fontFamily: fonts.serif, fontSize: 44, color: themes.evening.ink, letterSpacing: -0.6 }}>Puzzles</Text> : 'Puzzles'.split('').map((ch, i) => <Letter key={i} ch={ch} i={i} />)}</View>
+          <View style={{ flexDirection: 'row' }}>{reduced ? <Text style={{ fontFamily: fonts.display, fontSize: 44, color: themes.evening.ink, letterSpacing: -1.3 }}>Puzzles</Text> : 'Puzzles'.split('').map((ch, i) => <Letter key={i} ch={ch} i={i} />)}</View>
         </View>
       </Animated.View>
     </Animated.View>

@@ -8,8 +8,8 @@ import { useMoney } from '@/lib/money'
 
 const KIND: Record<Approval['kind'], { Icon: LucideIcon; word: string; tone: string }> = {
   discount: { Icon: Percent, word: 'Discount', tone: 'accent-soft' },
-  void: { Icon: Ban, word: 'Void', tone: 'danger-soft' },
-  refund: { Icon: Undo2, word: 'Refund', tone: 'pop-lilac' },
+  void: { Icon: Ban, word: 'Remove item', tone: 'danger-soft' },
+  refund: { Icon: Undo2, word: 'Refund', tone: 'pop-sky' },
 }
 const ST: Record<Approval['status'], [string, string]> = { pending: ['Waiting', 'pop-butter'], approved: ['Approved', 'success'], rejected: ['Rejected', 'danger'] }
 
@@ -29,7 +29,7 @@ export default function Approvals() {
     <Screen
       back="More"
       title="Approvals"
-      sub={owner ? `Admins ask here when a discount is over the ${s.settings.discountLimitBps / 100}% limit, a void comes after cooking starts, or a paid bill needs a refund.` : 'Requests you sent to the owner, and what they decided.'}
+      sub={owner ? `Admins ask here when a discount is over the ${s.settings.discountLimitBps / 100}% limit, an item is removed after cooking starts, or a paid bill needs a refund.` : 'Requests you sent to the owner, and what they decided.'}
     >
       <Segmented label="Approvals" value={view} onChange={setView} block items={[{ value: 'pending', label: 'Waiting', count: pending.length }, { value: 'history', label: 'Decided', count: history.length }]} />
 
@@ -46,7 +46,7 @@ export default function Approvals() {
                 <Card key={a.id}>
                   <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
                     <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: (c as Record<string, unknown>)[k.tone] as string, alignItems: 'center', justifyContent: 'center' }}>
-                      <k.Icon size={18} color={k.tone === 'pop-lilac' ? c['on-pop'] : c.ink} />
+                      <k.Icon size={18} color={k.tone === 'pop-sky' ? c['on-pop'] : c.ink} />
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <T v="cardTitle">{a.title}</T>

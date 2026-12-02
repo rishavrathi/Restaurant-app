@@ -18,7 +18,7 @@ export default function Notices() {
     <Screen back title="Notifications" actions={<Button label="Mark all read" variant="ghost" size="sm" disabled={!unread} onPress={markAllNotices} />}>
       {s.notices.length === 0 ? (
         <Card>
-          <Empty icon={(p) => <Bell {...p} />} title="Nothing new." body="Alerts for approvals, cash, stock and payables land here." />
+          <Empty icon={(p) => <Bell {...p} />} title="Nothing new." body="Alerts for approvals, cash, stock and bills to pay land here." />
         </Card>
       ) : (
         <View style={{ backgroundColor: c.surface, borderRadius: radius.md, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>

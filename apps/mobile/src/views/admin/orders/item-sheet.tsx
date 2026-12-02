@@ -91,7 +91,7 @@ export function ItemSheet({ item, onClose, onAdd }: { item: MenuItem | null; onC
       <Field label="Note for the kitchen">
         <Input value={note} onChangeText={setNote} placeholder="Note for the kitchen" accessibilityLabel="Note for the kitchen" />
       </Field>
-      <Field label="Course" help="Course 1 goes now. Later courses wait until you fire them.">
+      <Field label="Course" help="Course 1 goes now. Later courses wait until you send them.">
         <Segmented label="Course" block value={course} onChange={setCourse} items={[{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }]} />
       </Field>
       <Field label="Quantity">

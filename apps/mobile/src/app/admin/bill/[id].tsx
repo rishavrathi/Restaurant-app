@@ -55,7 +55,7 @@ export default function BillDetail() {
 
   return (
     <Screen back="Bills" title={heading || `Order #${t.no}`} eyebrow={`${channelLabel(t.channel)} · ${fmtDateTime(t.openedAt)}`} sub={`${t.billNo ? `Bill #${t.billNo}` : `Order #${t.no}, numbered when paid`}${t.guests ? ` · ${t.guests} guests` : ''}`}>
-      <Status token={t.kind === 'credit_note' ? 'pop-lilac' : token}>{t.kind === 'credit_note' ? 'Credit note' : word}</Status>
+      <Status token={t.kind === 'credit_note' ? 'pop-sky' : token}>{t.kind === 'credit_note' ? 'Credit note' : word}</Status>
 
       <MemberCard t={t} />
 
@@ -74,7 +74,7 @@ export default function BillDetail() {
               </View>
             </View>
             <T v="numeric" tabular>{m(l.price * l.qty)}</T>
-            {!done && l.state !== 'voided' && t.kind === 'bill' ? <IconButton label={`Void ${l.name}`} size={44} icon={(p) => <Ban {...p} />} tone={c['ink-muted']} onPress={() => setVoiding(l)} /> : null}
+            {!done && l.state !== 'voided' && t.kind === 'bill' ? <IconButton label={`Remove ${l.name}`} size={44} icon={(p) => <Ban {...p} />} tone={c['ink-muted']} onPress={() => setVoiding(l)} /> : null}
           </View>
         ))}
       </Card>
@@ -144,9 +144,9 @@ export default function BillDetail() {
       <ConfirmSheet
         open={!!voiding}
         onClose={() => setVoiding(null)}
-        title={voiding ? `Void ${voiding.qty} × ${voiding.name}?` : ''}
-        body={needsOk ? 'Cooking has started, so the owner approves this void. The item stays on the bill until then.' : 'The item comes off the bill. The kitchen sees the cancellation.'}
-        confirm={needsOk ? 'Ask to void' : 'Void item'}
+        title={voiding ? `Remove ${voiding.qty} × ${voiding.name}?` : ''}
+        body={needsOk ? 'Cooking has started, so the owner has to OK this. The item stays on the bill until then.' : 'The item comes off the bill. The kitchen sees the cancellation.'}
+        confirm={needsOk ? 'Ask the owner' : 'Remove item'}
         keepLabel="Keep item"
         note="Logged with your name and reason."
         danger

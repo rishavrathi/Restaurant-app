@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { TextInput, View, type LayoutChangeEvent, type TextInputProps } from 'react-native'
-import Animated, { Easing, Extrapolation, FadeIn, FadeInDown, ZoomIn, interpolate, withDelay, withRepeat, withSequence, withSpring, useAnimatedProps, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
+import Animated, { Easing, Extrapolation, interpolateColor, FadeIn, FadeInDown, ZoomIn, interpolate, withDelay, withRepeat, withSequence, withSpring, useAnimatedProps, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
-import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop } from 'react-native-svg'
+import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg'
 import { Check, Flame, Leaf } from '@/components/icons'
 import { fonts, radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
@@ -84,86 +84,36 @@ export function Wheel<V>({ values, value, onChange, label, horizontal, size = 56
 
 const ACircle = Animated.createAnimatedComponent(Circle)
 
-const arcPt = (cx: number, cy: number, r: number, deg: number) => [cx + r * Math.sin((deg * Math.PI) / 180), cy - r * Math.cos((deg * Math.PI) / 180)] as const
-const arcPath = (cx: number, cy: number, r: number, from: number, to: number) => {
-  const [x0, y0] = arcPt(cx, cy, r, from)
-  const [x1, y1] = arcPt(cx, cy, r, to)
-  return `M ${x0} ${y0} A ${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x1} ${y1}`
-}
-const angleAt = (x: number, y: number, cx: number, cy: number) => (Math.atan2(x - cx, cy - y) * 180) / Math.PI
+const AEllipse = Animated.createAnimatedComponent(Ellipse)
+const REEL = [['juju-dhau', 'sweet-lassi', 'yomari'], ['chicken-steam-momo', 'thakali-khana-set-veg', 'chicken-thukpa'], ['jhol-momo-chicken', 'chicken-sekuwa', 'buff-choila'], ['c-momo-buff', 'chicken-chilli', 'buff-sukuti']]
 
-export function Dial({ value, min, max, onChange, label, unit }: { value: number; min: number; max: number; onChange: (v: number) => void; label: string; unit: string }) {
-  const { c } = useTheme()
-  const W = 300
-  const H = 208
-  const R = 118
-  const cx = W / 2
-  const cy = 150
-  const SW = 110
-  const deg = -SW + ((value - min) / (max - min)) * SW * 2
-  const cur = useRef(value)
-  useEffect(() => {
-    cur.current = value
-  }, [value])
-  const move = (x: number, y: number) => {
-    const d = angleAt(x, y, cx, cy)
-    if (Math.abs(d) > SW + 30) return
-    const v = Math.round(min + ((Math.min(SW, Math.max(-SW, d)) + SW) / (SW * 2)) * (max - min))
-    if (v !== cur.current) {
-      cur.current = v
-      haptic.select()
-      onChange(v)
-    }
-  }
-  const pan = usePanGesture({
-    minDistance: 0,
-    onUpdate: (e) => {
-      'worklet'
-      scheduleOnRN(move, e.x, e.y)
-    },
-  })
-  const [kx, ky] = arcPt(cx, cy, R, deg)
-  return (
-    <GestureDetector gesture={pan}>
-      <View
-        style={{ width: W, height: H }}
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={label}
-        accessibilityValue={{ min, max, now: value, text: `${value} ${unit}` }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(e) => onChange(Math.min(max, Math.max(min, value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
-      >
-        <Svg width={W} height={H} style={{ position: 'absolute' }}>
-          {Array.from({ length: 45 }, (_, i) => {
-            const a = -SW + (i * SW * 2) / 44
-            const [x1, y1] = arcPt(cx, cy, R + 20, a)
-            const [x2, y2] = arcPt(cx, cy, R + (i % 4 ? 25 : 30), a)
-            return <Line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={a <= deg ? c.accent : c['line-strong']} strokeWidth={2} strokeLinecap="round" />
-          })}
-          <Path d={arcPath(cx, cy, R, -SW, SW)} stroke={c['surface-3']} strokeWidth={16} strokeLinecap="round" fill="none" />
-          {deg > -SW ? <Path d={arcPath(cx, cy, R, -SW, deg)} stroke={c.accent} strokeWidth={16} strokeLinecap="round" fill="none" /> : null}
-          <Circle cx={kx} cy={ky} r={15} fill={c.surface} stroke={c.accent} strokeWidth={5} />
-        </Svg>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: cy - 72, alignItems: 'center' }}>
-          <T v="displayL" tabular>{value}</T>
-          <T v="body" c="ink-muted">{unit}</T>
-        </View>
-      </View>
-    </GestureDetector>
-  )
-}
-
-function Flicker({ i, size, color, reduced }: { i: number; size: number; color: string; reduced: boolean }) {
+function Ember({ i, h, w }: { i: number; h: SharedValue<number>; w: number }) {
+  const reduced = useReducedMotion()
   const t = useSharedValue(0)
   useEffect(() => {
     if (reduced) return
-    t.value = withDelay(i * 130, withRepeat(withSequence(withTiming(1, { duration: 260 + i * 40, easing: Easing.inOut(Easing.quad) }), withTiming(-1, { duration: 300 + i * 30, easing: Easing.inOut(Easing.quad) })), -1, true))
+    t.value = withDelay(i * 260, withRepeat(withTiming(1, { duration: 1500 + (i % 3) * 300, easing: Easing.out(Easing.quad) }), -1, false))
   }, [t, i, reduced])
-  const a = useAnimatedStyle(() => ({ transformOrigin: 'bottom', transform: [{ scaleY: 1 + t.value * 0.08 }, { scaleX: 1 - t.value * 0.04 }, { rotate: `${t.value * 4}deg` }] }))
+  const x0 = w / 2 + ((i * 37) % 90) - 45
+  const a = useAnimatedStyle(() => ({ opacity: interpolate(h.value, [0.3, 1], [0, 1], Extrapolation.CLAMP) * (1 - t.value), transform: [{ translateX: x0 + Math.sin(t.value * 6 + i) * 8 }, { translateY: 120 - t.value * (90 + h.value * 50) }, { scale: 1 - t.value * 0.6 }] }))
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: 5, height: 5, borderRadius: 3, backgroundColor: i % 2 ? '#FFD45C' : '#FF8A3D' }, a]} />
+}
+
+function Tongue({ i, h, color, size }: { i: number; h: SharedValue<number>; color: string; size: number }) {
+  const reduced = useReducedMotion()
+  const t = useSharedValue(0)
+  useEffect(() => {
+    if (reduced) return
+    t.value = withDelay(i * 120, withRepeat(withSequence(withTiming(1, { duration: 240 + i * 40, easing: Easing.inOut(Easing.quad) }), withTiming(-1, { duration: 280 + i * 30, easing: Easing.inOut(Easing.quad) })), -1, true))
+  }, [t, i, reduced])
+  const from = [0.05, 0.3, 0.6][i]!
+  const a = useAnimatedStyle(() => {
+    const k = interpolate(h.value, [from, Math.min(1, from + 0.35)], [0, 1], Extrapolation.CLAMP)
+    return { opacity: k, transformOrigin: 'bottom', transform: [{ scaleY: k * (0.8 + h.value * 0.45) * (1 + t.value * 0.08) }, { scaleX: k * (1 - t.value * 0.05) }, { rotate: `${t.value * 5}deg` }] }
+  })
   return (
-    <Animated.View entering={reduced ? undefined : ZoomIn.duration(260)} style={a}>
-      <Flame size={size} color={color} fill={color} strokeWidth={1.4} />
+    <Animated.View style={[{ marginHorizontal: -size * 0.16 }, a]}>
+      <Flame size={size} color={color} fill={color} strokeWidth={1.2} />
     </Animated.View>
   )
 }
@@ -171,93 +121,152 @@ function Flicker({ i, size, color, reduced }: { i: number; size: number; color: 
 export function Heat({ value, onChange, levels, label }: { value: number; onChange: (v: number) => void; levels: { title: string; sub: string }[]; label: string }) {
   const { c } = useTheme()
   const reduced = useReducedMotion()
+  const { width: sw } = useLayout()
   const n = levels.length
-  const tones = [c['pop-mint'], c['pop-butter'], mix(c.danger, c['pop-butter'], 0.55), c.danger]
-  const tone = tones[value] ?? c.danger
   const [w, setW] = useState(0)
-  const R = 16
-  const gap = Math.max(1, (w - R * 2) / (n - 1))
-  const x = useSharedValue(R + value * gap)
+  const R = 26
+  const span = Math.max(1, w - R * 2)
+  const h = useSharedValue(value / (n - 1))
+  const last = useSharedValue(value)
   const glow = useSharedValue(0)
   useEffect(() => {
-    x.value = reduced ? R + value * gap : withSpring(R + value * gap, { damping: 18, stiffness: 260 })
-  }, [value, gap, x, reduced])
-  useEffect(() => {
-    if (reduced || value === 0) return
-    glow.value = withRepeat(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }), -1, true)
-  }, [glow, value, reduced])
+    if (reduced) return
+    glow.value = withRepeat(withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) }), -1, true)
+  }, [glow, reduced])
   const pick = (i: number) => {
+    haptic.level(i)
+    onChange(i)
+  }
+  const set = (i: number) => {
     const k = Math.min(n - 1, Math.max(0, i))
-    if (k === value) return
-    haptic.select()
-    onChange(k)
+    h.value = reduced ? k / (n - 1) : withSpring(k / (n - 1), { damping: 18, stiffness: 220 })
+    if (k !== value) pick(k)
   }
   const pan = usePanGesture({
     minDistance: 0,
     onUpdate: (e) => {
       'worklet'
-      scheduleOnRN(pick, Math.round((e.x - R) / gap))
+      const v = Math.min(1, Math.max(0, (e.x - R) / span))
+      h.value = v
+      const k = Math.round(v * (n - 1))
+      if (k !== last.value) {
+        last.value = k
+        scheduleOnRN(pick, k)
+      }
+    },
+    onDeactivate: () => {
+      'worklet'
+      h.value = withSpring(last.value / (n - 1), { damping: 18, stiffness: 220 })
     },
   })
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - R }] }))
-  const fill = useAnimatedStyle(() => ({ width: x.value }))
-  const halo = useAnimatedStyle(() => ({ opacity: 0.35 + glow.value * 0.3, transform: [{ scale: 0.9 + glow.value * 0.12 }] }))
+  const coil = useAnimatedProps(() => ({ stroke: interpolateColor(h.value, [0, 0.35, 0.7, 1], ['#4a4944', '#8a3b1c', '#ff6a2a', '#ffb347']) }))
+  const halo = useAnimatedStyle(() => ({ opacity: interpolate(h.value, [0, 1], [0, 0.85]) * (0.8 + glow.value * 0.2), transform: [{ scale: 0.7 + h.value * 0.5 + glow.value * 0.04 }] }))
+  const shimmer = useAnimatedStyle(() => ({ opacity: interpolate(h.value, [0.3, 1], [0, 0.5], Extrapolation.CLAMP), transform: [{ translateY: -glow.value * 6 }, { scaleX: 1 + glow.value * 0.04 }] }))
+  const leaf = useAnimatedStyle(() => ({ opacity: interpolate(h.value, [0, 0.2], [1, 0], Extrapolation.CLAMP), transform: [{ scale: interpolate(h.value, [0, 0.2], [1, 0.6], Extrapolation.CLAMP) }] }))
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: h.value * span }, { scale: 1 + glow.value * 0.04 * h.value }] }))
+  const fill = useAnimatedStyle(() => ({ width: R * 2 + h.value * span }))
+  const thumbBg = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(h.value, [0, 0.35, 0.7, 1], [c['pop-mint'], c['pop-butter'], c.accent, c['pop-rose']]) }))
+  const item = 112
+  const reelW = sw - 40
+  const reel = useAnimatedStyle(() => ({ transform: [{ translateX: reelW / 2 - item / 2 - h.value * (n - 1) * (item * 3 + 24) - item - 12 }] }))
   const lv = levels[value]
-  const sizes = [56, 72, 56]
   return (
-    <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 28 }}>
-      <View style={{ height: 150, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end' }}>
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', bottom: -40, width: 240, height: 240 }, halo]}>
-          <Svg width={240} height={240}>
-            <Defs>
-              <RadialGradient id="heat" cx="50%" cy="50%" r="50%">
-                <Stop offset="0" stopColor={tone} stopOpacity={0.45} />
-                <Stop offset="1" stopColor={tone} stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Circle cx={120} cy={120} r={120} fill="url(#heat)" />
+    <View style={{ alignSelf: 'stretch', gap: 22 }}>
+      <View style={{ height: 210, borderRadius: radius.lg, backgroundColor: '#151514', overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 18 }}>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', bottom: -90, width: 320, height: 320 }, halo]}>
+          <Svg width={320} height={320}>
+            {[160, 118, 78].map((r, i) => <Circle key={r} cx={160} cy={160} r={r} fill="#FF6A2A" fillOpacity={[0.12, 0.18, 0.3][i]} />)}
           </Svg>
         </Animated.View>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-          {value === 0 ? (
-            <Animated.View key="leaf" entering={reduced ? undefined : ZoomIn.duration(260)}>
-              <Leaf size={72} color={tone} fill={mix(tone, c.canvas, 0.35)} strokeWidth={1.4} />
-            </Animated.View>
-          ) : (
-            Array.from({ length: value }, (_, i) => <Flicker key={i} i={i} size={value === 1 ? 88 : sizes[value === 2 ? i * 2 : i]! + 8} color={mix(tone, c['pop-butter'], 1 - i * 0.12)} reduced={!!reduced} />)
-          )}
+        {Array.from({ length: 8 }, (_, i) => <Ember key={i} i={i} h={h} w={sw - 40} />)}
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', bottom: 70, width: 160, height: 60 }, shimmer]}>
+          <Svg width={160} height={60}>
+            {[0, 1, 2].map((i) => <Path key={i} d={`M${30 + i * 50} 60 C${10 + i * 50} 45 ${50 + i * 50} 30 ${30 + i * 50} 15 S ${40 + i * 50} 0 ${30 + i * 50} -5`} stroke="#ffffff" strokeOpacity={0.35} strokeWidth={2} fill="none" strokeLinecap="round" />)}
+          </Svg>
+        </Animated.View>
+        <View style={{ position: 'absolute', bottom: 56, flexDirection: 'row', alignItems: 'flex-end' }}>
+          <Tongue i={0} h={h} size={64} color={c['pop-butter']} />
+          <Tongue i={1} h={h} size={92} color={c.accent} />
+          <Tongue i={2} h={h} size={64} color={c['pop-rose']} />
         </View>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', bottom: 70 }, leaf]}>
+          <Leaf size={64} color={c['pop-mint']} fill={mix(c['pop-mint'], '#151514', 0.35)} strokeWidth={1.4} />
+        </Animated.View>
+        <Svg width={220} height={56} viewBox="0 0 220 56">
+          <Ellipse cx={110} cy={30} rx={108} ry={24} fill="#252523" />
+          <Ellipse cx={110} cy={26} rx={104} ry={22} fill="#2f2f2c" />
+          <AEllipse cx={110} cy={26} rx={84} ry={17} fill="none" strokeWidth={5} strokeOpacity={1} animatedProps={coil} />
+          <AEllipse cx={110} cy={26} rx={60} ry={12} fill="none" strokeWidth={5} strokeOpacity={0.88} animatedProps={coil} />
+          <AEllipse cx={110} cy={26} rx={36} ry={7} fill="none" strokeWidth={5} strokeOpacity={0.76} animatedProps={coil} />
+          <Ellipse cx={110} cy={26} rx={12} ry={3} fill="#151514" />
+        </Svg>
       </View>
-      <Animated.View key={value} entering={reduced ? undefined : FadeIn.duration(200)} style={{ alignItems: 'center', gap: 4 }}>
+      <Animated.View key={value} entering={reduced ? undefined : FadeIn.duration(180)} style={{ alignItems: 'center', gap: 2 }}>
         <T v="displayM" align="center">{lv?.title}</T>
         <T v="body" c="ink-muted" align="center">{lv?.sub}</T>
       </Animated.View>
-      <View style={{ alignSelf: 'stretch', gap: 10 }}>
-        <GestureDetector gesture={pan}>
-          <View
-            onLayout={(e) => setW(e.nativeEvent.layout.width)}
-            accessible
-            accessibilityRole="adjustable"
-            accessibilityLabel={label}
-            accessibilityValue={{ text: lv?.title }}
-            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-            onAccessibilityAction={(e) => pick(value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
-            style={{ height: 44, justifyContent: 'center' }}
-          >
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: c['surface-3'], overflow: 'hidden' }}>
-              <Animated.View style={[{ height: 8, borderRadius: 4, backgroundColor: tone }, fill]} />
+      <View style={{ height: item, overflow: 'hidden', marginHorizontal: -4 }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no">
+        <Animated.View style={[{ flexDirection: 'row', gap: 12 }, reel]}>
+          {REEL.flat().map((f, i) => (
+            <View key={i} style={{ width: item, height: item, borderRadius: item / 2, overflow: 'hidden', backgroundColor: c['surface-2'], opacity: Math.floor(i / 3) === value ? 1 : 0.35, marginRight: i % 3 === 2 ? 12 : 0 }}>
+              <Food name={f} size={item} />
             </View>
-            {w > 0 && levels.map((_, i) => <View key={i} pointerEvents="none" style={{ position: 'absolute', left: R + i * gap - 3, width: 6, height: 6, borderRadius: 3, backgroundColor: i <= value ? c['on-accent'] : c['line-strong'] }} />)}
-            {w > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, width: R * 2, height: R * 2, borderRadius: R, backgroundColor: '#ffffff', borderWidth: 3, borderColor: tone, boxShadow: '0 2px 6px -2px #00000040' }, thumb]} />}
-          </View>
-        </GestureDetector>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {levels.map((l, i) => (
-            <Press key={l.title} onPress={() => pick(i)} hitSlop={8} accessibilityRole="radio" accessibilityState={{ selected: i === value }} accessibilityLabel={l.title} style={{ minWidth: 56, alignItems: i === 0 ? 'flex-start' : i === n - 1 ? 'flex-end' : 'center' }}>
-              <T v="caption" color={i === value ? c.ink : c['ink-muted']} numberOfLines={1}>{l.title}</T>
-            </Press>
           ))}
+        </Animated.View>
+      </View>
+      <GestureDetector gesture={pan}>
+        <View
+          onLayout={(e) => setW(e.nativeEvent.layout.width)}
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={label}
+          accessibilityValue={{ text: lv?.title }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e) => set(value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
+          style={{ height: 64, borderRadius: radius.pill, backgroundColor: c['surface-2'], borderWidth: 1, borderColor: c.line, justifyContent: 'center', overflow: 'hidden' }}
+        >
+          <Animated.View style={[{ position: 'absolute', left: 5, top: 5, bottom: 5, borderRadius: radius.pill, overflow: 'hidden' }, fill]}>
+            <View style={{ flex: 1, backgroundColor: [c['pop-mint'], c['pop-butter'], c['pop-rose'], '#E5562B'][value] }} />
+          </Animated.View>
+          {w > 0 && levels.map((_, i) => <View key={i} pointerEvents="none" style={{ position: 'absolute', left: R + (i * span) / (n - 1) - 2, width: 4, height: 4, borderRadius: 2, backgroundColor: c['ink-faint'] }} />)}
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 5, width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px -2px #00000066' }, thumb, thumbBg]}>
+            <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' }}>
+              {value === 0 ? <Leaf size={22} color="#1b1206" /> : <Flame size={22} color="#1b1206" fill={value > 1 ? '#1b1206' : 'none'} />}
+            </View>
+          </Animated.View>
         </View>
+      </GestureDetector>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8 }}>
+        {levels.map((l, i) => (
+          <Press key={l.title} onPress={() => set(i)} scale={0.94} hitSlop={8} accessibilityLabel={l.title}>
+            <T v="caption" c={i === value ? 'ink' : 'ink-faint'}>{l.title}</T>
+          </Press>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+export function PartyTable({ value }: { value: number }) {
+  const { c } = useTheme()
+  const reduced = useReducedMotion()
+  const size = 230
+  const seats = Math.min(value, 12)
+  const r = 88
+  return (
+    <View style={{ width: size, height: size, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no">
+      {Array.from({ length: seats }, (_, i) => {
+        const a = (i / seats) * Math.PI * 2 - Math.PI / 2
+        return (
+          <Animated.View key={`${seats}-${i}`} entering={reduced ? undefined : ZoomIn.springify().damping(14).delay(i * 30)} style={{ position: 'absolute', left: size / 2 + Math.cos(a) * r - 16, top: size / 2 + Math.sin(a) * r - 16, width: 32, height: 32, borderRadius: 16, backgroundColor: c.accent, borderWidth: 3, borderColor: c.canvas, transform: [{ rotate: `${(a * 180) / Math.PI + 90}deg` }] }}>
+            <View style={{ position: 'absolute', top: 5, left: 7, width: 12, height: 5, borderRadius: 3, backgroundColor: '#ffffff', opacity: 0.45 }} />
+          </Animated.View>
+        )
+      })}
+      <View style={{ width: 128, height: 128, borderRadius: 64, backgroundColor: c.surface, borderWidth: 1, borderColor: c['line-strong'], alignItems: 'center', justifyContent: 'center', boxShadow: '0 18px 30px -18px #00000080' }}>
+        <View style={{ position: 'absolute', width: 104, height: 104, borderRadius: 52, borderWidth: 1, borderColor: c.line }} />
+        <T v="displayL" tabular style={{ fontSize: 56, lineHeight: 56 }}>{value}</T>
+        <T v="caption" c="ink-muted">{value === 1 ? 'just me' : 'guests'}</T>
       </View>
     </View>
   )
@@ -297,7 +306,18 @@ function CardSlot({ i, w, offset, children }: { i: number; w: number; offset: Sh
   return <Animated.View style={[{ width: w, alignItems: 'center' }, a]}>{children}</Animated.View>
 }
 
-export function Carousel<V>({ items, index, onIndex, render, label, card = 0.62 }: { items: V[]; index: number; onIndex: (i: number) => void; render: (v: V, i: number, active: boolean) => ReactNode; label: string; card?: number }) {
+function Dots({ n, at }: { n: number; at: number }) {
+  const { c } = useTheme()
+  return (
+    <View pointerEvents="none" style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, paddingTop: 4 }}>
+      {Array.from({ length: n }, (_, i) => (
+        <Animated.View key={i} style={{ width: i === at ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === at ? c.accent : c['surface-3'], transitionProperty: ['width', 'backgroundColor'], transitionDuration: 220 }} />
+      ))}
+    </View>
+  )
+}
+
+export function Carousel<V>({ items, index, onIndex, render, label, card = 0.82 }: { items: V[]; index: number; onIndex: (i: number) => void; render: (v: V, i: number, active: boolean) => ReactNode; label: string; card?: number }) {
   const { width } = useLayout()
   const { gutter } = useLayout()
   const w = Math.round(width * card)
@@ -352,87 +372,49 @@ export function Carousel<V>({ items, index, onIndex, render, label, card = 0.62 
           </CardSlot>
         ))}
       </Animated.ScrollView>
+      {items.length > 1 ? <Dots n={items.length} at={index} /> : null}
     </View>
   )
 }
 
-export function ChoiceCard({ art, name, icon, title, sub, picked, onPress }: { art?: string; name?: string; icon?: ReactNode; title: string; sub?: string; picked?: boolean; active?: boolean; onPress?: () => void }) {
-  const { c } = useTheme()
-  const pop = useSharedValue(picked ? 1 : 0)
-  useEffect(() => {
-    pop.value = withTiming(picked ? 1 : 0, { duration: picked ? 220 : 140, easing: Easing.bezier(0.23, 1, 0.32, 1) })
-  }, [picked, pop])
-  const badge = useAnimatedStyle(() => ({ opacity: pop.value, transform: [{ scale: 0.6 + pop.value * 0.4 }] }))
-  const halo = useAnimatedStyle(() => ({ opacity: pop.value }))
-  return (
-    <Press onPress={onPress} scale={0.96} accessibilityLabel={title} accessibilityState={{ selected: !!picked }} style={{ width: '100%', paddingVertical: 12, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-      <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: 210, height: 210, borderRadius: 105, backgroundColor: c['accent-soft'] }, halo]} />
-        {art || name ? <Food art={art} name={name} size={200} /> : icon}
-        <Animated.View style={[{ position: 'absolute', top: 4, right: 4, width: 32, height: 32, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }, badge]}>
-          <Check size={18} color={c['on-accent']} strokeWidth={3} />
-        </Animated.View>
-      </View>
-      <View style={{ alignItems: 'center', gap: 4 }}>
-        <T v="title" align="center" color={picked ? c['accent-ink'] : c.ink}>{title}</T>
-        {sub ? <T v="bodyS" c="ink-muted" align="center">{sub}</T> : null}
-      </View>
-    </Press>
-  )
-}
+export type Pick<V extends string> = { value: V; label: string; name?: string; icon?: (p: { size: number; color: string }) => ReactNode }
 
-export function Quad<V>({ items, render, label }: { items: V[]; render: (v: V, i: number) => ReactNode; label: string }) {
+export function PickGrid<V extends string>({ items, value, onChange, label, single, cols = 3 }: { items: Pick<V>[]; value: V[]; onChange: (v: V[]) => void; label: string; single?: boolean; cols?: number }) {
+  const { c } = useTheme()
+  const reduced = useReducedMotion()
+  const [w, setW] = useState(0)
+  const gap = 12
+  const tw = w ? (w - gap * (cols - 1)) / cols : 0
+  const disc = Math.min(104, tw - 8)
   return (
-    <View accessibilityLabel={label} style={{ alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', rowGap: 24 }}>
-      {items.map((v, i) => (
-        <Animated.View key={i} entering={FadeInDown.delay(i * 50).duration(260)} style={{ width: '50%', alignItems: 'center' }}>
-          {render(v, i)}
-        </Animated.View>
-      ))}
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} accessibilityLabel={label} accessibilityRole={single ? 'radiogroup' : undefined} style={{ alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap: 20 }}>
+      {tw > 0 &&
+        items.map((it, i) => {
+          const on = value.includes(it.value)
+          return (
+            <Animated.View key={it.value} entering={reduced ? undefined : FadeInDown.delay(Math.min(i, 9) * 30).duration(240)} style={{ width: tw }}>
+              <Press
+                onPress={() => onChange(single ? [it.value] : on ? value.filter((x) => x !== it.value) : [...value, it.value])}
+                scale={0.94}
+                accessibilityRole={single ? 'radio' : 'checkbox'}
+                accessibilityState={single ? { selected: on } : { checked: on }}
+                accessibilityLabel={it.label}
+                style={{ alignItems: 'center', gap: 8 }}
+              >
+                <Animated.View style={{ width: disc, height: disc, borderRadius: disc / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c['accent-soft'] : c['surface-2'], borderWidth: 2, borderColor: on ? c.accent : 'transparent', transitionProperty: ['backgroundColor', 'borderColor'], transitionDuration: 180 }}>
+                  {it.name ? <Food name={it.name} size={disc - 10} /> : it.icon?.({ size: disc * 0.4, color: on ? c['accent-ink'] : c['ink-muted'] })}
+                  {on ? (
+                    <Animated.View entering={reduced ? undefined : ZoomIn.duration(180)} style={{ position: 'absolute', top: 0, right: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: c.accent, borderWidth: 2, borderColor: c.canvas, alignItems: 'center', justifyContent: 'center' }}>
+                      <Check size={13} color={c['on-accent']} strokeWidth={3} />
+                    </Animated.View>
+                  ) : null}
+                </Animated.View>
+                <T v="bodySM" align="center" numberOfLines={2} color={on ? c['accent-ink'] : c.ink}>{it.label}</T>
+              </Press>
+            </Animated.View>
+          )
+        })}
     </View>
-  )
-}
-
-export function QuadTile({ art, name, icon, title, picked, onPress }: { art?: string; name?: string; icon?: ReactNode; title: string; picked?: boolean; onPress: () => void }) {
-  const { c } = useTheme()
-  return (
-    <Press onPress={onPress} scale={0.94} accessibilityRole="checkbox" accessibilityState={{ checked: !!picked }} accessibilityLabel={title} style={{ alignItems: 'center', gap: 10, width: 140 }}>
-      <Animated.View style={{ width: 116, height: 116, borderRadius: 58, alignItems: 'center', justifyContent: 'center', backgroundColor: picked ? c['accent-soft'] : 'transparent', transitionProperty: 'backgroundColor', transitionDuration: 200 }}>
-        {art || name ? <Food art={art} name={name} size={108} /> : icon}
-        {picked ? (
-          <Animated.View entering={ZoomIn.duration(200)} style={{ position: 'absolute', top: 2, right: 2, width: 28, height: 28, borderRadius: 14, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Check size={16} color={c['on-accent']} strokeWidth={3} />
-          </Animated.View>
-        ) : null}
-      </Animated.View>
-      <T v="bodySM" align="center" numberOfLines={2} color={picked ? c['accent-ink'] : c.ink}>{title}</T>
-    </Press>
-  )
-}
-
-export function Bubbles<V extends string>({ items, value, onChange, label }: { items: { value: V; label: string }[]; value: V[]; onChange: (v: V[]) => void; label: string }) {
-  return (
-    <View accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-      {items.map((it) => <Bubble key={it.value} label={it.label} on={value.includes(it.value)} onPress={() => onChange(value.includes(it.value) ? value.filter((x) => x !== it.value) : [...value, it.value])} />)}
-    </View>
-  )
-}
-
-function Bubble({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  const { c } = useTheme()
-  return (
-    <Press
-      onPress={() => {
-        onPress()
-      }}
-      scale={0.96}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: on }}
-      accessibilityLabel={label}
-      style={{ width: 100, height: 100, borderRadius: 50, alignItems: 'center', justifyContent: 'center', padding: 10, backgroundColor: on ? c['accent-soft'] : c['surface-2'], transitionProperty: 'backgroundColor', transitionDuration: 200 }}
-    >
-      <T v="bodySM" align="center" color={on ? c['accent-ink'] : c.ink}>{label}</T>
-    </Press>
   )
 }
 
@@ -441,7 +423,7 @@ export function BigText({ prefix, ...p }: TextInputProps & { prefix?: string }) 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', borderBottomWidth: 2, borderBottomColor: p.value ? c.accent : c.line, paddingBottom: 8 }}>
       {prefix ? <T v="headline" c="ink-muted">{prefix}</T> : null}
-      <TextInput placeholderTextColor={c['ink-faint']} selectionColor={c.accent} {...p} style={{ flexShrink: 1, minWidth: 120, textAlign: 'center', fontFamily: fonts.serif, fontSize: 40, lineHeight: 48, color: c.ink, paddingVertical: 4 }} />
+      <TextInput placeholderTextColor={c['ink-faint']} selectionColor={c.accent} {...p} style={{ flexShrink: 1, minWidth: 120, textAlign: 'center', fontFamily: fonts.medium, fontSize: 32, lineHeight: 40, letterSpacing: -0.6, color: c.ink, paddingVertical: 4 }} />
     </View>
   )
 }

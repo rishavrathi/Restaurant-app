@@ -3,7 +3,6 @@ import { Modal, Pressable, ScrollView, View, type LayoutChangeEvent } from 'reac
 import Animated, { Easing, FadeInDown, FadeOutDown, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, interpolate, Extrapolation } from 'react-native-reanimated'
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
-import Svg, { Defs, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check, ChevronRight, ChevronsRight, CircleAlert, Lock, X } from '@/components/icons'
 import { duration, ease, radius, touch, size } from '@resto/tokens'
@@ -51,14 +50,14 @@ export function ToastHost() {
   return (
     <View pointerEvents="box-none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 88, alignItems: 'center', gap: 8 }}>
       {items.map((t) => (
-        <Animated.View key={t.id} entering={reduced ? undefined : FadeInDown.duration(180).easing(Easing.bezier(...ease.out))} exiting={reduced ? undefined : FadeOutDown.duration(duration.quick).easing(Easing.bezier(...ease.out))} layout={reduced ? undefined : LinearTransition.duration(180)} accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, maxWidth: 440, paddingVertical: 10, paddingLeft: 10, paddingRight: 14, borderRadius: radius.pill, backgroundColor: alpha(c.ink, 0.94), boxShadow: c['shadow-2'] }}>
-          <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: t.tone === 'danger' ? c.danger : c.success, alignItems: 'center', justifyContent: 'center' }}>
-            {t.tone === 'danger' ? <CircleAlert size={16} color={c.canvas} /> : <Check size={16} color={c.canvas} />}
+        <Animated.View key={t.id} entering={reduced ? undefined : FadeInDown.duration(180).easing(Easing.bezier(...ease.out))} exiting={reduced ? undefined : FadeOutDown.duration(duration.quick).easing(Easing.bezier(...ease.out))} layout={reduced ? undefined : LinearTransition.duration(180)} accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, maxWidth: 380, paddingVertical: 10, paddingLeft: 10, paddingRight: t.action ? 10 : 20, borderRadius: radius.pill, backgroundColor: alpha(c.ink, 0.94), boxShadow: c['shadow-2'] }}>
+          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.tone === 'danger' ? c['age-late'] : c['pop-mint'], alignItems: 'center', justifyContent: 'center' }}>
+            {t.tone === 'danger' ? <CircleAlert size={16} color={c['on-pop']} /> : <Check size={16} color={c['on-pop']} strokeWidth={2.4} />}
           </View>
           <T v="body" color={c.canvas} style={{ flexShrink: 1, fontSize: size.md, lineHeight: 20 }}>{t.msg}</T>
           {t.action && (
-            <Pressable onPress={t.onAction} accessibilityRole="button" hitSlop={8}>
-              <T v="bodySM" color={c.accent}>{t.action}</T>
+            <Pressable onPress={t.onAction} accessibilityRole="button" hitSlop={8} style={{ marginLeft: 'auto', paddingVertical: 9, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: alpha(c.canvas, 0.14) }}>
+              <T v="bodySM" color={c.canvas}>{t.action}</T>
             </Pressable>
           )}
         </Animated.View>
@@ -111,7 +110,7 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
         <Animated.View onLayout={(e: LayoutChangeEvent) => h.set(e.nativeEvent.layout.height)} accessibilityViewIsModal style={[{ maxHeight: '92%', backgroundColor: c.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, boxShadow: c['shadow-2'], paddingBottom: footer ? 0 : insets.bottom + 16 }, sheet]}>
           <GestureDetector gesture={pan}>
             <View style={{ paddingTop: 10, paddingBottom: 6, paddingHorizontal: 24 }}>
-              <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c['line-strong'], marginBottom: 14 }} />
+              <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c['line-strong'], marginBottom: 14 }} />
               {(title || sub) && (
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
                   <View style={{ flex: 1, gap: 4 }}>
@@ -265,7 +264,6 @@ export function SlideAction({ label, doneLabel, onCommit, danger, disabled, disa
   const labelStyle = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [0, max * 0.6], [1, 0], Extrapolation.CLAMP) }))
   const Icon = disabled ? Lock : danger ? X : Glyph
   const text = disabled ? disabledLabel ?? label : label
-  const grad = danger ? [c.danger, c.danger] : [c['pop-butter'], c.accent, c['pop-rose']]
   return (
     <View
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
@@ -278,19 +276,7 @@ export function SlideAction({ label, doneLabel, onCommit, danger, disabled, disa
     >
       {!disabled && (
         <Animated.View style={[{ position: 'absolute', left: inset, top: inset, bottom: inset, borderRadius: radius.pill, overflow: 'hidden' }, fillStyle]}>
-          <Svg width="100%" height="100%" style={{ position: 'absolute' }}>
-            <Defs>
-              <SvgGradient id="slide" x1="0" y1="0" x2="1" y2="0">
-                {grad.map((col, i) => <Stop key={i} offset={i / Math.max(1, grad.length - 1)} stopColor={col} />)}
-              </SvgGradient>
-              <SvgGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor="#ffffff" stopOpacity={0.3} />
-                <Stop offset="0.55" stopColor="#ffffff" stopOpacity={0} />
-              </SvgGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#slide)" />
-            <Rect width="100%" height="100%" fill="url(#gloss)" />
-          </Svg>
+          <View style={{ flex: 1, backgroundColor: danger ? c.danger : c.accent }} />
         </Animated.View>
       )}
       {!done && (
@@ -307,7 +293,7 @@ export function SlideAction({ label, doneLabel, onCommit, danger, disabled, disa
       {!done && (
         <GestureDetector gesture={pan}>
           <Animated.View style={[{ position: 'absolute', left: inset, width: thumb, height: thumb, borderRadius: radius.pill, backgroundColor: disabled ? c['surface-3'] : danger ? c.danger : '#ffffff', alignItems: 'center', justifyContent: 'center', boxShadow: disabled ? undefined : '0 1px 2px #00000026, 0 2px 6px -2px #00000026' }, thumbStyle]}>
-            <Icon size={24} color={disabled ? c['ink-faint'] : danger ? '#ffffff' : '#1b1206'} />
+            <Icon size={24} color={disabled ? c['ink-faint'] : danger ? '#ffffff' : c.accent} />
           </Animated.View>
         </GestureDetector>
       )}

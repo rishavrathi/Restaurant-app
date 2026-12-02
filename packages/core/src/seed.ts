@@ -305,7 +305,7 @@ export function seed(): State {
     lowRatingThreshold: 3,
     payableReminderDays: 3,
     pointsPer100: 1,
-    accent: '#ff8a3d',
+    accent: '',
     orderAheadCap: r(3000),
   }
 

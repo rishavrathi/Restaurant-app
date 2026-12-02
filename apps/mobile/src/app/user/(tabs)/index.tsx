@@ -2,17 +2,18 @@ import { useState } from 'react'
 import { View, ScrollView } from 'react-native'
 import Animated, { Easing, FadeInDown } from 'react-native-reanimated'
 import { router } from 'expo-router'
-import { CalendarCheck, ChevronRight, Gift, Hourglass, Plus, RotateCcw, Tag as TagIcon } from '@/components/icons'
+import { CalendarCheck, ChevronRight, Flame, Gift, HandPlatter, Hourglass, Plus, RotateCcw, Tag as TagIcon } from '@/components/icons'
 import { activeOrders, challengeProgress, dietOk, fmtDateLong, fmtTime, unseenOffers, userBookings, userWait, waitPosition, type DraftLine, type MenuItem, type User } from '@resto/core'
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
-import { Banner, Button, Card, Food, ListCard, Logo, Press, Row, Screen, Section, T } from '@/components'
+import { Banner, Button, Food, IconDisc, ListCard, Logo, Press, Row, Screen, Section, T } from '@/components'
 import { useUser } from '@/lib/session'
 import { cart } from '@/lib/cart'
 import { useTick } from '@/lib/hooks'
 import { useMoney } from '@/lib/money'
 import { Carousel } from '@/views/user/kit'
 import { PointsCard, WalletButton } from '@/views/user/head'
+import { Ticket } from '@/views/user/ticket'
 
 const greeting = () => {
   const h = new Date().getHours()
@@ -45,7 +46,7 @@ export default function UserHome() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Logo size={34} color={c.accent} ink={c['on-accent']} />
+        <Logo size={34} />
         <View style={{ flex: 1, alignItems: 'center' }}>
           <T v="label" c="ink-muted">{greeting()}</T>
           <T v="cardTitle">{first}</T>
@@ -71,11 +72,11 @@ export default function UserHome() {
               const ready = o.lines.filter((l) => l.state === 'ready').length
               const cooking = o.lines.filter((l) => l.state === 'preparing').length
               return (
-                <Row key={o.id} last={i === orders.length - 1 && !wait && !booking} onPress={() => router.push('/user/orders')} title={o.pickupAt ? `Pickup order #${o.no}` : `Table ${o.tableLabel}`} sub={ready ? `${ready} ready${o.pickupAt ? ' to collect' : ''}` : cooking ? `${cooking} cooking` : o.pickupAt ? `Pickup at ${fmtTime(o.pickupAt)}` : 'Sent to the kitchen'} />
+                <Row key={o.id} left={<IconDisc icon={ready ? HandPlatter : Flame} token={ready ? 'pop-mint' : 'accent'} solid={!!ready} />} last={i === orders.length - 1 && !wait && !booking} onPress={() => router.push('/user/orders')} title={o.pickupAt ? `Pickup order #${o.no}` : `Table ${o.tableLabel}`} sub={ready ? `${ready} ready${o.pickupAt ? ' to collect' : ''}` : cooking ? `${cooking} cooking` : o.pickupAt ? `Pickup at ${fmtTime(o.pickupAt)}` : 'Sent to the kitchen'} />
               )
             })}
-            {wait ? <Row last={!booking} left={<Hourglass size={20} color={c['ink-muted']} />} onPress={() => router.push('/user/visit')} title={wait.status === 'notified' ? 'Your table is ready' : `Number ${waitPosition(s, wait.id)} on the waitlist`} sub={`${wait.party} guests`} /> : null}
-            {booking ? <Row last left={<CalendarCheck size={20} color={c['ink-muted']} />} onPress={() => router.push('/user/visit')} title={`${fmtDateLong(booking.at)}, ${fmtTime(booking.at)}`} sub={`${booking.party} guests · ${booking.status === 'confirmed' ? 'Confirmed' : 'Waiting for Puzzles to confirm'}`} /> : null}
+            {wait ? <Row last={!booking} left={<IconDisc icon={Hourglass} token={wait.status === 'notified' ? 'pop-mint' : 'pop-butter'} solid={wait.status === 'notified'} />} onPress={() => router.push('/user/visit')} title={wait.status === 'notified' ? 'Your table is ready' : `Number ${waitPosition(s, wait.id)} on the waitlist`} sub={`${wait.party} guests`} /> : null}
+            {booking ? <Row last left={<IconDisc icon={CalendarCheck} token="pop-sky" />} onPress={() => router.push('/user/visit')} title={`${fmtDateLong(booking.at)}, ${fmtTime(booking.at)}`} sub={`${booking.party} guests · ${booking.status === 'confirmed' ? 'Confirmed' : 'Waiting for Puzzles to confirm'}`} /> : null}
           </ListCard>
         </Section>
       )}
@@ -83,19 +84,29 @@ export default function UserHome() {
       <Animated.View entering={enter(2)} style={{ flexDirection: 'row', gap: 12 }}>
         <PointsCard s={s} user={user} onPress={() => router.push('/user/rewards')} />
         <View style={{ flex: 1, gap: 12 }}>
-          <QuickTile icon={<TagIcon size={22} color={c.ink} />} label="Offers" sub={offers ? `${offers} new` : `${user.offers.filter((o) => !o.usedAt).length} saved`} onPress={() => router.push('/user/offers')} />
-          <QuickTile icon={<Gift size={22} color={c.ink} />} label="Gift" sub="Send points" onPress={() => router.push('/user/gift')} />
+          <QuickTile icon={<IconDisc icon={TagIcon} token="pop-rose" />} label="Offers" sub={offers ? `${offers} new` : `${user.offers.filter((o) => !o.usedAt).length} saved`} onPress={() => router.push('/user/offers')} />
+          <QuickTile icon={<IconDisc icon={Gift} token="accent" />} label="Gift" sub="Send points" onPress={() => router.push('/user/gift')} />
         </View>
       </Animated.View>
 
       {usual.length > 0 && (
-        <Card title="Your usual" sub={usual.map((l) => `${l.qty} × ${s.menu.find((m) => m.id === l.itemId)?.name}`).join(', ')} action={<Button size="sm" variant="primary" label="Order again" icon={(p) => <RotateCcw {...p} />} onPress={reorder} />} />
+        <Ticket tone="pop-sky" stub={<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><T v="caption" c="ink-muted">Same as last time</T><Button size="sm" variant="primary" label="Order again" icon={(p) => <RotateCcw {...p} />} onPress={reorder} /></View>}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View style={{ flexDirection: 'row' }}>
+              {usual.slice(0, 3).map((l, i) => <View key={l.itemId} style={{ marginLeft: i ? -18 : 0, borderRadius: 30, borderWidth: 3, borderColor: c.surface, overflow: 'hidden' }}><Food name={s.menu.find((m) => m.id === l.itemId)?.name} size={54} /></View>)}
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="label" c="ink-muted">Your usual</T>
+              <T v="bodySM" numberOfLines={2}>{usual.map((l) => `${l.qty} × ${s.menu.find((m) => m.id === l.itemId)?.name}`).join(', ')}</T>
+            </View>
+          </View>
+        </Ticket>
       )}
 
       <Section title="This month" action={<Button size="sm" variant="ghost" label="All rewards" onPress={() => router.push('/user/rewards')} />}>
-        <ListCard>
+        <Ticket tone="pop-butter">
           {challenges.map((ch, i) => (
-            <View key={ch.id} style={{ paddingVertical: 14, gap: 8, borderBottomWidth: i === challenges.length - 1 ? 0 : 1, borderBottomColor: c.line }}>
+            <View key={ch.id} style={{ paddingVertical: 10, gap: 8, borderBottomWidth: i === challenges.length - 1 ? 0 : 1, borderBottomColor: c.line }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
                 <T v="bodySM" style={{ flex: 1 }}>{ch.title}</T>
                 <T v="caption" c={ch.done ? 'success' : 'ink-muted'}>{ch.done ? `+${ch.bonus} earned` : `+${ch.bonus} points`}</T>
@@ -106,7 +117,7 @@ export default function UserHome() {
               <T v="caption" c="ink-muted">{ch.have} of {ch.target}</T>
             </View>
           ))}
-        </ListCard>
+        </Ticket>
       </Section>
 
       <Section title="Coming up">
@@ -208,7 +219,7 @@ function Month({ user }: { user: User }) {
 function QuickTile({ icon, label, sub, onPress }: { icon: React.ReactNode; label: string; sub: string; onPress: () => void }) {
   const { c } = useTheme()
   return (
-    <Press onPress={onPress} accessibilityLabel={`${label}, ${sub}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderRadius: radius.md, backgroundColor: c.surface, padding: 16, gap: 12 }}>
+    <Press onPress={onPress} accessibilityLabel={`${label}, ${sub}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, padding: 14, gap: 12 }}>
       {icon}
       <View>
         <T v="bodySM">{label}</T>

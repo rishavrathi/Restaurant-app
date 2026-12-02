@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { useStore, tabTotals, me, isOwner, expectedCash, methodLabel, stateWord, stateToken, payTone, todayClearance, fmtDateLong, fmtTime, mins, dueText, since, daysFrom, hourLabel, dashboard, pctChange, PAY_METHODS } from '@resto/core'
-import { Armchair, BellRing, Clock, Droplets, HandPlatter, Receipt, Users, Wallet } from '@/components/icons'
-import { ActionTag, AreaChart, Banner, Bars, Button, Card, Delta, Empty, HBars, ListCard, Mix, Row, Screen, Sparkline, Stat, Status, T, useTone } from '@/components'
+import { Armchair, Banknote, BanknoteArrowUp, BellRing, ChartColumn, Clock, Coins, Droplets, Flame, HandCoins, HandPlatter, PackageMinus, Receipt, ShieldCheck, Users, Wallet } from '@/components/icons'
+import { ActionTag, AreaChart, Banner, IconDisc, Bars, Button, Card, Delta, Empty, HBars, ListCard, Mix, Row, Screen, Sparkline, Stat, Status, T, useTone } from '@/components'
 import { AdminActions, IconTile, QuickFab } from '@/components/admin'
 import { useTheme } from '@/theme'
 import { useLayout, useNow } from '@/lib/hooks'
@@ -69,9 +69,12 @@ export default function Dashboard() {
         />
       )}
 
-      <Card padded={false}>
+      <Card padded={false} tone="accent">
         <View style={{ padding: cardPadding, gap: 12 }}>
-          <T v="statLabel" c="ink-muted">Sales today</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <IconDisc icon={Banknote} token="accent" size={34} />
+            <T v="statLabel" c="ink-muted">Sales today</T>
+          </View>
           <T v="displayL" numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`Sales today ${m(t.sales)}`}>{m(animated)}</T>
           <View style={{ gap: 6 }}>
             {lastWeek ? <Delta value={pctChange(t.sales, pace(lastWeek.sales))} vs={`vs last ${lastDay} at this hour`} /> : null}
@@ -82,17 +85,17 @@ export default function Dashboard() {
       </Card>
 
       <Pair>
-        <Stat label="Bills" icon={<Receipt size={16} color={c['ink-muted']} />} value={String(t.paid.length)} delta={lastWeek ? pctChange(t.paid.length, pace(lastWeek.bills)) : undefined} foot={`${s.tabs.filter((x) => x.status !== 'paid' && x.status !== 'voided').length} still open`} />
-        <Stat label="Covers" icon={<Users size={16} color={c['ink-muted']} />} value={String(t.covers)} delta={lastWeek ? pctChange(t.covers, pace(lastWeek.covers)) : undefined} foot={`${guestsIn} guests seated now`} />
+        <Stat label="Bills" glyph={Receipt} hue="pop-butter" value={String(t.paid.length)} delta={lastWeek ? pctChange(t.paid.length, pace(lastWeek.bills)) : undefined} foot={`${s.tabs.filter((x) => x.status !== 'paid' && x.status !== 'voided').length} still open`} />
+        <Stat label="Guests" glyph={Users} hue="pop-sky" value={String(t.covers)} delta={lastWeek ? pctChange(t.covers, pace(lastWeek.covers)) : undefined} foot={`${guestsIn} guests seated now`} />
       </Pair>
       <Pair>
-        <Stat label="Average bill" icon={<Wallet size={16} color={c['ink-muted']} />} value={m(avgBill)} delta={lastAvg ? pctChange(avgBill, lastAvg) : undefined} foot={`vs ${m(lastAvg)} last ${lastDay}`} />
-        <Stat label="Open tables" value={String(live.length)} foot={`of ${s.tables.length} tables in use`} />
+        <Stat label="Average bill" glyph={Wallet} hue="pop-rose" value={m(avgBill)} delta={lastAvg ? pctChange(avgBill, lastAvg) : undefined} foot={`vs ${m(lastAvg)} last ${lastDay}`} />
+        <Stat label="Tables in use" glyph={Armchair} hue="pop-mint" value={`${live.length}/${s.tables.length}`} foot={`${s.tables.length - live.length} free now`} />
       </Pair>
 
       {clearance.closed && <EndOfDay s={s} t={t} lastSales={lastSales} />}
 
-      <Card title="How guests paid" sub="Today's paid bills">
+      <Card title="How guests paid" sub="Today's paid bills" icon={Coins} tone="pop-mint">
         <Mix data={PAY_METHODS.map((k) => ({ label: methodLabel(k), value: t.byMethod[k], color: toneOf(payTone[k]) }))} format={m} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 16, borderTopWidth: 1, borderTopColor: c.line }}>
           <T v="bodyS" c="ink-muted">{owner ? 'Cash in drawer' : 'Cash payments'}</T>
@@ -101,14 +104,14 @@ export default function Dashboard() {
         <T v="caption" c="ink-muted">{shift ? `Shift open since ${fmtTime(shift.openedAt)}` : 'No cash shift open'}</T>
       </Card>
 
-      <Card title="Sales, last 30 days" sub={m(sum30)}>
+      <Card title="Sales, last 30 days" sub={m(sum30)} icon={ChartColumn} tone="pop-sky">
         <AreaChart data={chart} prev={prevChart} labels={labels} height={240} format={m} label="Daily sales for the last 30 days, with the 30 days before as a dashed line" curLabel="Sales" prevLabel="30 days before" />
         <View style={{ gap: 4 }}>
           <Delta value={pctChange(sum30, sumPrev)} vs="vs the 30 days before" />
         </View>
       </Card>
 
-      <Card title="Needs attention on the floor" sub="Guest requests, bills asked and tables seated over 75 minutes" action={<More label="Open floor" href="/admin/floor" />}>
+      <Card title="Needs you on the floor" sub="Guest calls, bills asked, tables over 75 minutes" icon={BellRing} tone="pop-rose" action={<More label="Floor" href="/admin/floor" />}>
         {attention.length === 0 ? (
           <Empty art="bell" title="The floor is calm." body="Requests from guest phones and bill calls show up here the moment they arrive." />
         ) : (
@@ -137,7 +140,7 @@ export default function Dashboard() {
         )}
       </Card>
 
-      <Card title="Today by hour" sub={`Bars are today. Shadows are last ${lastDay}.`}>
+      <Card title="Today by hour" sub={`Bars are today. Shadows are last ${lastDay}.`} icon={Clock} tone="pop-butter">
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <View style={{ gap: 2 }}>
             <T v="bodySM" tabular>{m(Math.max(...openHours.map((h) => t.hours[h]!)))}</T>
@@ -159,7 +162,7 @@ export default function Dashboard() {
         />
       </Card>
 
-      <Card title="To pay this week" sub={`${m(dueTotal)} across ${dueSoon.length} bills${overdue ? `, ${m(overdue)} late` : ''}`} action={<More label="To pay" href="/admin/payables" />}>
+      <Card title="To pay this week" sub={`${m(dueTotal)} across ${dueSoon.length} bills${overdue ? `, ${m(overdue)} late` : ''}`} icon={BanknoteArrowUp} tone="pop-rose" action={<More label="All" href="/admin/payables" />}>
         {dueSoon.length === 0 ? (
           <Empty title="Nothing due this week." body="Rent, utilities and supplier bills due in the next 7 days appear here." />
         ) : (
@@ -178,12 +181,12 @@ export default function Dashboard() {
         )}
       </Card>
 
-      <Card title="To collect" sub="Owed by credit customers, by age" action={<More label="To collect" href="/admin/receivables" />}>
+      <Card title="To collect" sub="Owed by credit customers, by age" icon={HandCoins} tone="pop-mint" action={<More label="All" href="/admin/receivables" />}>
         <T v="statValue" tabular>{m(recvTotal)}</T>
         <Mix data={buckets} format={m} />
       </Card>
 
-      <Card title="Running low" sub={`${low.length} items under their minimum`} action={<More label="Stock" href="/admin/stock" />}>
+      <Card title="Running low" sub={`${low.length} items to order`} icon={PackageMinus} tone="pop-butter" action={<More label="Stock" href="/admin/stock" />}>
         {low.length === 0 ? (
           <Empty title="Stock is healthy." body="Items fall into this list when they drop below their minimum level." />
         ) : (
@@ -206,11 +209,11 @@ export default function Dashboard() {
         )}
       </Card>
 
-      <Card title="Top sellers" sub="Last 7 days, by sales" action={<More label="Reports" href="/admin/reports" />}>
+      <Card title="Top sellers" sub="Last 7 days, by sales" icon={Flame} tone="accent" action={<More label="Reports" href="/admin/reports" />}>
         <HBars data={top.map((x) => ({ label: x.item.name, value: x.q * x.item.price, sub: `${x.q} sold` }))} format={m} chunks={24} />
       </Card>
 
-      <Card title="Recent activity" sub={owner ? 'Everything sensitive, as it happens' : 'Your own actions'} action={<More label="Audit log" href="/admin/audit" />}>
+      <Card title="Recent activity" sub={owner ? 'Changes to bills and money, as they happen' : 'Your own actions'} icon={ShieldCheck} tone="pop-sky" action={<More label="All" href="/admin/audit" />}>
         <View>
           {s.events
             .filter((e) => owner || e.actor === person.name)

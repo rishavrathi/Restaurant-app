@@ -15,7 +15,7 @@
     "android": {
       "package": "studio.octate.puzzles",
       "adaptiveIcon": {
-        "backgroundColor": "#0d0d0e",
+        "backgroundColor": "#0F3C65",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

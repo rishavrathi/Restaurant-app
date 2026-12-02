@@ -4,7 +4,8 @@ import Svg, { Ellipse, G, Polygon, Rect, Text as SvgText } from 'react-native-sv
 import { stateToken, stateWord, type DiningTable } from '@resto/core'
 import { fonts } from '@resto/tokens'
 import { useTheme } from '@/theme'
-import { Press, useTone } from '@/components'
+import { IconDisc, Press, statusIcon, T, useTone } from '@/components'
+import { BellRing, GlassWater, Receipt } from '@/components/icons'
 import { mix } from '@/lib/hooks'
 
 const K = 0.866
@@ -84,7 +85,6 @@ export function IsoFloor({ tables, selected, onPick, label, badge }: { tables: D
     const seatSide = free ? mix(c['line-strong'], '#000000', 0.8) : mix(col, '#000000', 0.5)
     const chair = (s: { x: number; y: number }, i: number) => <Drum key={i} x={s.x} y={s.y} r={SEAT} h={8} top={seatTop} side={seatSide} />
     const [lx, ly] = P(t.x, t.y, H)
-    const note = badge?.(t)
     return (
       <G key={t.id} opacity={st === 'reserved' ? 0.6 : 1}>
         <Ellipse cx={P(t.x, t.y)[0]} cy={P(t.x, t.y)[1] + 6} rx={(Math.max(tw, td) / 2 + 22) * K * Math.SQRT2} ry={(Math.max(tw, td) / 2 + 22) * 0.5 * Math.SQRT2} fill="#000000" opacity={0.06} />
@@ -92,12 +92,6 @@ export function IsoFloor({ tables, selected, onPick, label, badge }: { tables: D
         {t.shape === 'round' ? <Drum x={t.x} y={t.y} r={tw / 2} h={H} top={top} side={side} stroke={stroke} /> : <Box x={t.x} y={t.y} w={tw} d={td} h={H} top={top} side={side} front={front} stroke={stroke} />}
         {fore.map(chair)}
         <SvgText x={lx} y={ly + 7} fontFamily={fonts.medium} fontSize={22} fill={free ? col : c.ink} textAnchor="middle">{t.label}</SvgText>
-        {note ? (
-          <G>
-            <Rect x={lx - 46} y={ly - 64} width={92} height={28} rx={14} fill={c['pop-sky']} />
-            <SvgText x={lx} y={ly - 45} fontFamily={fonts.medium} fontSize={14} fill={c['on-pop']} textAnchor="middle">{note}</SvgText>
-          </G>
-        ) : null}
       </G>
     )
   }
@@ -115,15 +109,33 @@ export function IsoFloor({ tables, selected, onPick, label, badge }: { tables: D
           {order.map((t) => {
             const [px, py] = P(t.x, t.y, H / 2)
             const size = 84 * Math.max(scale, 0.6)
+            const [hx, hy] = P(t.x, t.y, H + 28)
+            const note = badge?.(t)
+            const Glyph = statusIcon(stateWord[t.state] ?? t.state)
+            const Ping = note && /water/i.test(note) ? GlassWater : note && /bill/i.test(note) ? Receipt : BellRing
+            const head = { position: 'absolute' as const, left: (hx - vx) * scale, top: (hy - vy) * scale, transform: [{ translateX: '-50%' as const }, { translateY: '-50%' as const }] }
             return (
+              <View key={t.id} pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+                {note ? (
+                  <View pointerEvents="none" accessibilityLabel={`Table ${t.label} asks for ${note}`} style={[head, { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingLeft: 4, paddingRight: 11, borderRadius: 15, backgroundColor: c.ink, boxShadow: c['shadow-2'] }]}>
+                    <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c['pop-sky'], alignItems: 'center', justifyContent: 'center' }}>
+                      <Ping size={13} color={c['on-pop']} strokeWidth={2.4} />
+                    </View>
+                    <T v="caption" color={c.canvas} style={{ fontFamily: fonts.medium, fontSize: 12, lineHeight: 14 }}>Table {t.label}</T>
+                  </View>
+                ) : Glyph && t.state !== 'free' ? (
+                  <View pointerEvents="none" style={[head, { borderRadius: 14, borderWidth: 2, borderColor: c.canvas }]}>
+                    <IconDisc icon={Glyph} token={stateToken[t.state] ?? 'status-free'} size={24} solid />
+                  </View>
+                ) : null}
               <Press
-                key={t.id}
                 onPress={() => onPick(t.id)}
                 scale={0.96}
                 accessibilityLabel={`Table ${t.label}, ${stateWord[t.state] ?? t.state}. ${label(t)}`}
                 accessibilityState={{ selected: selected === t.id }}
                 style={{ position: 'absolute', left: (px - vx) * scale - size / 2, top: (py - vy) * scale - size / 2, width: size, height: size }}
               />
+              </View>
             )
           })}
         </View>

@@ -64,7 +64,7 @@ export default function Bills() {
                 minHeight={72}
                 title={`${t.billNo ? `#${t.billNo}` : `Order #${t.no}`}${who ? ` · ${who}` : ''}`}
                 sub={`${channelLabel(t.channel)} · ${fmtTime(t.closedAt ?? t.openedAt)}`}
-                meta={<View style={{ marginTop: 4 }}><Status token={t.kind === 'credit_note' ? 'pop-lilac' : token} size="sm">{t.kind === 'credit_note' ? 'Credit note' : word}</Status></View>}
+                meta={<View style={{ marginTop: 4 }}><Status token={t.kind === 'credit_note' ? 'pop-sky' : token} size="sm">{t.kind === 'credit_note' ? 'Credit note' : word}</Status></View>}
                 right={
                   <View style={{ alignItems: 'flex-end', gap: 2 }}>
                     <T v="numeric" tabular>{m(tot.total)}</T>

@@ -59,7 +59,7 @@ export default function Payables() {
         <View style={{ flexBasis: '47%', flexGrow: 1 }}><MiniStat label="Paid this month" value={money(s, paidMonth)} tone="success" foot="Across every category" /></View>
       </View>
 
-      <Segmented label="Payables" value={view} onChange={setView} block items={[{ value: 'due', label: 'To pay', count: rows.filter((x) => x.st !== 'paid').length }, { value: 'paid', label: 'Paid', count: rows.filter((x) => x.st === 'paid').length }, { value: 'all', label: 'All' }]} />
+      <Segmented label="To pay" value={view} onChange={setView} block items={[{ value: 'due', label: 'To pay', count: rows.filter((x) => x.st !== 'paid').length }, { value: 'paid', label: 'Paid', count: rows.filter((x) => x.st === 'paid').length }, { value: 'all', label: 'All' }]} />
       <Select label="Category" value={cat} onChange={setCat} options={[{ value: 'all' as const, label: 'All categories' }, ...Object.entries(CATS).map(([k, v]) => ({ value: k as PayableCategory, label: v }))]} />
       <SearchInput value={q} onChange={setQ} placeholder="Search vendor or bill" />
 

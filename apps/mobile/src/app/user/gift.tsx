@@ -4,7 +4,7 @@ import { Send, Share2 } from '@/components/icons'
 import { money, sendGift } from '@resto/core'
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
-import { Banner, Button, Card, Field, Input, Section, Stepper, T, toast } from '@/components'
+import { Banner, Button, Card, Field, Input, Section, SlideAction, Stepper, T, toast } from '@/components'
 import { useUser } from '@/lib/session'
 import { UserScreen } from '@/views/user/head'
 
@@ -37,7 +37,7 @@ export default function GiftScreen() {
             <Field label="Message">
               <Input value={note} onChangeText={setNote} placeholder="Happy birthday. The jhol momo is on me." accessibilityLabel="Message" />
             </Field>
-            <Button variant="primary" label="Send gift" icon={(p) => <Send {...p} />} disabled={!email || user.points < 50} onPress={send} />
+            <SlideAction height={64} icon={Send} label="Slide to send the gift" doneLabel="Gift sent" disabled={!email || user.points < 50} disabledLabel={user.points < 50 ? 'Earn 50 points first' : 'Add their email first'} onCommit={send} />
             {user.points < 50 ? <Banner body="Gifts start at 50 points. Earn a few more first." /> : null}
           </View>
         </Card>

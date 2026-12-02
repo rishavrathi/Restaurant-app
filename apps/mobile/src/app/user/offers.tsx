@@ -1,11 +1,10 @@
 import { useEffect } from 'react'
 import { View } from 'react-native'
 import { fmtDate, markOffersSeen, money, type Offer } from '@resto/core'
-import { radius } from '@resto/tokens'
-import { useTheme } from '@/theme'
-import { Empty, Section, T } from '@/components'
+import { Empty, Section, Status, T } from '@/components'
 import { useUser } from '@/lib/session'
 import { UserScreen } from '@/views/user/head'
+import { Ticket } from '@/views/user/ticket'
 
 const SOURCE: Record<Offer['source'], string> = { reward: 'Reward', campaign: 'Offer', gift: 'Gift', birthday: 'Birthday', welcome: 'Welcome' }
 
@@ -31,19 +30,25 @@ export default function Offers() {
   )
 }
 
+const TONE: Record<Offer['source'], string> = { reward: 'pop-butter', campaign: 'pop-sky', gift: 'accent', birthday: 'pop-rose', welcome: 'pop-mint' }
+
 function OfferCard({ offer, tag, value, dim }: { offer: Offer; tag: string; value: string; dim?: boolean }) {
-  const { c } = useTheme()
   return (
-    <View style={{ borderRadius: radius.md, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, overflow: 'hidden', opacity: dim ? 0.5 : 1 }}>
-      <View style={{ padding: 20, gap: 6 }}>
-        <T v="label" c="accent-ink">{tag} · {value}</T>
-        <T v="title">{offer.title}</T>
-        <T v="bodyS" c="ink-muted">{offer.body}</T>
+    <Ticket tone={TONE[offer.source]} dim={dim} stub={
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ gap: 2 }}>
+          <T v="label" c="ink-muted">Code</T>
+          <T v="numeric" style={{ letterSpacing: 3, fontSize: 20, lineHeight: 26 }} selectable>{offer.code}</T>
+        </View>
+        <T v="caption" c="ink-muted" align="right">{offer.usedAt ? `Used ${fmtDate(offer.usedAt)}` : `Until ${fmtDate(offer.expiresAt)}`}</T>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.line, borderStyle: 'dashed', backgroundColor: c['surface-2'] }}>
-        <T v="numeric" style={{ letterSpacing: 2 }} selectable>{offer.code}</T>
-        <T v="caption" c="ink-muted">{offer.usedAt ? `Used ${fmtDate(offer.usedAt)}` : `Until ${fmtDate(offer.expiresAt)}`}</T>
+    }>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <Status token={TONE[offer.source]} icon={null}>{tag}</Status>
       </View>
-    </View>
+      <T v="displayM" numberOfLines={2} style={{ marginTop: 6 }}>{value}</T>
+      <T v="title">{offer.title}</T>
+      <T v="bodyS" c="ink-muted">{offer.body}</T>
+    </Ticket>
   )
 }

@@ -45,7 +45,7 @@ export default function Kitchen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
           <T v="numeric" tabular numberOfLines={1} style={{ flex: 1 }}>{tickets.length} {tickets.length === 1 ? 'ticket' : 'tickets'}</T>
           {!tablet && <Button label="Totals" icon={(p) => <ListChecks {...p} />} onPress={() => setRail(true)} />}
-          <Button label="Waste" icon={(p) => <Droplets {...p} />} onPress={() => setWaste(true)} />
+          <Button label="Thrown away" icon={(p) => <Droplets {...p} />} onPress={() => setWaste(true)} />
         </View>
       </View>
       <View style={{ flex: 1, flexDirection: 'row', gap }}>

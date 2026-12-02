@@ -23,7 +23,7 @@ export default function Reports() {
 
   const exportCsv = () =>
     shareCsv(`puzzles-sales-${from}-to-${to}.csv`, [
-      ['Date', 'Sales', 'Bills', 'Covers', 'Discounts', 'Voids', 'Cash', 'Card', 'QR', 'Credit', 'Dine-in', 'Takeaway', 'Counter', 'Phone'],
+      ['Date', 'Sales', 'Bills', 'Guests', 'Discounts', 'Voids', 'Cash', 'Card', 'QR', 'Credit', 'Dine-in', 'Takeaway', 'Counter', 'Phone'],
       ...cur.map((d) => [d.date, d.sales / 100, d.bills, d.covers, d.discounts / 100, d.voids, d.byMethod.cash / 100, d.byMethod.card / 100, d.byMethod.qr / 100, d.byMethod.credit / 100, d.byChannel.dine_in / 100, d.byChannel.takeaway / 100, d.byChannel.counter / 100, d.byChannel.phone / 100]),
     ])
 
@@ -52,7 +52,7 @@ export default function Reports() {
           <Stat label="Average bill" value={m(Math.round(a.sales / Math.max(a.bills, 1)))} delta={pctChange(a.sales / Math.max(a.bills, 1), b.sales / Math.max(b.bills, 1))} />
         </View>
         <View style={{ flex: 1 }}>
-          <Stat label="Covers" value={fmtNum(a.covers)} delta={pctChange(a.covers, b.covers)} foot={foot(`${(a.covers / Math.max(a.bills, 1)).toFixed(1)} a bill`)} />
+          <Stat label="Guests" value={fmtNum(a.covers)} delta={pctChange(a.covers, b.covers)} foot={foot(`${(a.covers / Math.max(a.bills, 1)).toFixed(1)} a bill`)} />
         </View>
       </View>
 
@@ -98,7 +98,7 @@ export default function Reports() {
         <View style={{ gap: 4 }}>
           <Kv label="Discounts given" value={m(a.discounts)} strong />
           <Kv label="Share of sales" value={`${a.sales ? ((a.discounts / a.sales) * 100).toFixed(1) : 0}%`} />
-          <Kv label="Items voided" value={String(a.voids)} strong />
+          <Kv label="Items removed" value={String(a.voids)} strong />
           <Kv label="Previous period" value={`${m(b.discounts)} · ${b.voids} voids`} c="ink-muted" />
         </View>
       </Card>

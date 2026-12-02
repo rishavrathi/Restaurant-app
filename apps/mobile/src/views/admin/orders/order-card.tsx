@@ -68,7 +68,7 @@ export const OrderCard = memo(function OrderCard({ t }: { t: Tab }) {
               ) : (
                 status
               )}
-              <IconButton label={`Void ${l.name}`} size={44} tone={c['ink-muted']} icon={(p) => <Ban {...p} />} onPress={() => setVoiding(l)} />
+              <IconButton label={`Remove ${l.name}`} size={44} tone={c['ink-muted']} icon={(p) => <Ban {...p} />} onPress={() => setVoiding(l)} />
             </View>
           )
         })}
@@ -82,9 +82,9 @@ export const OrderCard = memo(function OrderCard({ t }: { t: Tab }) {
       <ConfirmSheet
         open={!!voiding}
         onClose={() => setVoiding(null)}
-        title={voiding ? `Void ${voiding.qty} × ${voiding.name}?` : ''}
-        body={needsOk ? 'Cooking has started, so the owner approves this void. The item stays on the bill until then.' : 'The item comes off the bill. The kitchen sees the cancellation.'}
-        confirm={needsOk ? 'Ask to void' : 'Void item'}
+        title={voiding ? `Remove ${voiding.qty} × ${voiding.name}?` : ''}
+        body={needsOk ? 'Cooking has started, so the owner has to OK this. The item stays on the bill until then.' : 'The item comes off the bill. The kitchen sees the cancellation.'}
+        confirm={needsOk ? 'Ask the owner' : 'Remove item'}
         keepLabel="Keep item"
         note="Logged with your name and reason."
         danger

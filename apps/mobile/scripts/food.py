@@ -1106,6 +1106,124 @@ def build(name, cat, s):
         print('fallback', name, file=sys.stderr)
 
 
+def ingredient(s, k):
+    g = lambda body, fx='soft': s.add(f'<g filter="url(#shadow)"><g filter="{s.fx(fx)}">{body}</g></g>')
+    if k == 'onion':
+        d = 'M256,118 C300,170 384,214 384,306 C384,382 326,414 256,414 C186,414 128,382 128,306 C128,214 212,170 256,118Z'
+        lines = ''.join(f'<path d="M256,126 C{256 + o},200 {256 + o * 1.25},330 {256 + o * 0.7},410" stroke="{tone("#9c2f5a", -0.15)}" stroke-width="3" fill="none" opacity="0.45"/>' for o in (-96, -56, -20, 20, 56, 96))
+        g(f'<path d="{d}" fill="{s.radial("#b4436e", 0.35, -0.35)}"/>{lines}<path d="M246,124 C240,96 244,80 256,64 C266,82 270,98 264,124Z" fill="{s.radial("#c98a5a", 0.3, -0.3)}"/>'
+          + ''.join(f'<path d="M{256 + o},412 q{o * 0.3},22 {o * 0.6},30" stroke="#d9c6a0" stroke-width="3" fill="none" stroke-linecap="round"/>' for o in (-24, -8, 8, 24)))
+    elif k == 'garlic':
+        d = 'M256,128 C290,176 392,214 392,304 C392,384 330,412 256,412 C182,412 120,384 120,304 C120,214 222,176 256,128Z'
+        cloves = ''.join(f'<path d="M256,140 C{256 + o * 0.7},220 {256 + o * 1.1},330 {256 + o * 0.6},408" stroke="#c9b89a" stroke-width="4" fill="none" opacity="0.7"/>' for o in (-110, -54, 0, 54, 110))
+        g(f'<path d="{d}" fill="{s.radial("#f6efe2", 0.4, -0.22)}"/>{cloves}<path d="M246,134 C242,100 248,80 256,66 C264,80 270,100 266,134Z" fill="{s.radial("#e8dcc2", 0.3, -0.25)}"/>'
+          + ''.join(f'<path d="M{256 + o},410 q{o * 0.4},18 {o * 0.7},26" stroke="#bfae8a" stroke-width="3" fill="none" stroke-linecap="round"/>' for o in (-30, -12, 6, 22)))
+    elif k == 'mushroom':
+        g(f'<path d="M206,300 C200,350 196,392 214,410 C236,424 276,424 298,410 C316,392 312,350 306,300Z" fill="{s.radial("#f2ead9", 0.3, -0.25)}"/>'
+          f'<path d="M104,306 C104,190 176,124 256,124 C336,124 408,190 408,306 C360,322 152,322 104,306Z" fill="{s.radial("#b07a4c", 0.35, -0.35)}"/>'
+          f'<path d="M116,304 C170,330 342,330 396,304 C350,316 162,316 116,304Z" fill="#e3d3b4"/>'
+          + ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * 0.7:.1f}" fill="#d8b892" opacity="0.6"/>' for x, y, r in ((200, 190, 12), (290, 176, 9), (330, 240, 11), (180, 254, 8), (250, 230, 7))), 'dry')
+    elif k == 'coriander':
+        out = ''
+        for a, L in ((-38, 190), (-14, 220), (12, 210), (36, 180)):
+            r = math.radians(a - 90)
+            x2, y2 = 256 + math.cos(r) * L, 420 + math.sin(r) * L
+            out += f'<path d="M256,420 Q{256 + math.cos(r) * L * 0.5 + a * 0.6:.1f},{420 + math.sin(r) * L * 0.5:.1f} {x2:.1f},{y2:.1f}" stroke="#5a9a3a" stroke-width="5" fill="none" stroke-linecap="round"/>'
+            for j in range(3):
+                b = r + (j - 1) * 0.9
+                cx, cy = x2 + math.cos(b) * 26, y2 + math.sin(b) * 26
+                col = s.r.choice(['#3d8a2e', '#4f9a36', '#5aa83d'])
+                out += ''.join(f'<circle cx="{cx + math.cos(b + t) * 16:.1f}" cy="{cy + math.sin(b + t) * 16:.1f}" r="17" fill="{col}"/>' for t in (-1.1, 0, 1.1))
+                out += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="14" fill="{tone(col, 0.18)}"/>'
+        g(out, 'leaf')
+    elif k == 'paneer':
+        def cube(x, y, z):
+            return (f'<path d="M{x},{y} l{z},{-z * 0.5} l{z},{z * 0.5} l{-z},{z * 0.5}Z" fill="#fbf6ea"/>'
+                    f'<path d="M{x},{y} l{z},{z * 0.5} v{z} l{-z},{-z * 0.5}Z" fill="#e9dfc8"/>'
+                    f'<path d="M{x + z},{y + z * 0.5} l{z},{-z * 0.5} v{z} l{-z},{z * 0.5}Z" fill="#d9ccb0"/>')
+        g(cube(150, 300, 88) + cube(262, 318, 80) + cube(204, 196, 84), 'grain')
+    elif k == 'cream':
+        ir = s.bowl(C, C + 10, 190, 'white')
+        s.gravy(C, C + 10, ir, '#f7f2e6', oil=False, fx='soft')
+        s.swirl(C, C + 10, ir * 0.7, '#ffffff', 7)
+    elif k == 'peanuts':
+        out = ''
+        for x, y, rot in ((196, 230, -30), (318, 250, 25), (250, 350, 80)):
+            out += f'<g transform="rotate({rot} {x} {y})"><path d="M{x - 78},{y} C{x - 78},{y - 46} {x - 22},{y - 50} {x},{y - 26} C{x + 22},{y - 50} {x + 78},{y - 46} {x + 78},{y} C{x + 78},{y + 46} {x + 22},{y + 50} {x},{y + 26} C{x - 22},{y + 50} {x - 78},{y + 46} {x - 78},{y}Z" fill="{s.radial("#d6ac70", 0.3, -0.3)}"/>'
+            out += ''.join(f'<path d="M{x + t},{y - 34} v68" stroke="#b88a50" stroke-width="2" opacity="0.5"/>' for t in (-52, -30, 30, 52)) + '</g>'
+        g(out, 'grain')
+    elif k == 'tree_nuts':
+        out = ''
+        for x, y, rot in ((180, 220, -25), (300, 200, 30), (240, 320, 70)):
+            out += f'<g transform="rotate({rot} {x} {y})"><path d="M{x - 70},{y} C{x - 40},{y - 52} {x + 40},{y - 44} {x + 72},{y} C{x + 40},{y + 44} {x - 40},{y + 52} {x - 70},{y}Z" fill="{s.radial("#b97a46", 0.3, -0.35)}"/>'
+            out += ''.join(f'<path d="M{x - 40 + t * 20},{y - 18} q12,18 0,36" stroke="#8e5a2e" stroke-width="2" fill="none" opacity="0.5"/>' for t in range(5)) + '</g>'
+        out += '<path d="M330,330 C380,300 410,350 380,390" stroke="#ecd6a8" stroke-width="40" fill="none" stroke-linecap="round"/>'
+        g(out, 'grain')
+    elif k == 'dairy':
+        stand(s, '#f7f4ec', 'tumbler', fill=0.82)
+    elif k == 'gluten':
+        out = ''
+        for x0, rot in ((230, -14), (284, 12)):
+            out += f'<g transform="rotate({rot} {x0} 430)"><path d="M{x0},430 V120" stroke="#c99a46" stroke-width="5"/>'
+            for j in range(7):
+                y = 150 + j * 36
+                for side in (-1, 1):
+                    out += f'<ellipse cx="{x0 + side * 18}" cy="{y + (8 if side > 0 else 0)}" rx="15" ry="26" fill="{s.radial("#e2b45c", 0.3, -0.3)}" transform="rotate({side * 22} {x0 + side * 18} {y})"/>'
+            out += f'<ellipse cx="{x0}" cy="126" rx="13" ry="24" fill="#e2b45c"/>' + ''.join(f'<path d="M{x0 + t},130 l{t * 0.6},-70" stroke="#d6aa58" stroke-width="2"/>' for t in (-10, 0, 10)) + '</g>'
+        g(out, 'grain')
+    elif k == 'egg':
+        egg = lambda x, y, sc, col: f'<path transform="translate({x} {y}) scale({sc})" d="M0,-120 C64,-120 96,-10 96,40 C96,100 52,128 0,128 C-52,128 -96,100 -96,40 C-96,-10 -64,-120 0,-120Z" fill="{s.radial(col, 0.35, -0.3)}"/>'
+        g(egg(310, 250, 0.9, '#e7c9a0') + egg(210, 280, 1.0, '#f4e9d8'))
+    elif k == 'soy':
+        out = f'<path d="M110,300 C150,200 300,150 400,170 C380,230 260,320 130,330Z" fill="{s.radial("#8fb24a", 0.3, -0.3)}"/>'
+        out += ''.join(f'<ellipse cx="{x}" cy="{y}" rx="34" ry="28" fill="{s.radial("#b9cf6a", 0.3, -0.3)}"/>' for x, y in ((180, 280), (250, 245), (320, 210)))
+        out += ''.join(f'<ellipse cx="{x}" cy="{y}" rx="30" ry="26" fill="{s.radial("#e6d08e", 0.35, -0.3)}"/>' for x, y in ((220, 380), (290, 372), (350, 330)))
+        g(out)
+    elif k == 'sesame':
+        out = ''
+        for _ in range(170):
+            a = s.r.uniform(0, TAU)
+            d = math.sqrt(s.r.random())
+            x, y = C + math.cos(a) * d * 150, C + 40 + math.sin(a) * d * 90
+            col = '#3a2d22' if s.r.random() < 0.15 else s.r.choice(['#efe2c0', '#e6d4a8', '#f6ecd2'])
+            out += f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="8" ry="4.5" fill="{col}" transform="rotate({s.r.uniform(0, 180):.0f} {x:.1f} {y:.1f})"/>'
+        g(out, 'grain')
+    elif k == 'shellfish':
+        out = ''
+        for j in range(7):
+            a0 = math.radians(200 + j * 32)
+            x, y = C + math.cos(a0) * 110, C + 10 + math.sin(a0) * 110
+            out += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{52 - j * 4}" fill="{s.radial("#f08a5c", 0.3, -0.3)}"/><path d="M{x - 30:.1f},{y:.1f} a30,30 0 0 0 60,0" stroke="#d96a3c" stroke-width="3" fill="none" opacity="0.5"/>'
+        tx, ty = C + math.cos(math.radians(200 + 6 * 32)) * 110 - 10, C + 10 + math.sin(math.radians(200 + 6 * 32)) * 110 + 20
+        out += f'<path d="M{tx:.1f},{ty:.1f} l-30,40 l30,-6 l30,6Z" fill="#e8744a"/>'
+        out += f'<circle cx="{C + math.cos(math.radians(200)) * 110 - 20:.1f}" cy="{C + 10 + math.sin(math.radians(200)) * 110 - 12:.1f}" r="6" fill="#2a1a14"/>'
+        out += ''.join(f'<path d="M{C + math.cos(math.radians(200)) * 110 - 30:.1f},{C + math.sin(math.radians(200)) * 110:.1f} q-40,{-30 - t * 16} -90,{-60 - t * 10}" stroke="#d9623a" stroke-width="3" fill="none"/>' for t in (0, 1))
+        g(out, 'glaze')
+    elif k == 'fish':
+        body = 'M96,256 C150,170 300,160 372,236 L440,180 C430,232 430,280 440,332 L372,276 C300,352 150,342 96,256Z'
+        g(f'<path d="{body}" fill="{s.linear([(0, "#c9d6dd"), (0.5, "#8fa7b4"), (1, "#5e7684")], 0, 0, 0, 1)}"/>'
+          f'<path d="M110,262 C200,300 300,296 368,262" stroke="#eef4f6" stroke-width="5" fill="none" opacity="0.6"/>'
+          f'<path d="M190,206 C200,240 200,276 190,306" stroke="#6f8796" stroke-width="4" fill="none" opacity="0.7"/>'
+          f'<circle cx="150" cy="240" r="13" fill="#fff"/><circle cx="152" cy="241" r="7" fill="#1d2328"/>', 'glaze')
+
+
+INGREDIENTS = ['onion', 'garlic', 'mushroom', 'coriander', 'paneer', 'cream', 'peanuts', 'tree_nuts', 'dairy', 'gluten', 'egg', 'soy', 'sesame', 'shellfish', 'fish']
+
+
+def render_ingredient(k, i):
+    s = Scene(i * 4241 + 3)
+    ingredient(s, k)
+    key = 'ing-' + slug(k)
+    with tempfile.NamedTemporaryFile('w', suffix='.svg', delete=False) as t:
+        t.write(s.svg())
+    png = t.name[:-4] + '.png'
+    subprocess.run(['rsvg-convert', '-w', str(W), '-h', str(W), '-o', png, t.name], check=True)
+    subprocess.run(['magick', png, '-quality', '82', '-define', 'webp:alpha-quality=90', os.path.join(OUT, key + '.webp')], check=True)
+    os.unlink(t.name)
+    os.unlink(png)
+    return key
+
+
 def items():
     src = open(SEED).read()
     a = src.index('const ITEMS: ItemSeed[] = [')
@@ -1136,7 +1254,9 @@ def main():
         if not only or any(o in n.lower() for o in only):
             render(n, c, i)
         keys.append(slug(n))
-    if not only:
+    ing = [render_ingredient(k, i) if not only or 'ingredients' in only else 'ing-' + slug(k) for i, k in enumerate(INGREDIENTS)]
+    if not only or 'ingredients' in only:
+        keys += ing
         lines = ['import type { ImageSourcePropType } from \'react-native\'', '', 'export const FOOD: Record<string, ImageSourcePropType> = {']
         lines += [f"  '{k}': require('../../assets/food/{k}.webp')," for k in keys]
         lines += ['}', '']

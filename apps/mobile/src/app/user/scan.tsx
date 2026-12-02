@@ -6,7 +6,7 @@ import { Camera } from '@/components/icons'
 import { joinTable } from '@resto/core'
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
-import { Banner, Button, Field, Input, Screen, Select, T, toast } from '@/components'
+import { Banner, Button, Field, Input, Screen, Select, SlideAction, T, toast } from '@/components'
 import { saveTable, useUser, userDevice } from '@/lib/session'
 
 const tableFrom = (data: string) => data.match(/[?&]t=([\w-]+)/)?.[1] ?? data.match(/^puzzles:table:([\w-]+)$/)?.[1]
@@ -61,7 +61,7 @@ export default function Scan() {
           <Field label="Table code">
             <Input value={code} onChangeText={(t) => { setCode(t.replace(/\D/g, '').slice(0, s.settings.codeLength)); setError('') }} keyboardType="number-pad" autoFocus placeholder={'0'.repeat(s.settings.codeLength)} accessibilityLabel="Table code" tall style={{ fontSize: 24, letterSpacing: 8 }} />
           </Field>
-          <Button block size="lg" variant="primary" label="Join table" disabled={code.length < s.settings.codeLength} onPress={join} />
+          <SlideAction height={64} label="Slide to join the table" doneLabel="You’re at the table" disabled={code.length < s.settings.codeLength} disabledLabel="Enter the table code" onCommit={join} />
           <Button variant="ghost" label="Scan a different table" onPress={() => { setTableId(undefined); setCode(''); setError('') }} />
         </View>
       ) : (

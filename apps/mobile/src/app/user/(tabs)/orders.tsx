@@ -3,7 +3,7 @@ import Animated, { FadeIn } from 'react-native-reanimated'
 import { router } from 'expo-router'
 import { BellRing, GlassWater, Receipt } from '@/components/icons'
 import { activeOrders, fmtTime, guestAsk, tabTotals, type GuestRequestKind, type LineState, type Tab } from '@resto/core'
-import { fonts, radius } from '@resto/tokens'
+import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Empty, Food, Press, Section, Status, T, toast } from '@/components'
 import { useUser } from '@/lib/session'
@@ -52,7 +52,7 @@ function BillCard({ bill, total }: { bill: Tab; total: number }) {
         <View style={{ position: 'absolute', bottom: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: c.canvas }} />
       </View>
       <View style={{ width: 104, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 8 }}>
-        <T v="title" tabular numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.serif }}>{m(total)}</T>
+        <T v="title" tabular numberOfLines={1} adjustsFontSizeToFit>{m(total)}</T>
         <T v="caption" c={bill.pointsPosted ? 'accent-ink' : 'ink-faint'} tabular>{bill.pointsPosted ? `+${bill.pointsPosted} pts` : `#${bill.billNo}`}</T>
       </View>
     </Press>

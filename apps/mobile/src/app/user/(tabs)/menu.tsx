@@ -1,12 +1,13 @@
 import { memo, useEffect, useMemo, useState } from 'react'
-import { FlatList, ScrollView, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import Animated, { Easing, FadeIn, interpolate, interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Check, Clock, Heart, Minus, Plus, ShoppingBag, TriangleAlert } from '@/components/icons'
 import { allergensIn, ALLERGENS, avoidsIn, dietOk, DIETS, draftTotal, saveCustom, toggleFavourite, type MenuItem, type ModGroup } from '@resto/core'
 import { radius, touch } from '@resto/tokens'
 import { useTheme } from '@/theme'
-import { Banner, Diet, Empty, Food, Input, Press, SearchInput, Sheet, Spice, Switch, T } from '@/components'
+import { Banner, Chip, Diet, Empty, Food, Input, Press, SearchInput, Sheet, Spice, Switch, T } from '@/components'
+import Svg, { Circle } from 'react-native-svg'
 import { useUser } from '@/lib/session'
 import { cart, useCart } from '@/lib/cart'
 import { useMoney } from '@/lib/money'
@@ -20,7 +21,6 @@ export default function UserMenu() {
   const { s, user } = useUser()
   const { c } = useTheme()
   const { m } = useMoney()
-  const { width, gutter } = useLayout()
   const lines = useCart()
   const strict = !!user && user.diet !== 'nonveg' && user.diet !== 'halal'
   const [q, setQ] = useState('')
@@ -55,11 +55,9 @@ export default function UserMenu() {
   })
   const groups = cats.map((x) => ({ cat: x, items: list.filter((it) => it.categoryId === x.id) })).filter((g) => g.items.length)
   const shown = cat ? groups.filter((g) => g.cat.id === cat) : groups
-  const grid = !!text || !!cat
   const count = lines.reduce((a, l) => a + l.qty, 0)
-  const card = Math.floor((width - gutter * 2 - 12) / 2)
   const needs = (it: MenuItem) => it.modGroupIds.some((g) => required.has(g)) || allergensIn(it, user).length > 0
-  const dish = (it: MenuItem, w: number) => <DishCard key={it.id} item={it} width={w} fav={user.favourites.includes(it.id)} allergic={allergensIn(it, user).length > 0} sheet={needs(it)} onOpen={setOpen} />
+  const dish = (it: MenuItem, i: number) => <DishRow key={it.id} item={it} index={i} fav={user.favourites.includes(it.id)} allergic={allergensIn(it, user).length > 0} sheet={needs(it)} onOpen={setOpen} />
   const filters: { value: Filter; label: string }[] = [...(strict ? [{ value: 'fits' as const, label: DIETS[user.diet] }] : []), { value: 'all', label: 'All' }, { value: 'veg', label: 'Veg' }, { value: 'nonveg', label: 'Non-veg' }, { value: 'saved', label: `Saved${user.favourites.length ? ` ${user.favourites.length}` : ''}` }]
 
   return (
@@ -68,12 +66,12 @@ export default function UserMenu() {
       footer={
         count ? (
           <Animated.View entering={FadeIn.duration(180).easing(ease)}>
-            <Press onPress={() => router.push('/user/cart')} accessibilityLabel={`Your order, ${count} items, ${m(draftTotal(s, lines))}`} style={{ height: touch.staff, borderRadius: radius.pill, backgroundColor: c.ink, flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 6, gap: 12 }}>
-              <ShoppingBag size={20} color={c.canvas} />
-              <T v="bodySM" color={c.canvas} style={{ flex: 1 }} tabular>{count} {count === 1 ? 'item' : 'items'} · {m(draftTotal(s, lines))}</T>
-              <View style={{ height: touch.staff - 12, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-                <T v="button" color={c['on-accent']}>View order</T>
+            <Press onPress={() => router.push('/user/cart')} scale={0.97} accessibilityLabel={`Your order, ${count} items, ${m(draftTotal(s, lines))}`} style={{ height: 60, borderRadius: radius.pill, backgroundColor: c.ink, flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 8, gap: 12, boxShadow: c['shadow-2'] }}>
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+                <ShoppingBag size={20} color={c['on-accent']} />
               </View>
+              <T v="bodySM" color={c.canvas} style={{ flex: 1 }} tabular>{count} {count === 1 ? 'item' : 'items'}</T>
+              <T v="numeric" color={c.canvas} tabular style={{ paddingRight: 12 }}>{m(draftTotal(s, lines))}</T>
             </Press>
           </Animated.View>
         ) : undefined
@@ -82,37 +80,18 @@ export default function UserMenu() {
       <View style={{ gap: 12 }}>
         <SearchInput value={q} onChange={setQ} placeholder="Search momo, biryani, lassi" />
         <Chips items={filters} value={filter} onChange={setFilter} label="Diet" />
-        <Chips items={[{ value: '', label: 'Everything' }, ...groups.map((g) => ({ value: g.cat.id, label: g.cat.name }))]} value={cat ?? ''} onChange={(v) => setCat(v || undefined)} label="Course" quiet />
+        <Chips items={[{ value: '', label: 'Everything' }, ...groups.map((g) => ({ value: g.cat.id, label: g.cat.name }))]} value={cat ?? ''} onChange={(v) => setCat(v || undefined)} label="Course" />
       </View>
 
       {user.allergies.length ? <Banner body={`Dishes with ${user.allergies.map((a) => ALLERGENS[a].toLowerCase()).join(', ')} show a warning. Tell your server about a serious allergy too.`} /> : null}
 
       {!shown.length ? (
         <Empty art="plate" title="Nothing matches" body="Clear the search or pick another filter to see more dishes." />
-      ) : grid ? (
-        shown.map((g) => (
-          <View key={g.cat.id} style={{ gap: 14 }}>
-            <Heading title={g.cat.name} n={g.items.length} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{g.items.map((it) => dish(it, card))}</View>
-          </View>
-        ))
       ) : (
         shown.map((g) => (
-          <View key={g.cat.id} style={{ gap: 14 }}>
-            <Heading title={g.cat.name} n={g.items.length} onAll={g.items.length > 2 ? () => { setCat(g.cat.id) } : undefined} />
-            <FlatList
-              horizontal
-              data={g.items}
-              keyExtractor={(it) => it.id}
-              renderItem={({ item: it }) => dish(it, 164)}
-              showsHorizontalScrollIndicator={false}
-              initialNumToRender={3}
-              windowSize={3}
-              snapToInterval={176}
-              decelerationRate="fast"
-              style={{ marginHorizontal: -gutter }}
-              contentContainerStyle={{ paddingHorizontal: gutter, gap: 12 }}
-            />
+          <View key={g.cat.id} style={{ gap: 4 }}>
+            <Heading title={g.cat.name} n={g.items.length} />
+            {g.items.map((it, i) => dish(it, i))}
           </View>
         ))
       )}
@@ -121,65 +100,56 @@ export default function UserMenu() {
   )
 }
 
-function Heading({ title, n, onAll }: { title: string; n: number; onAll?: () => void }) {
+function Heading({ title, n }: { title: string; n: number }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-      <View style={{ flex: 1 }}>
-        <T v="headlineS" accessibilityRole="header" numberOfLines={1}>{title}</T>
-        <T v="caption" c="ink-muted" tabular>{n} {n === 1 ? 'dish' : 'dishes'}</T>
-      </View>
-      {onAll ? (
-        <Press onPress={onAll} accessibilityLabel={`See all ${title}`} hitSlop={8} style={{ height: 36, justifyContent: 'center' }}>
-          <T v="bodySM" c="ink-muted">See all</T>
-        </Press>
-      ) : null}
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, paddingTop: 8, paddingBottom: 4 }}>
+      <T v="title" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1 }}>{title}</T>
+      <T v="caption" c="ink-faint" tabular>{n}</T>
     </View>
   )
 }
 
-function Chips<V extends string>({ items, value, onChange, label, quiet }: { items: { value: V; label: string }[]; value: V; onChange: (v: V) => void; label: string; quiet?: boolean }) {
-  const { c } = useTheme()
+function Chips<V extends string>({ items, value, onChange, label }: { items: { value: V; label: string }[]; value: V; onChange: (v: V) => void; label: string }) {
   const { gutter } = useLayout()
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: 8 }} accessibilityRole="tablist" accessibilityLabel={label}>
-      {items.map((x) => {
-        const on = value === x.value
-        return (
-          <Press key={x.value} onPress={() => { onChange(x.value) }} scale={0.97} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.label} style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? c['accent-soft'] : quiet ? 'transparent' : c.surface, borderWidth: 1, borderColor: on ? c['accent-soft'] : c.line }}>
-            <T v="bodySM" color={on ? c['accent-ink'] : quiet ? c['ink-muted'] : c.ink}>{x.label}</T>
-          </Press>
-        )
-      })}
+      {items.map((x) => <Chip key={x.value} radio label={x.label} selected={value === x.value} onPress={() => onChange(x.value)} />)}
     </ScrollView>
   )
 }
 
-const DishCard = memo(function DishCard({ item, width, fav, allergic, sheet, onOpen }: { item: MenuItem; width: number; fav: boolean; allergic: boolean; sheet: boolean; onOpen: (m: MenuItem) => void }) {
+const POPS = ['pop-butter', 'pop-mint', 'pop-sky', 'accent', 'pop-rose'] as const
+
+const DishRow = memo(function DishRow({ item, index, fav, allergic, sheet, onOpen }: { item: MenuItem; index: number; fav: boolean; allergic: boolean; sheet: boolean; onOpen: (m: MenuItem) => void }) {
   const { c } = useTheme()
   const { m } = useMoney()
-  const img = width - 16
+  const pop = c[POPS[index % POPS.length]!]
+  const out = !item.available
+  const media = (
+    <View style={{ width: 120, alignItems: 'center', opacity: out ? 0.4 : 1 }}>
+      <View style={{ width: 120, height: 120, borderRadius: 60, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={120} height={120} style={{ position: 'absolute' }}>
+          <Circle cx={60} cy={60} r={60} fill={pop} fillOpacity={0.16} />
+        </Svg>
+        <Food name={item.name} art={item.art} size={116} />
+      </View>
+      {fav ? <View style={{ position: 'absolute', top: 2, right: 2, width: 26, height: 26, borderRadius: 13, backgroundColor: c.canvas, alignItems: 'center', justifyContent: 'center' }}><Heart size={13} color={c.accent} fill={c.accent} /></View> : null}
+      <View style={{ marginTop: -18 }}>{out ? null : <AddButton item={item} sheet={sheet} onOpen={onOpen} />}</View>
+    </View>
+  )
   return (
-    <Press onPress={() => onOpen(item)} disabled={!item.available} scale={0.98} accessibilityLabel={`${item.name}, ${m(item.price)}${allergic ? ', contains something you are allergic to' : ''}${item.available ? '' : ', sold out'}`} style={{ width, borderRadius: radius.lg, backgroundColor: c.surface, padding: 8, paddingBottom: 12, gap: 10, opacity: item.available ? 1 : 0.5 }}>
-      <View style={{ width: img, height: img, borderRadius: radius.md, backgroundColor: c['surface-2'], alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        <Food name={item.name} art={item.art} size={img * 1.08} />
-        {allergic ? <View style={{ position: 'absolute', top: 8, left: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: c['danger-soft'], alignItems: 'center', justifyContent: 'center' }}><TriangleAlert size={14} color={c.danger} /></View> : null}
-        {fav ? <View style={{ position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: c.canvas, alignItems: 'center', justifyContent: 'center' }}><Heart size={13} color={c.accent} fill={c.accent} /></View> : null}
-        {!item.available ? <View style={{ position: 'absolute', bottom: 8, left: 8, height: 24, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: c.canvas, justifyContent: 'center' }}><T v="caption">Sold out</T></View> : null}
-      </View>
-      <View style={{ paddingHorizontal: 4, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    <Press onPress={() => onOpen(item)} disabled={out} scale={0.99} accessibilityLabel={`${item.name}, ${m(item.price)}${allergic ? ', contains something you are allergic to' : ''}${out ? ', sold out' : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 20, borderBottomWidth: 1, borderBottomColor: c.line }}>
+      <View style={{ flex: 1, gap: 6, opacity: out ? 0.4 : 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Diet veg={item.diet === 'veg'} />
-          <T v="bodySM" numberOfLines={1} style={{ flex: 1 }}>{item.name}</T>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 18 }}>
           {item.spice > 0 ? <Spice level={item.spice} /> : null}
-          <T v="caption" c="ink-muted" numberOfLines={1}>{item.memberOnly ? 'Members only' : `${item.prepMin} min`}</T>
+          {allergic ? <TriangleAlert size={14} color={c.danger} /> : null}
         </View>
+        <T v="cardTitle" numberOfLines={2} style={{ fontSize: 18, lineHeight: 24 }}>{item.name}</T>
+        {item.description ? <T v="bodyS" c="ink-muted" numberOfLines={2} style={{ lineHeight: 21 }}>{out ? 'Sold out for now. Back soon.' : item.description}</T> : null}
+        <T v="numeric" tabular style={{ fontSize: 16, marginTop: 2 }}>{m(item.price)}</T>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 4, gap: 8 }}>
-        <T v="cardTitle" tabular numberOfLines={1}>{m(item.price)}</T>
-        {item.available ? <AddButton item={item} sheet={sheet} onOpen={onOpen} /> : null}
-      </View>
+      {media}
     </Press>
   )
 })
@@ -195,7 +165,7 @@ function AddButton({ item, sheet, onOpen }: { item: MenuItem; sheet: boolean; on
   }, [qty, t])
   const from = c.ink
   const to = c.accent
-  const box = useAnimatedStyle(() => ({ width: interpolate(t.value, [0, 1], [36, 96]), backgroundColor: interpolateColor(t.value, [0, 1], [from, to]) }))
+  const box = useAnimatedStyle(() => ({ width: interpolate(t.value, [0, 1], [88, 118]), backgroundColor: interpolateColor(t.value, [0, 1], [from, to]) }))
   const inner = useAnimatedStyle(() => ({ opacity: t.value }))
   const add = () => {
     if (sheet) return onOpen(item)
@@ -207,7 +177,7 @@ function AddButton({ item, sheet, onOpen }: { item: MenuItem; sheet: boolean; on
     if (i >= 0) cart.setQty(i, qty + d)
   }
   return (
-    <Animated.View style={[{ height: 36, borderRadius: 18, overflow: 'hidden', flexDirection: 'row', alignItems: 'center' }, box]}>
+    <Animated.View style={[{ height: 38, borderRadius: 19, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: c.canvas }, box]}>
       {qty ? (
         <Animated.View style={[{ flex: 1, flexDirection: 'row', alignItems: 'center' }, inner]}>
           <Press onPress={() => step(-1)} scale={1} hitSlop={6} accessibilityLabel={`One fewer ${item.name}`} style={{ width: 32, height: 36, alignItems: 'center', justifyContent: 'center' }}>
@@ -219,8 +189,9 @@ function AddButton({ item, sheet, onOpen }: { item: MenuItem; sheet: boolean; on
           </Press>
         </Animated.View>
       ) : (
-        <Press onPress={add} scale={1} hitSlop={6} accessibilityLabel={`Add ${item.name}`} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
-          <Plus size={18} color={c.canvas} strokeWidth={2.4} />
+        <Press onPress={add} scale={0.96} hitSlop={6} accessibilityLabel={`Add ${item.name}`} style={{ flex: 1, height: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+          <Plus size={15} color={c.canvas} strokeWidth={2.4} />
+          <T v="bodySM" color={c.canvas}>Add</T>
         </Press>
       )}
     </Animated.View>

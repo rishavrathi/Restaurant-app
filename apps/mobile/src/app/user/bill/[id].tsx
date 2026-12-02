@@ -1,17 +1,18 @@
 import { useRef, useState, type ComponentRef } from 'react'
-import { View } from 'react-native'
+import { Image, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import { captureRef } from 'react-native-view-shot'
 import * as Sharing from 'expo-sharing'
 import { Share2, Star } from '@/components/icons'
 import { creditNotesFor, fmtDateTime, leaveFeedback, methodLabel, tabTotals, type Tab } from '@resto/core'
 import Svg, { Path } from 'react-native-svg'
-import { fonts, radius } from '@resto/tokens'
+import { radius } from '@resto/tokens'
 import { ThemeScope, useTheme } from '@/theme'
-import { BrandMark, Button, Card, Empty, Field, Food, Input, Press, Screen, T, toast } from '@/components'
+import { BrandMark, Button, Card, Empty, Field, Food, Input, Perforation as Perf, Press, Screen, T, toast } from '@/components'
 import { useUser } from '@/lib/session'
 import { useMoney } from '@/lib/money'
 import { useLayout } from '@/lib/hooks'
+const grain = require('../../../../assets/images/grain.png')
 
 export default function BillDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -34,7 +35,7 @@ export default function BillDetail() {
   }
 
   return (
-    <Screen back title={`Bill #${bill.billNo}`} sub={fmtDateTime(bill.closedAt ?? bill.openedAt)} footer={<Button block size="lg" variant="primary" label="Share or save image" icon={(p) => <Share2 {...p} />} onPress={share} />}>
+    <Screen back title={`Bill #${bill.billNo}`} sub={fmtDateTime(bill.closedAt ?? bill.openedAt)} footer={<Button block variant="primary" label="Share or save image" icon={(p) => <Share2 {...p} />} onPress={share} />}>
       <View ref={shot} collapsable={false}>
         <ThemeScope name="daylight">
           <Receipt bill={bill} notes={notes} hole={c.canvas} width={width - gutter * 2} />
@@ -59,10 +60,19 @@ function Zigzag({ width, color, flip }: { width: number; color: string; flip?: b
 function Perforation({ hole }: { hole: string }) {
   const { c } = useTheme()
   return (
-    <View style={{ height: 22, justifyContent: 'center', marginHorizontal: -24 }}>
-      <View style={{ position: 'absolute', left: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: hole }} />
-      <View style={{ marginHorizontal: 18, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: c['line-strong'] }} />
-      <View style={{ position: 'absolute', right: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: hole }} />
+    <View style={{ marginHorizontal: -24 }}>
+      <Perf hole={hole} line={c['line-strong']} />
+    </View>
+  )
+}
+
+function Stamp() {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', right: 18, top: 110, transform: [{ rotate: '-14deg' }], opacity: 0.85 }}>
+      <View style={{ paddingHorizontal: 14, paddingVertical: 4, borderWidth: 2.5, borderColor: '#1f8a5b', borderRadius: 8 }}>
+        <View style={{ position: 'absolute', top: 3, left: 3, right: 3, bottom: 3, borderWidth: 1, borderColor: '#1f8a5b', borderRadius: 5 }} />
+        <T v="titleL" color="#1f8a5b" style={{ fontSize: 26, lineHeight: 32, letterSpacing: 3 }}>PAID</T>
+      </View>
     </View>
   )
 }
@@ -93,9 +103,12 @@ function Receipt({ bill, notes, hole, width }: { bill: Tab; notes: Tab[]; hole: 
     <View>
       <Zigzag width={width} color={c.surface} />
       <View style={{ backgroundColor: c.surface, paddingHorizontal: 24, paddingVertical: 20, gap: 16 }}>
+        <Image source={grain} resizeMode="repeat" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0.18, mixBlendMode: 'multiply' }} />
+        <View style={{ height: 6, marginHorizontal: -24, marginTop: -20, marginBottom: 4, backgroundColor: c.accent }} />
+        {bill.status === 'paid' ? <Stamp /> : null}
         <View style={{ alignItems: 'center', gap: 6 }}>
           <BrandMark name={s.settings.restaurant} size={36} />
-          <T v="title" align="center">{s.settings.restaurant}</T>
+          <T v="displayM" align="center" style={{ letterSpacing: -1.2 }}>{s.settings.restaurant.toLowerCase()}</T>
           <T v="caption" c="ink-muted" align="center">{s.settings.address}</T>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -133,7 +146,7 @@ function Receipt({ bill, notes, hole, width }: { bill: Tab; notes: Tab[]; hole: 
           {t.tax ? line('Tax', m(t.tax)) : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: 10 }}>
             <T v="cardTitle">Total</T>
-            <T v="headline" tabular style={{ fontFamily: fonts.serif }}>{m(t.total)}</T>
+            <T v="displayL" tabular>{m(t.total)}</T>
           </View>
           {bill.payments.map((p, i) => <View key={i}>{line(`Paid by ${methodLabel(p.method).toLowerCase()}`, m(p.amount))}</View>)}
         </View>
@@ -147,7 +160,8 @@ function Receipt({ bill, notes, hole, width }: { bill: Tab; notes: Tab[]; hole: 
         <View style={{ alignItems: 'center', gap: 10 }}>
           {bill.pointsPosted ? <T v="bodySM" c="accent-ink" align="center">+{bill.pointsPosted} points earned</T> : null}
           <Barcode value={String(bill.billNo ?? bill.no)} />
-          <T v="caption" c="ink-muted" align="center">Thank you for dining with us.</T>
+          <T v="headlineS" align="center" style={{ transform: [{ rotate: '-2deg' }] }}>Thank you, come again.</T>
+          <T v="caption" c="ink-faint" align="center">Keep this receipt for returns and points.</T>
         </View>
       </View>
       <Zigzag width={width} color={c.surface} flip />

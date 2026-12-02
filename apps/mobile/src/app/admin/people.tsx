@@ -10,7 +10,7 @@ type Pick = Exclude<Role, 'master_admin'>
 
 const ROLES: { id: Pick; label: string; body: string }[] = [
   { id: 'admin', label: 'Admin', body: 'Runs service on the web dashboard, desktop and phone: floor, orders, bills, cash, menu, stock and accounts.' },
-  { id: 'kitchen_admin', label: 'Kitchen', body: 'Runs the kitchen screen: starts and finishes tickets, marks dishes sold out, logs waste. Sees no prices.' },
+  { id: 'kitchen_admin', label: 'Kitchen', body: 'Runs the kitchen screen: starts and finishes tickets, marks dishes sold out, logs what is thrown away. Sees no prices.' },
   { id: 'waiter', label: 'Waiter', body: 'Carries ready food, ticks it delivered and answers guest requests. Never takes orders or sees prices.' },
 ]
 const ST: Record<Person['status'], [string, string]> = { active: ['Active', 'success'], invited: ['Invited', 'pop-butter'], revoked: ['Revoked', 'danger'], expired: ['Expired', 'ink-muted'] }

@@ -7,6 +7,7 @@ import { router } from 'expo-router'
 import { ArrowRight } from '@/components/icons'
 import { useStore } from '@resto/core'
 import { useTheme } from '@/theme'
+import { Scribble } from '@/components/brand'
 import { BrandMark, Button, Food, T } from '@/components'
 import { prefs } from '@/lib/storage'
 import { useEnter } from '@/views/intro/stage'
@@ -105,6 +106,7 @@ export default function Welcome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Scribble />
       <Animated.View style={[{ paddingTop: insets.top + 12, paddingHorizontal: 20, height: insets.top + 64, flexDirection: 'row', alignItems: 'center', gap: 10 }, head]}>
         <BrandMark size={28} />
         <T v="cardTitle" style={{ flex: 1 }}>{s.settings.restaurant}</T>
@@ -126,7 +128,7 @@ export default function Welcome() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20, paddingLeft: 8, height: 8 }}>
           {SLIDES.map((sl, i) => <Dot key={i} i={i} x={x} w={w} color={c.ink} />)}
         </View>
-        <Button block size="xl" variant="primary" label={page < last ? 'Next' : 'Get started'} icon={(p) => <ArrowRight {...p} />} onPress={next} />
+        <Button block variant="primary" label={page < last ? 'Next' : 'Get started'} icon={(p) => <ArrowRight {...p} />} onPress={next} />
       </Animated.View>
     </View>
   )

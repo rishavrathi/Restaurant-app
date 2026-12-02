@@ -6,7 +6,11 @@ import { useTheme } from '@/theme'
 import { Button, ConfirmSheet, Food, ListCard, Row, Section, T, toast } from '@/components'
 import { useUser } from '@/lib/session'
 import { PointsCard, UserScreen } from '@/views/user/head'
+import { Ticket } from '@/views/user/ticket'
+
 import { Carousel, Ring } from '@/views/user/kit'
+
+const POPS = ['pop-butter', 'pop-mint', 'pop-sky', 'accent', 'pop-rose'] as const
 
 export default function Rewards() {
   const { s, user } = useUser()
@@ -39,12 +43,13 @@ export default function Rewards() {
           render={(r, i, on) => {
             const can = user.points >= r.points
             return (
-              <View style={{ width: '100%', alignItems: 'center', gap: 12, paddingVertical: 20, paddingHorizontal: 12, borderRadius: radius.lg, backgroundColor: on ? c['surface-2'] : c.surface }}>
-                <Food art={r.art} size={116} />
-                <T v="cardTitle" align="center" numberOfLines={2}>{r.name}</T>
-                <T v="caption" c="ink-muted" tabular>{r.points} points</T>
-                <Button size="md" variant={can ? 'accent' : 'secondary'} disabled={!can} label={can ? 'Redeem' : `${r.points - user.points} to go`} onPress={() => setPick(r)} style={{ borderRadius: radius.pill, alignSelf: 'stretch' }} />
-              </View>
+              <Ticket tone={POPS[i % POPS.length]} style={{ width: '100%', transform: [{ scale: on ? 1 : 0.94 }] }} stub={<Button size="sm" block variant={can ? 'primary' : 'secondary'} disabled={!can} label={can ? 'Use points' : `${r.points - user.points} more`} onPress={() => setPick(r)} />}>
+                <View style={{ alignItems: 'center', gap: 8 }}>
+                  <T v="label" c="ink-muted" tabular>{r.points} points</T>
+                  <Food art={r.art} size={112} />
+                  <T v="cardTitle" align="center" numberOfLines={2}>{r.name}</T>
+                </View>
+              </Ticket>
             )
           }}
         />
@@ -88,12 +93,15 @@ export default function Rewards() {
         <Section title="This month">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {challenges.map((ch) => (
-              <View key={ch.id} accessible accessibilityLabel={`${ch.title}, ${ch.have} of ${ch.target}, ${ch.bonus} bonus points`} style={{ width: '30%', flexGrow: 1, alignItems: 'center', gap: 8, padding: 12, borderRadius: radius.lg, backgroundColor: c.surface }}>
-                <Ring value={ch.have / ch.target} size={72} stroke={8}>
-                  <T v="bodySM" tabular>{ch.have}/{ch.target}</T>
-                </Ring>
-                <T v="caption" align="center" numberOfLines={2}>{ch.title}</T>
-                <T v="caption" c={ch.done ? 'success' : 'accent-ink'}>{ch.done ? 'Done' : `+${ch.bonus}`}</T>
+              <View key={ch.id} accessible accessibilityLabel={`${ch.title}, ${ch.have} of ${ch.target}, ${ch.bonus} bonus points`} style={{ width: '30%', flexGrow: 1 }}>
+                <Ticket tone={ch.done ? 'pop-mint' : 'pop-butter'} style={{ flex: 1 }} stub={<T v="bodySM" align="center" c={ch.done ? 'success' : 'ink'} tabular>{ch.done ? 'Done' : `+${ch.bonus}`}</T>}>
+                  <View style={{ alignItems: 'center', gap: 8, marginHorizontal: -8 }}>
+                    <Ring value={ch.have / ch.target} size={64} stroke={7}>
+                      <T v="bodySM" tabular>{ch.have}/{ch.target}</T>
+                    </Ring>
+                    <T v="caption" align="center" numberOfLines={2}>{ch.title}</T>
+                  </View>
+                </Ticket>
               </View>
             ))}
           </View>

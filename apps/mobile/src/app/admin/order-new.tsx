@@ -60,7 +60,7 @@ export default function OrderNew() {
     <Screen
       back="Orders"
       title="New order"
-      sub="Pick the channel, add dishes, then send it to the kitchen. Later courses wait until you fire them."
+      sub="Pick the channel, add dishes, then send it to the kitchen. Later courses wait until you send them."
       footer={
         <Press onPress={() => setCartOpen(true)} accessibilityLabel={`Open order, ${count} items, ${m(totals.total)}`} style={{ minHeight: 56, borderRadius: 28, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c['surface-2'], borderWidth: 1, borderColor: c.line }}>
           <ShoppingBag size={20} color={c.ink} />

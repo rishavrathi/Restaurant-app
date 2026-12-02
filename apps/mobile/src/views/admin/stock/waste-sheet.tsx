@@ -28,20 +28,20 @@ export function WasteSheet({ stockId, onClose }: { stockId: string | null; onClo
     <Sheet
       open={stockId !== null}
       onClose={onClose}
-      title="Log waste"
-      sub="Stock goes down and the cost shows in the waste report."
+      title="Log thrown away"
+      sub="Stock goes down and the cost shows in reports."
       footer={
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Button label="Cancel" variant="ghost" block onPress={onClose} /></View>
           <View style={{ flex: 1 }}>
             <Button
-              label="Log waste"
+              label="Save"
               variant="primary"
               block
               disabled={!valid}
               onPress={() => {
                 logWaste(id, Number(qty), reason)
-                toast(`${qty} ${item?.unit} of ${item?.name} logged as waste.`)
+                toast(`${qty} ${item?.unit} of ${item?.name} logged as thrown away.`)
                 onClose()
               }}
             />

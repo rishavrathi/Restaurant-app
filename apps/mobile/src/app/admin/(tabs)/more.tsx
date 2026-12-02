@@ -24,7 +24,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
     label: 'Money',
     items: [
       { href: '/admin/cash', label: 'Cash shift', icon: Wallet, tone: 'pop-mint' },
-      { href: '/admin/clearance', label: 'Clearance', icon: Landmark, tone: 'pop-sky' },
+      { href: '/admin/clearance', label: 'Close the day', icon: Landmark, tone: 'pop-sky' },
       { href: '/admin/payables', label: 'To pay', icon: BanknoteArrowUp, tone: 'pop-butter', danger: true, count: (s) => s.payables.filter((p) => dueStatus(p.amount, paidOf(p), p.dueAt) === 'overdue').length },
       { href: '/admin/receivables', label: 'To collect', icon: BanknoteArrowDown, tone: 'pop-mint' },
     ],
@@ -40,9 +40,9 @@ const GROUPS: { label: string; items: Item[] }[] = [
   {
     label: 'Guests',
     items: [
-      { href: '/admin/reports', label: 'Reports', icon: ChartNoAxesCombined, tone: 'pop-lilac' },
+      { href: '/admin/reports', label: 'Reports', icon: ChartNoAxesCombined, tone: 'pop-sky' },
       { href: '/admin/guests', label: 'Guests and reviews', icon: MessageCircleHeart, tone: 'accent' },
-      { href: '/admin/loyalty', label: 'Loyalty', icon: Gem, tone: 'pop-lilac', owner: true },
+      { href: '/admin/loyalty', label: 'Loyalty', icon: Gem, tone: 'pop-rose', owner: true },
       { href: '/admin/campaigns', label: 'Campaigns', icon: TicketPercent, tone: 'pop-butter' },
       { href: '/admin/events', label: 'Events', icon: PartyPopper, tone: 'pop-mint' },
     ],
@@ -51,7 +51,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
     label: 'Admin',
     items: [
       { href: '/admin/people', label: 'People', icon: UsersRound, tone: 'pop-sky', owner: true },
-      { href: '/admin/audit', label: 'Audit log', icon: History, tone: 'pop-lilac' },
+      { href: '/admin/audit', label: 'Audit log', icon: History, tone: 'pop-butter' },
       { href: '/admin/settings', label: 'Settings', icon: Settings, tone: 'accent', owner: true },
     ],
   },
@@ -90,7 +90,7 @@ export default function More() {
       ) : null}
       <ListCard>
         <Row
-          left={<IconTile icon={name === 'evening' ? Moon : Sun} tone="pop-lilac" />}
+          left={<IconTile icon={name === 'evening' ? Moon : Sun} tone="pop-butter" />}
           title="Dark mode"
           chevron={false}
           last

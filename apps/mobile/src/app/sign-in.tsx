@@ -7,9 +7,10 @@ import { ArrowLeft, ArrowRight, MailOpen } from '@/components/icons'
 import { canSignIn, setApiToken, signIn, userSignIn } from '@resto/core'
 import { fonts, radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
+import { Scribble } from '@/components/brand'
 import { Banner, BrandMark, Button, Field, Food, IconButton, Input, T } from '@/components'
 import { easeOut, useEnter, useShake } from '@/views/intro/stage'
-import { useKeyboardScroll } from '@/lib/hooks'
+import { alpha, useKeyboardScroll } from '@/lib/hooks'
 import { askPermission } from '@/lib/notify'
 import { pathFor, useMe, useUser, viewsFor } from '@/lib/session'
 
@@ -32,6 +33,7 @@ export default function SignIn() {
   const [demo, setDemo] = useState(false)
   const [busy, setBusy] = useState(false)
   const cells = useRef<(ComponentRef<typeof TextInput> | null)[]>([])
+  const [focused, setFocused] = useState(-1)
   const [signedIn] = useState(() => !!((person && views.length) || user))
   const insets = useSafeAreaInsets()
   const { kb, ref: scrollRef, onScroll } = useKeyboardScroll()
@@ -106,7 +108,8 @@ export default function SignIn() {
     if (d.length > 1) {
       const next = d.slice(0, 6).split('').concat(EMPTY).slice(0, 6)
       setCode(next)
-      cells.current[Math.min(d.length, 5)]?.focus()
+      if (d.length >= 6) cells.current[i]?.blur()
+      else cells.current[Math.min(d.length, 5)]?.focus()
       verify(next)
       return
     }
@@ -115,6 +118,7 @@ export default function SignIn() {
     setCode(next)
     setError('')
     if (d && i < 5) cells.current[i + 1]?.focus()
+    if (d && next.every(Boolean)) cells.current[i]?.blur()
     verify(next)
   }
 
@@ -126,6 +130,7 @@ export default function SignIn() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Scribble />
       <View style={{ flex: 1, paddingBottom: kb }}>
         <ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={32} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 16, paddingBottom: kb ? 16 : insets.bottom + 24, paddingHorizontal: 24 }}>
           <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 48 }, head]}>
@@ -179,7 +184,7 @@ export default function SignIn() {
                     accessibilityLabel="Email"
                   />
                 </Field>
-                <Button block variant="primary" size="xl" label="Email me a code" loading={busy} icon={(p) => <ArrowRight {...p} />} onPress={() => sendCode()} />
+                <Button block variant="primary" label="Email me a code" loading={busy} icon={(p) => <ArrowRight {...p} />} onPress={() => sendCode()} />
               </Animated.View>
             </Animated.View>
           ) : (
@@ -194,13 +199,15 @@ export default function SignIn() {
               <View style={{ gap: 10 }}>
                 <Animated.View style={[{ flexDirection: 'row', gap: 8 }, shakeStyle]}>
                   {code.map((d, i) => (
-                    <Cell key={i} filled={!!d} error={!!error}>
+                    <Cell key={i} filled={!!d} error={!!error} active={focused === i}>
                       <TextInput
                         ref={(el) => {
                           cells.current[i] = el
                         }}
                         value={d}
                         onChangeText={(v) => setDigit(i, v)}
+                        onFocus={() => setFocused(i)}
+                        onBlur={() => setFocused((f) => (f === i ? -1 : f))}
                         onKeyPress={(e) => {
                           if (e.nativeEvent.key === 'Backspace' && !code[i] && i > 0) {
                             const next = [...code]
@@ -211,12 +218,12 @@ export default function SignIn() {
                         }}
                         keyboardType="number-pad"
                         maxLength={6}
-                        selectTextOnFocus
                         textContentType={i === 0 ? 'oneTimeCode' : 'none'}
                         autoComplete={i === 0 ? 'one-time-code' : 'off'}
                         accessibilityLabel={`Digit ${i + 1}`}
-                        selectionColor={c.accent}
-                        style={{ flex: 1, textAlign: 'center', color: c.ink, fontFamily: fonts.medium, fontSize: 28, fontVariant: ['tabular-nums'], padding: 0 }}
+                        selectionColor={alpha(c.accent, 0.25)}
+                        cursorColor={c.accent}
+                        style={{ flex: 1, textAlign: 'center', color: c.ink, fontFamily: fonts.medium, fontSize: 32, fontVariant: ['tabular-nums'], padding: 0 }}
                       />
                     </Cell>
                   ))}
@@ -227,7 +234,7 @@ export default function SignIn() {
                   </Animated.View>
                 ) : null}
               </View>
-              <Button block variant="primary" size="xl" label="Sign in" loading={busy} disabled={code.join('').length < 6} onPress={() => verify(code)} />
+              <Button block variant="primary" label="Sign in" loading={busy} disabled={code.join('').length < 6} onPress={() => verify(code)} />
               <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
                 <Button variant="ghost" size="sm" label="Send a new code" onPress={() => sendCode()} />
               </View>
@@ -239,15 +246,15 @@ export default function SignIn() {
   )
 }
 
-function Cell({ filled, error, children }: { filled: boolean; error: boolean; children: ReactNode }) {
+function Cell({ filled, error, active, children }: { filled: boolean; error: boolean; active: boolean; children: ReactNode }) {
   const { c } = useTheme()
   const t = useSharedValue(filled ? 1 : 0)
   useEffect(() => {
     t.set(filled ? withSequence(withTiming(1.08, { duration: 90, easing: easeOut }), withTiming(1, { duration: 160, easing: easeOut })) : withTiming(1, { duration: 120 }))
   }, [filled, t])
-  const a = useAnimatedStyle(() => ({ transform: [{ scale: t.value || 1 }] }))
+  const a = useAnimatedStyle(() => ({ transform: [{ translateY: active ? -2 : 0 }, { scale: t.value || 1 }] }))
   return (
-    <Animated.View style={[{ flex: 1, height: 64, borderRadius: radius.md, backgroundColor: filled ? c.surface : c['surface-2'], borderWidth: filled || error ? 1.5 : 1, borderColor: error ? c.danger : filled ? c.ink : c['line-strong'], flexDirection: 'row' }, a]}>
+    <Animated.View style={[{ flex: 1, height: 64, borderRadius: radius.sm, borderCurve: 'continuous', backgroundColor: error ? c['danger-soft'] : c.surface, borderWidth: error ? 2 : active ? 1.5 : 1, borderColor: error ? c.danger : active ? c.accent : c['line-strong'], boxShadow: active && !error ? `0 0 0 4px ${c['accent-soft']}` : undefined, flexDirection: 'row' }, a]}>
       {children}
     </Animated.View>
   )

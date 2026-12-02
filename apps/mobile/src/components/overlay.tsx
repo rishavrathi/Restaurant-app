@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native'
 import Animated, { Easing, FadeOutDown, LinearTransition, SlideInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, interpolate, Extrapolation } from 'react-native-reanimated'
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check, ChevronRight, ChevronsRight, CircleAlert, Lock, X } from 'lucide-react-native'
@@ -88,6 +88,7 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
   const Body = scroll ? ScrollView : View
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#00000099' }, scrim]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
@@ -115,6 +116,7 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
           {footer && <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: insets.bottom + 16, borderTopWidth: 1, borderTopColor: c.line, gap: 10 }}>{footer}</View>}
         </Animated.View>
       </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   )
 }

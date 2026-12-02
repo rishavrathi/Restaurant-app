@@ -108,7 +108,7 @@ export function Delta({ value, vs }: { value: number; vs?: string }) {
   )
 }
 
-export function Stat({ label, value, delta, vs, foot, icon, style }: { label: string; value: string; delta?: number; vs?: string; foot?: ReactNode; icon?: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Stat({ label, value, delta, vs, foot, icon, style, tone }: { label: string; value: string; delta?: number; vs?: string; foot?: ReactNode; icon?: ReactNode; style?: StyleProp<ViewStyle>; tone?: ColorToken }) {
   return (
     <Card style={[{ gap: 8, flex: 1, minWidth: 150 }, style]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -118,7 +118,7 @@ export function Stat({ label, value, delta, vs, foot, icon, style }: { label: st
         </View>
         {delta !== undefined && <Delta value={delta} />}
       </View>
-      <T v="statValue" numberOfLines={1} adjustsFontSizeToFit>{value}</T>
+      <T v="statValue" c={tone ?? 'ink'} numberOfLines={1} adjustsFontSizeToFit>{value}</T>
       {foot ? typeof foot === 'string' ? <T v="caption" c="ink-muted">{foot}</T> : foot : null}
       {vs ? <T v="caption" c="ink-muted">{vs}</T> : null}
     </Card>

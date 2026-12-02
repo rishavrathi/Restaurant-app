@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Plus, Search, Pencil, Trash2, ClipboardCheck, PackageMinus, ShoppingCart, Package, TriangleAlert, Scale } from 'lucide-react'
 import { newId } from '@resto/domain'
-import { useStore, money, lowStock, upsertStock, deleteStock, logWaste, recordCount, createPO, symbolFor } from '@/lib/store'
-import { fmtDate, fmtDateTime, since, toPaisa, toRupees } from '@/lib/format'
+import { useStore, money, lowStock, upsertStock, deleteStock, logWaste, recordCount, createPO, symbolFor } from '@resto/core'
+import { fmtDate, fmtDateTime, since, toPaisa, toRupees } from '@resto/core'
 import { PageHead, Button, Empty, Dialog, Field, Tabs, MoneyInput, Stat, ConfirmDialog, toast } from '@/components/ui'
-import type { StockItem } from '@/lib/types'
+import type { StockItem } from '@resto/core'
 
 export default function Stock() {
   const s = useStore()

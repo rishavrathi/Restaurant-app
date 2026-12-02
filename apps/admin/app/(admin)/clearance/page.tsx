@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { Check, Flag, Plus, Lock, Landmark } from 'lucide-react'
-import { useStore, money, todayClearance, setClearance, addDeposit, closeDay, methodLabel, symbolFor } from '@/lib/store'
-import { fmtDateLong, fmtDateTime, toPaisa, toRupees } from '@/lib/format'
+import { useStore, money, todayClearance, setClearance, addDeposit, closeDay, methodLabel, symbolFor } from '@resto/core'
+import { fmtDateLong, fmtDateTime, toPaisa, toRupees } from '@resto/core'
 import { PageHead, Card, Button, Status, Empty, Dialog, Field, MoneyInput, toast, tone } from '@/components/ui'
-import type { Clearance, ClearanceLine } from '@/lib/types'
+import type { Clearance, ClearanceLine } from '@resto/core'
 
 const ST: Record<ClearanceLine['status'], [string, string]> = { pending: ['To check', tone.butter], cleared: ['Cleared', tone.success], flagged: ['Flagged', tone.danger] }
 

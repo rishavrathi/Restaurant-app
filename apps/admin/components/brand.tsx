@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useStore } from '@/lib/store'
+import { useStore } from '@resto/core'
 
 export function BrandMark({ size }: { size?: number }) {
   const s = useStore()

@@ -1,0 +1,62 @@
+import { useState } from 'react'
+import { View } from 'react-native'
+import { useStore, mins, stateWord, stateToken } from '@resto/core'
+import { Grid, Screen, Segmented, Status, TableTile, T } from '@/components'
+import { AdminActions } from '@/components/admin'
+import { useTick } from '@/lib/hooks'
+import { ManageTables } from '@/views/admin/floor/manage'
+import { REQ_LABEL, TableSheet } from '@/views/admin/floor/detail'
+
+const LIVE = ['seated', 'ordered', 'served', 'bill_requested']
+
+export default function Floor() {
+  useTick()
+  const s = useStore()
+  const [area, setArea] = useState(s.areas[0]?.id ?? '')
+  const [sel, setSel] = useState<string | null>(null)
+  const count = (st: string[]) => s.tables.filter((t) => st.includes(t.state)).length
+  const cur = s.areas.find((a) => a.id === area) ?? s.areas[0]
+  const tables = s.tables.filter((t) => t.areaId === cur?.id)
+  const seated = tables.reduce((x, t) => x + (LIVE.includes(t.state) ? t.guests ?? 0 : 0), 0)
+  const seats = tables.reduce((x, t) => x + t.seats, 0)
+
+  return (
+    <Screen title="Floor" sub={`${count(LIVE)} tables in use, ${count(['free'])} free, ${count(['reserved'])} held and ${count(['cleaning'])} being reset.`} actions={<AdminActions />}>
+      <Segmented label="Area" block value={cur?.id ?? ''} onChange={(v) => { setArea(v); setSel(null) }} items={s.areas.map((a) => ({ value: a.id, label: a.name, count: s.tables.filter((t) => t.areaId === a.id && t.state === 'free').length }))} />
+
+      <View style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityLabel="Legend">
+          {(['free', 'seated', 'ordered', 'bill_requested', 'cleaning', 'reserved'] as const).map((k) => (
+            <Status key={k} token={stateToken[k]}>{`${stateWord[k]} ${tables.filter((t) => (k === 'ordered' ? ['ordered', 'served'] : [k]).includes(t.state)).length}`}</Status>
+          ))}
+        </View>
+        <T v="caption" c="ink-muted" tabular>{`${seated} of ${seats} seats taken · ${tables.length} tables`}</T>
+      </View>
+
+      <Grid min={150}>
+        {tables.map((t) => (
+          <TableTile
+            key={t.id}
+            table={t}
+            selected={sel === t.id}
+            timer={LIVE.includes(t.state) && t.seatedAt ? mins(t.seatedAt) : undefined}
+            requestLabel={t.request && !t.request.acked ? REQ_LABEL[t.request.kind] : undefined}
+            onPress={() => setSel(t.id)}
+          />
+        ))}
+      </Grid>
+
+      <ManageTables />
+
+      <TableSheet
+        id={sel}
+        onClose={() => setSel(null)}
+        onMoved={(to) => {
+          setSel(to)
+          const a = s.tables.find((x) => x.id === to)?.areaId
+          if (a) setArea(a)
+        }}
+      />
+    </Screen>
+  )
+}

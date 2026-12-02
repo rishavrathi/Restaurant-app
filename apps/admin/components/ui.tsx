@@ -3,9 +3,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type ButtonHTMLAttributes, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { X, ArrowUp, ArrowDown, Check, CircleAlert, ChevronRight, Armchair, CalendarClock, Users, UtensilsCrossed, Soup, Receipt, Wallet, Sparkles, Inbox, CalendarCheck, DoorOpen, Ban, UserX, Hourglass, BellRing, CircleDot, Lock, Flag, MessageSquareWarning, MessageSquareReply, BadgeCheck, CircleX, CircleDashed, TriangleAlert, CircleCheck, Mail, ShieldOff, TimerOff, PenLine, Send, PackageCheck, ListChecks, CheckCheck, Flame, ChefHat, CirclePause, type LucideIcon } from 'lucide-react'
-import { ART } from '@/lib/art'
-import type { Art as ArtName } from '@/lib/types'
-import { initials } from '@/lib/format'
+import { ART } from '@resto/core'
+import type { Art as ArtName } from '@resto/core'
+import { initials } from '@resto/core'
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'ink'; size?: 'xs' | 'md' | 'lg'; icon?: ReactNode; loading?: boolean; block?: boolean }
 

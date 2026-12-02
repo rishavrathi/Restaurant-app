@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "Puzzles",
+    "slug": "puzzles",
+    "scheme": "puzzles",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0d0d0e",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "studio.octate.puzzles"
+    },
+    "android": {
+      "package": "studio.octate.puzzles",
+      "adaptiveIcon": {
+        "backgroundColor": "#0d0d0e",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/HafferXH-Regular.ttf",
+            "./assets/fonts/HafferXH-Medium.ttf",
+            "./assets/fonts/SeasonMix.ttf"
+          ]
+        }
+      ],
+      "expo-secure-store",
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "color": "#f2a7b8"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0d0d0e"
+    }
+  }
+}

@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { UserPlus, Pencil, Ban, RotateCcw, Mail, Crown } from 'lucide-react'
-import { useStore, isOwner, me, invitePerson, setRoles, setPersonStatus, resendInvite, transferOwnership, roleLabel } from '@/lib/store'
-import { since } from '@/lib/format'
+import { useStore, isOwner, me, invitePerson, setRoles, setPersonStatus, resendInvite, transferOwnership, roleLabel } from '@resto/core'
+import { since } from '@resto/core'
 import { PageHead, Card, Button, Status, Dialog, Field, Avatar, ConfirmDialog, toast, tone } from '@/components/ui'
 import { OwnerOnly } from '@/components/bits'
-import type { Person, Role } from '@/lib/types'
+import type { Person, Role } from '@resto/core'
 
 const ROLES: { id: Exclude<Role, 'master_admin'>; label: string; body: string }[] = [
   { id: 'admin', label: 'Admin', body: 'Runs service on the web dashboard, desktop and phone: floor, orders, bills, cash, menu, stock and accounts.' },

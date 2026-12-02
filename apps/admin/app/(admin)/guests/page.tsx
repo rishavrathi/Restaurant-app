@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { Search, Gift, Star, Users, Repeat, MessageSquareWarning, Download, Check } from 'lucide-react'
-import { useStore, money, isOwner, giveBonus, resolveFeedback } from '@/lib/store'
-import { fmtDate, since, downloadCsv } from '@/lib/format'
+import { useStore, money, isOwner, giveBonus, resolveFeedback } from '@resto/core'
+import { downloadCsv } from '@/lib/csv'
+import { fmtDate, since } from '@resto/core'
 import { PageHead, Button, Status, Empty, Dialog, Field, Tabs, Stat, Avatar, toast, tone } from '@/components/ui'
-import type { Guest } from '@/lib/types'
+import type { Guest } from '@resto/core'
 
 function Stars({ n }: { n: number }) {
   return (

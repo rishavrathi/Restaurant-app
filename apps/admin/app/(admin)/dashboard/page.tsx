@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Receipt, Users, Banknote, Wallet, ShieldCheck, Plus, ChartColumn, BellRing, Droplets, HandPlatter, Clock } from 'lucide-react'
-import { useStore, money, tabTotals, isToday, me, isOwner, lowStock, paidOf, dueStatus, expectedCash, methodLabel } from '@/lib/store'
-import { fmtDate, fmtDateLong, fmtTime, fmtWeekday, mins, dueText, since, daysFrom, hourLabel } from '@/lib/format'
+import { useStore, money, tabTotals, isToday, me, isOwner, lowStock, paidOf, dueStatus, expectedCash, methodLabel } from '@resto/core'
+import { fmtDate, fmtDateLong, fmtTime, fmtWeekday, mins, dueText, since, daysFrom, hourLabel } from '@resto/core'
 import { Card, Delta, Stat, Status, Empty } from '@/components/ui'
 import { stateWord, stateColor, ActionTag } from '@/components/bits'
 import { AreaChart, Bars, HBars, Heatmap, Gauge, TickBar, Mix, MIX } from '@/components/charts'
-import type { State } from '@/lib/types'
+import type { State } from '@resto/core'
 
 function useCountUp(to: number, ms = 1400) {
   const [v, setV] = useState(0)

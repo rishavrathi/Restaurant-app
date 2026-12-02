@@ -6,8 +6,8 @@ import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard, ShieldCheck, Armchair, ClipboardList, Receipt, CalendarDays, Wallet, Landmark, ArrowUpRight, HandCoins, UtensilsCrossed, Package, Truck, ChartColumn, Star, Users, ScrollText, Settings, Search, Sun, Moon, Bell, PanelLeftClose, PanelLeftOpen, Menu as MenuIcon, LogOut, Plus, ArrowRight,
 } from 'lucide-react'
-import { useStore, me, isOwner, signOut, lowStock, paidOf, dueStatus, markNotice, markAllNotices, roleLabel } from '@/lib/store'
-import { fmtDateLong, fmtTime, since } from '@/lib/format'
+import { useStore, me, isOwner, signOut, lowStock, paidOf, dueStatus, markNotice, markAllNotices, roleLabel } from '@resto/core'
+import { fmtDateLong, fmtTime, since } from '@resto/core'
 import { Avatar, Button, ToastHost, Skeleton } from './ui'
 import { BrandMark } from '@/components/brand'
 

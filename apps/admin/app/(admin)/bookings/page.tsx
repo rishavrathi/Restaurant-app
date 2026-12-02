@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { Plus, Bell, Check, Users } from 'lucide-react'
-import { useStore, setBookingStatus, addBooking, setWaitStatus, addWait, openTable } from '@/lib/store'
-import { fmtTime, fmtDateLong, daysFrom, mins } from '@/lib/format'
+import { useStore, setBookingStatus, addBooking, setWaitStatus, addWait, openTable } from '@resto/core'
+import { fmtTime, fmtDateLong, daysFrom, mins } from '@resto/core'
 import { PageHead, Button, Status, Empty, Dialog, Field, Tabs, toast, tone } from '@/components/ui'
-import type { Booking } from '@/lib/types'
+import type { Booking } from '@resto/core'
 
 const ST: Record<Booking['status'], [string, string]> = {
   requested: ['Requested', tone.butter],

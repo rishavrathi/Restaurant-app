@@ -4,11 +4,11 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import Link from 'next/link'
 import QRCode from 'qrcode'
 import { Users, Plus, Minus, QrCode, Settings2, RefreshCw, Droplets, HandPlatter, Receipt, Check, ArrowRightLeft, Trash2, Printer, Clock, Move, RotateCw, Armchair, UtensilsCrossed, Soup, Wallet, Sparkles, CalendarClock } from 'lucide-react'
-import { useStore, money, tabTotals, openTable, closeEmptyTable, markClean, holdTable, releaseTable, newCode, ackRequest, requestBill, moveTab, upsertTable, deleteTable, upsertArea, placeTable } from '@/lib/store'
-import { mins, since } from '@/lib/format'
+import { useStore, money, tabTotals, openTable, closeEmptyTable, markClean, holdTable, releaseTable, newCode, ackRequest, requestBill, moveTab, upsertTable, deleteTable, upsertArea, placeTable } from '@resto/core'
+import { mins, since } from '@resto/core'
 import { PageHead, Card, Button, Empty, Dialog, Field, Tabs, toast } from '@/components/ui'
 import { stateWord, stateColor, useTick } from '@/components/bits'
-import type { DiningTable, TableShape } from '@/lib/types'
+import type { DiningTable, TableShape } from '@resto/core'
 import { newId } from '@resto/domain'
 
 const REQ = { water: { icon: <Droplets />, word: 'Water' }, waiter: { icon: <HandPlatter />, word: 'Waiter' }, bill: { icon: <Receipt />, word: 'Bill' } }

@@ -1,3 +1,4 @@
+import { radius } from '@resto/tokens'
 import { View } from 'react-native'
 import { Check, Hand, GlassWater, Receipt } from 'lucide-react-native'
 import { ackRequest, since as ago, useStore, type GuestRequestKind } from '@resto/core'
@@ -30,7 +31,7 @@ export function Requests() {
               <Card key={t.id}>
                 <View style={{ gap: 16 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-                    <View style={{ width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: mix(c['pop-sky'], c.surface, 0.18) }}>
+                    <View style={{ width: 56, height: 56, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: mix(c['pop-sky'], c.surface, 0.18) }}>
                       <Icon size={26} color={c['pop-sky']} />
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>

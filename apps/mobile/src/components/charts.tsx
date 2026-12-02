@@ -5,7 +5,7 @@ import Animated, { useAnimatedProps, useReducedMotion, useSharedValue, withTimin
 import { GestureDetector, usePanGesture, useTapGesture, useSimultaneousGestures } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
 import { compactMoney } from '@resto/core'
-import { duration, ease, radius } from '@resto/tokens'
+import { duration, ease, radius, fonts, size } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { T } from './text'
 
@@ -49,7 +49,10 @@ export function AreaChart({ data, prev, labels = [], height = 220, format, axis 
   const i = hover ?? n - 1
   const tx = x(i)
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(PW / 72))))
-  const pick = (px: number) => Math.min(n - 1, Math.max(0, Math.round(((px - padL) / PW) * (n - 1))))
+  const pick = (px: number) => {
+    'worklet'
+    return Math.min(n - 1, Math.max(0, Math.round(((px - padL) / PW) * (n - 1))))
+  }
   const pan = usePanGesture({
     activateAfterLongPress: 120,
     onActivate: (e) => {
@@ -118,19 +121,19 @@ export function AreaChart({ data, prev, labels = [], height = 220, format, axis 
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: c['pop-sky'] }} />
                     <T v="caption" style={{ flex: 1 }}>{curLabel}</T>
-                    <T v="caption" tabular style={{ fontFamily: 'HafferXH-Medium' }}>{format(data[i] ?? 0)}</T>
+                    <T v="caption" tabular style={{ fontFamily: fonts.medium }}>{format(data[i] ?? 0)}</T>
                   </View>
                   {prev && (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: c['pop-mint'] }} />
                       <T v="caption" style={{ flex: 1 }}>{prevLabel}</T>
-                      <T v="caption" tabular style={{ fontFamily: 'HafferXH-Medium' }}>{format(prev[i] ?? 0)}</T>
+                      <T v="caption" tabular style={{ fontFamily: fonts.medium }}>{format(prev[i] ?? 0)}</T>
                     </View>
                   )}
                 </View>
                 <View pointerEvents="none" style={{ position: 'absolute', top: height - 24, left: Math.min(W - 80, Math.max(0, tx - 40)), width: 80, alignItems: 'center' }}>
                   <View style={{ paddingHorizontal: 8, height: 20, borderRadius: radius.pill, backgroundColor: c.ink, justifyContent: 'center' }}>
-                    <T v="caption" color={c.canvas} style={{ fontSize: 11, lineHeight: 14 }} numberOfLines={1}>{labels[i]}</T>
+                    <T v="caption" color={c.canvas} style={{ fontSize: size.xs, lineHeight: 14 }} numberOfLines={1}>{labels[i]}</T>
                   </View>
                 </View>
               </>
@@ -183,7 +186,7 @@ export function Bars({ data, format, height = 180, label, highlight, curLabel = 
       {cur && (
         <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }} accessibilityLiveRegion="polite">
           <T v="caption" c="ink-muted">{cur.tip ?? cur.label}</T>
-          <T v="caption" tabular style={{ fontFamily: 'HafferXH-Medium' }}>{`${curLabel} ${format(cur.value)}`}</T>
+          <T v="caption" tabular style={{ fontFamily: fonts.medium }}>{`${curLabel} ${format(cur.value)}`}</T>
           {cur.compare !== undefined && <T v="caption" c="ink-muted" tabular>{`${compareLabel} ${format(cur.compare)}`}</T>}
         </View>
       )}
@@ -194,7 +197,7 @@ export function Bars({ data, format, height = 180, label, highlight, curLabel = 
               {d.compare !== undefined && <View style={{ position: 'absolute', bottom: 0, width: '100%', maxWidth: 28, height: `${(d.compare / max) * 100}%`, borderTopLeftRadius: 4, borderTopRightRadius: 4, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: c['chart-4'] }} />}
               <View style={{ width: '100%', maxWidth: 28, height: `${d.value ? Math.max(1.5, (d.value / max) * 100) : 0}%`, borderTopLeftRadius: 4, borderTopRightRadius: 4, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: i === hi ? (hover === i ? c['accent-ink'] : c.accent) : hover === i ? c['chart-2'] : c['chart-3'] }} />
             </View>
-            <T v="caption" c="ink-faint" align="center" tabular numberOfLines={1} style={{ fontSize: 11, lineHeight: 16 }}>{d.label}</T>
+            <T v="caption" c="ink-faint" align="center" tabular numberOfLines={1} style={{ fontSize: size.xs, lineHeight: 16 }}>{d.label}</T>
           </View>
         ))}
       </View>
@@ -269,7 +272,7 @@ export function Heatmap({ rows, cols, values, format, label }: { rows: string[];
     <View style={{ gap: 4 }} accessible accessibilityRole="image" accessibilityLabel={`${label}. Busiest is ${rows[pr]} at ${cols[pc]}, ${format(values[pr]?.[pc] ?? 0)}.`}>
       {rows.map((r, i) => (
         <View key={r} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-          <T v="caption" c="ink-faint" style={{ width: 32, fontSize: 11 }}>{r}</T>
+          <T v="caption" c="ink-faint" style={{ width: 32, fontSize: size.xs }}>{r}</T>
           {cols.map((col, j) => {
             const v = values[i]?.[j] ?? 0
             const peak = i === pr && j === pc
@@ -278,7 +281,7 @@ export function Heatmap({ rows, cols, values, format, label }: { rows: string[];
         </View>
       ))}
       <View style={{ flexDirection: 'row', gap: 3, paddingLeft: 35 }}>
-        {cols.map((col, j) => <T key={col} v="caption" c="ink-faint" align="center" style={{ flex: 1, fontSize: 10 }} numberOfLines={1}>{j % 3 === 0 ? col : ''}</T>)}
+        {cols.map((col, j) => <T key={col} v="caption" c="ink-faint" align="center" style={{ flex: 1, fontSize: size.micro }} numberOfLines={1}>{j % 3 === 0 ? col : ''}</T>)}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }}>
         <T v="caption" c="ink-faint">Quieter</T>

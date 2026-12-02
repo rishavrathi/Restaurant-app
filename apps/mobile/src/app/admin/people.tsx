@@ -74,7 +74,7 @@ export default function People() {
             accessibilityLabel={`Open ${p.name}`}
             left={<Avatar name={p.name} />}
             title={p.id === self.id ? `${p.name} · you` : p.name}
-            sub={`${p.roles.map(roleLabel).join(', ')} · ${p.status === 'invited' ? `Invited ${since(p.invitedAt)}` : p.lastActive ? since(p.lastActive) : '—'}`}
+            sub={`${p.roles.map(roleLabel).join(', ')} · ${p.status === 'invited' ? `Invited ${since(p.invitedAt)}` : p.lastActive ? since(p.lastActive) : 'Not active yet'}`}
             right={<Status token={ST[p.status][1]}>{ST[p.status][0]}</Status>}
           />
         ))}

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, View, type PressableProps, type StyleProp, type ViewStyle, type LayoutChangeEvent } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, Easing } from 'react-native-reanimated'
 import { Check, Minus, Plus } from 'lucide-react-native'
-import { duration, ease, pressScale, radius, spring, touch } from '@resto/tokens'
+import { duration, ease, pressScale, radius, spring, touch, size } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { T } from './text'
 import { alpha, mix } from '@/lib/hooks'
@@ -100,7 +100,7 @@ export function Switch({ value, onChange, label, disabled }: { value: boolean; o
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value, disabled }} disabled={disabled} onPress={() => onChange(!value)} hitSlop={10} style={{ opacity: disabled ? 0.4 : 1 }}>
       <View style={{ width: 40, height: 24, borderRadius: radius.pill, backgroundColor: value ? c.accent : c['surface-3'], borderWidth: value ? 0 : 1, borderColor: c['line-strong'], justifyContent: 'center' }}>
-        <Animated.View style={[{ position: 'absolute', left: 3, width: 18, height: 18, borderRadius: 9, backgroundColor: value ? '#ffffff' : c['ink-muted'] }, knob]} />
+        <Animated.View style={[{ position: 'absolute', left: 3, width: 18, height: 18, borderRadius: 9, backgroundColor: value ? c['on-accent'] : c['ink-muted'] }, knob]} />
       </View>
     </Pressable>
   )
@@ -144,7 +144,7 @@ export function Segmented<V extends string>({ value, onChange, items, label, blo
               </T>
               {it.count !== undefined && (
                 <View style={{ minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: radius.pill, backgroundColor: c['surface-3'], alignItems: 'center', justifyContent: 'center' }}>
-                  <T v="caption" tabular style={{ fontSize: 11, lineHeight: 14 }}>
+                  <T v="caption" tabular style={{ fontSize: size.xs, lineHeight: 14 }}>
                     {it.count}
                   </T>
                 </View>
@@ -182,7 +182,7 @@ export function Stepper({ value, onChange, min = 0, max = 99, label, size = 'md'
   const nudge = useSharedValue(0)
   const shake = useAnimatedStyle(() => ({ transform: [{ translateX: nudge.value }] }))
   const bump = () => {
-    nudge.value = withTiming(4, { duration: 60, easing: Easing.bezier(...ease.out) }, () => {
+    nudge.value = withTiming(4, { duration: duration.tap / 2, easing: Easing.bezier(...ease.out) }, () => {
       nudge.value = withSpring(0, spring.default)
     })
   }
@@ -209,7 +209,7 @@ export function IconButton({ icon, label, onPress, badge, size = touch.admin, to
       {icon({ color: tone ?? c.ink, size: 20 })}
       {!!badge && (
         <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-          <T v="caption" tabular color={c['on-accent']} style={{ fontSize: 11, lineHeight: 14 }}>
+          <T v="caption" tabular color={c['on-accent']} style={{ fontSize: size.xs, lineHeight: 14 }}>
             {badge > 99 ? '99+' : badge}
           </T>
         </View>

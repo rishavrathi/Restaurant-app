@@ -1,7 +1,7 @@
 import { forwardRef, useState, type ReactNode } from 'react'
 import { TextInput, View, type TextInputProps } from 'react-native'
 import { Search } from 'lucide-react-native'
-import { radius, touch, type } from '@resto/tokens'
+import { radius, touch, type, size } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { T } from './text'
 import { alpha } from '@/lib/hooks'
@@ -37,7 +37,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input({ invalid,
           setFocus(false)
           onBlur?.(e)
         }}
-        style={[{ flex: 1, color: c.ink, fontFamily: type.body.fontFamily, fontSize: 16, paddingVertical: multiline ? 12 : 0, minHeight: multiline ? 88 : undefined, textAlignVertical: multiline ? 'top' : 'center' }, style]}
+        style={[{ flex: 1, color: c.ink, fontFamily: type.body.fontFamily, fontSize: size.base, paddingVertical: multiline ? 12 : 0, minHeight: multiline ? 88 : undefined, textAlignVertical: multiline ? 'top' : 'center' }, style]}
         {...rest}
       />
     </View>
@@ -53,7 +53,7 @@ export function SearchInput({ value, onChange, placeholder }: { value: string; o
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', height: touch.admin, borderRadius: radius.pill, backgroundColor: c['surface-2'], borderWidth: 1, borderColor: c.line, paddingHorizontal: 16, gap: 10 }}>
       <Search size={18} color={c['ink-muted']} />
-      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c['ink-faint']} selectionColor={c.accent} accessibilityLabel={placeholder} returnKeyType="search" style={{ flex: 1, color: c.ink, fontFamily: type.body.fontFamily, fontSize: 16 }} />
+      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c['ink-faint']} selectionColor={c.accent} accessibilityLabel={placeholder} returnKeyType="search" style={{ flex: 1, color: c.ink, fontFamily: type.body.fontFamily, fontSize: size.base }} />
     </View>
   )
 }

@@ -1,3 +1,4 @@
+import { fonts, size } from '@resto/tokens'
 import { Redirect, Tabs } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BellRing, HandPlatter, LayoutGrid } from 'lucide-react-native'
@@ -19,9 +20,9 @@ export default function WaiterLayout() {
         sceneStyle: { backgroundColor: c.canvas },
         tabBarActiveTintColor: c.accent,
         tabBarInactiveTintColor: c['ink-muted'],
-        tabBarLabelStyle: { fontFamily: 'HafferXH-Medium', fontSize: 12 },
+        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: size.sm },
         tabBarStyle: { backgroundColor: c.canvas, borderTopColor: c.line, borderTopWidth: 1, height: 56 + insets.bottom, paddingBottom: insets.bottom },
-        tabBarBadgeStyle: { backgroundColor: c.accent, color: c['on-accent'], fontFamily: 'HafferXH-Medium' },
+        tabBarBadgeStyle: { backgroundColor: c.accent, color: c['on-accent'], fontFamily: fonts.medium },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Deliver', tabBarBadge: ready || undefined, tabBarIcon: ({ color, size }) => <HandPlatter color={color} size={size} /> }} />

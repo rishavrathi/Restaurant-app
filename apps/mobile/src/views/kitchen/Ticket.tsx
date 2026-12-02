@@ -26,7 +26,7 @@ export function Ticket({ ticket, station, width, first, last }: { ticket: Ticket
   const bump = (id: string) => {
     haptic.light()
     setStruck((x) => [...x, id])
-    setTimeout(() => bumpLine(tab.id, id), 350)
+    setTimeout(() => bumpLine(tab.id, id), duration.base)
   }
 
   return (

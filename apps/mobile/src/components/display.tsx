@@ -6,7 +6,7 @@ import {
   ArrowDown, ArrowUp, Armchair, CalendarClock, Users, UtensilsCrossed, Soup, Receipt, Wallet, Sparkles, Inbox, CalendarCheck, DoorOpen, Ban, UserX, Hourglass, BellRing, CircleDot, Lock, Flag, MessageSquareWarning, MessageSquareReply, BadgeCheck, CircleX, CircleDashed, TriangleAlert, CircleCheck, Mail, ShieldOff, TimerOff, PenLine, Send, PackageCheck, ListChecks, CheckCheck, Flame, ChefHat, CirclePause, Info, CircleAlert, type LucideIcon,
 } from 'lucide-react-native'
 import { ART, initials, stateToken, stateWord, tagFor, type Art as ArtName, type DiningTable } from '@resto/core'
-import { duration, ease, radius, space, type ColorToken } from '@resto/tokens'
+import { duration, ease, radius, space, type ColorToken, fonts, size } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { T } from './text'
 import { Press } from './controls'
@@ -35,7 +35,7 @@ function Breathe({ color, on }: { color: string; on?: boolean }) {
   const reduced = useReducedMotion()
   const o = useSharedValue(1)
   useEffect(() => {
-    if (on && !reduced) o.value = withRepeat(withTiming(0.35, { duration: 900, easing: Easing.bezier(...ease.io) }), -1, true)
+    if (on && !reduced) o.value = withRepeat(withTiming(0.35, { duration: duration.story, easing: Easing.bezier(...ease.io) }), -1, true)
     else {
       cancelAnimation(o)
       o.value = 1
@@ -55,7 +55,7 @@ export function Status({ token, color, live, children, size = 'md' }: { token?: 
     <View accessible accessibilityLabel={children} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: size === 'sm' ? 24 : 26, paddingLeft: 9, paddingRight: 10, borderRadius: radius.xs, backgroundColor: alpha(col, 0.14), alignSelf: 'flex-start' }}>
       {Icon ? <Icon size={14} color={fg} /> : <Breathe color={col} on={live} />}
       {Icon && live ? <Breathe color={col} on /> : null}
-      <T v="caption" color={fg} style={{ fontFamily: 'HafferXH-Medium', fontSize: 12.5, lineHeight: 16 }} numberOfLines={1}>
+      <T v="caption" color={fg} style={{ fontFamily: fonts.medium, fontSize: size.chip, lineHeight: 16 }} numberOfLines={1}>
         {children}
       </T>
     </View>
@@ -159,7 +159,7 @@ export function Pill({ children, icon }: { children: ReactNode; icon?: ReactNode
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 26, paddingHorizontal: 10, borderRadius: radius.xs, backgroundColor: c['surface-2'], alignSelf: 'flex-start' }}>
       {icon}
-      <T v="caption" c="ink-muted" tabular style={{ fontSize: 12.5 }} numberOfLines={1}>{children}</T>
+      <T v="caption" c="ink-muted" tabular style={{ fontSize: size.chip }} numberOfLines={1}>{children}</T>
     </View>
   )
 }
@@ -170,8 +170,8 @@ export function Tag({ label, token = 'accent', min }: { label: string; token?: s
   const ink = token === 'ink'
   const plain = token === 'surface-3'
   return (
-    <View style={{ height: 24, paddingHorizontal: 10, minWidth: min, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: ink ? c.ink : plain ? c['surface-3'] : alpha(col, 0.16), alignSelf: 'flex-start' }}>
-      <T v="caption" style={{ fontFamily: 'HafferXH-Medium', fontSize: 12, lineHeight: 16 }} color={ink ? c.canvas : plain ? c.ink : mix(col, c.ink, 0.7)} numberOfLines={1}>{label}</T>
+    <View style={{ height: 24, paddingHorizontal: 10, minWidth: min, borderRadius: radius.xs, alignItems: 'center', justifyContent: 'center', backgroundColor: ink ? c.ink : plain ? c['surface-3'] : alpha(col, 0.16), alignSelf: 'flex-start' }}>
+      <T v="caption" style={{ fontFamily: fonts.medium, fontSize: size.sm, lineHeight: 16 }} color={ink ? c.canvas : plain ? c.ink : mix(col, c.ink, 0.7)} numberOfLines={1}>{label}</T>
     </View>
   )
 }
@@ -185,7 +185,7 @@ export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
   const { c } = useTheme()
   return (
     <View accessibilityElementsHidden importantForAccessibility="no" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c['pop-lilac'], alignItems: 'center', justifyContent: 'center' }}>
-      <T v="caption" color={c['on-pop']} style={{ fontFamily: 'HafferXH-Medium', fontSize: size < 30 ? 10 : 12, lineHeight: 14 }}>{initials(name)}</T>
+      <T v="caption" color={c['on-pop']} style={{ fontFamily: fonts.medium, fontSize: size < 30 ? 10 : 12, lineHeight: 14 }}>{initials(name)}</T>
     </View>
   )
 }
@@ -215,11 +215,11 @@ export function Skeleton({ h = 16, w = '100%', r = 10 }: { h?: number; w?: numbe
   const [shown, setShown] = useState(false)
   const o = useSharedValue(0.5)
   useEffect(() => {
-    const t = setTimeout(() => setShown(true), 300)
+    const t = setTimeout(() => setShown(true), duration.base)
     return () => clearTimeout(t)
   }, [])
   useEffect(() => {
-    if (shown && !reduced) o.value = withRepeat(withTiming(1, { duration: 800, easing: Easing.bezier(...ease.io) }), -1, true)
+    if (shown && !reduced) o.value = withRepeat(withTiming(1, { duration: duration.slow * 1.5, easing: Easing.bezier(...ease.io) }), -1, true)
   }, [shown, reduced, o])
   const a = useAnimatedStyle(() => ({ opacity: o.value }))
   if (!shown) return <View style={{ height: h, width: w }} />
@@ -276,7 +276,7 @@ export function BrandMark({ name, size = 32 }: { name: string; size?: number }) 
   const { c } = useTheme()
   return (
     <View accessibilityElementsHidden importantForAccessibility="no" style={{ width: size, height: size, borderRadius: size * 0.31, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-      <T v="title" color={c['on-accent']} style={{ fontFamily: 'SeasonMix', fontSize: size * 0.6, lineHeight: size * 0.75 }}>{(name || 'P').trim().charAt(0).toUpperCase()}</T>
+      <T v="title" color={c['on-accent']} style={{ fontFamily: fonts.serif, fontSize: size * 0.6, lineHeight: size * 0.75 }}>{(name || 'P').trim().charAt(0).toUpperCase()}</T>
     </View>
   )
 }
@@ -308,18 +308,18 @@ export function TableTile({ table, onPress, selected, timer, foot, requestLabel,
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
         <T v="tableNum" color={st === 'free' ? col : c.ink} numberOfLines={1}>{table.label}</T>
-        <TableStatus state={st} />
+        {requestLabel ? null : <TableStatus state={st} />}
+        {requestLabel ? (
+          <View style={{ height: 26, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: c['pop-sky'], flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <BellRing size={13} color={c['on-pop']} />
+            <T v="caption" color={c['on-pop']} style={{ fontFamily: fonts.medium, fontSize: size.sm }}>{requestLabel}</T>
+          </View>
+        ) : null}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         {foot ?? <T v="bodyS" c="ink-muted" tabular numberOfLines={1}>{reserved ? table.reservedFor ?? 'Held' : timer ?? `${table.seats} seats`}</T>}
         {table.server && st !== 'free' && !reserved ? <Avatar name={table.server} size={26} /> : null}
       </View>
-      {requestLabel ? (
-        <View style={{ position: 'absolute', top: 12, right: 12, height: 26, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: c['pop-sky'], flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-          <BellRing size={13} color={c['on-pop']} />
-          <T v="caption" color={c['on-pop']} style={{ fontFamily: 'HafferXH-Medium', fontSize: 12 }}>{requestLabel}</T>
-        </View>
-      ) : null}
     </Press>
   )
 }

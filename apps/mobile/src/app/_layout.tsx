@@ -1,3 +1,4 @@
+import { themes } from '@resto/tokens'
 import '@/lib/storage'
 import { useEffect } from 'react'
 import { View } from 'react-native'
@@ -33,7 +34,7 @@ export default function RootLayout() {
     'HafferXH-Medium': require('../../assets/fonts/HafferXH-Medium.ttf'),
     SeasonMix: require('../../assets/fonts/SeasonMix.ttf'),
   })
-  if (!loaded) return <View style={{ flex: 1, backgroundColor: '#0d0d0e' }} />
+  if (!loaded) return <View style={{ flex: 1, backgroundColor: themes.evening.canvas }} />
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

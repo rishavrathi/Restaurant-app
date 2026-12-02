@@ -57,7 +57,7 @@ export function TableSheet({ id, onClose, onMoved }: { id: string | null; onClos
   const ReqIcon = t.request?.kind === 'water' ? Droplets : t.request?.kind === 'waiter' ? HandPlatter : Receipt
 
   let footer: ReactNode = null
-  if (mode === 'hold') footer = <Button block variant="primary" label="Hold" onPress={() => { holdTable(t.id, note.trim() || 'Held'); toast(`Table ${t.label} held.`); setMode('main') }} />
+  if (mode === 'hold') footer = <Button block variant="primary" label="Hold table" onPress={() => { holdTable(t.id, note.trim() || 'Held'); toast(`Table ${t.label} held.`); setMode('main') }} />
   else if (mode === 'main') {
     if (t.state === 'free') footer = <Button block variant="primary" label={`Open table for ${guests}`} onPress={() => { openTable(t.id, guests); toast(`Table ${t.label} opened for ${guests}.`) }} />
     else if (t.state === 'reserved') footer = <Button block variant="primary" label="Release table" onPress={() => { releaseTable(t.id); toast(`Table ${t.label} released.`); onClose() }} />
@@ -119,9 +119,9 @@ export function TableSheet({ id, onClose, onMoved }: { id: string | null; onClos
                 body={`Asks for ${REQ_WORD[t.request.kind]} · ${since(t.request.at)}${t.request.acked ? ' · on it' : ''}`}
                 action={
                   !t.request.acked ? (
-                    <Button label="On it" size="sm" icon={(p) => <ReqIcon {...p} />} onPress={() => ackRequest(t.id)} />
+                    <Button label="Acknowledge" size="sm" icon={(p) => <ReqIcon {...p} />} onPress={() => ackRequest(t.id)} />
                   ) : (
-                    <Button label="Done" size="sm" icon={(p) => <Check {...p} />} onPress={() => { ackRequest(t.id, true); toast(`Request at Table ${t.label} closed.`) }} />
+                    <Button label="Close request" size="sm" icon={(p) => <Check {...p} />} onPress={() => { ackRequest(t.id, true); toast(`Request at Table ${t.label} closed.`) }} />
                   )
                 }
               />
@@ -160,17 +160,17 @@ export function TableSheet({ id, onClose, onMoved }: { id: string | null; onClos
                 </View>
                 <View style={{ gap: 8 }}>
                   <Kv label="Guests" value={String(t.guests)} />
-                  <Kv label="Seated" value={t.seatedAt ? mins(t.seatedAt) : '—'} />
-                  <Kv label="Server" value={t.server ?? '—'} />
+                  <Kv label="Seated" value={t.seatedAt ? mins(t.seatedAt) : 'Not seated'} />
+                  <Kv label="Server" value={t.server ?? 'No server'} />
                   <Kv label="Items" value={String(totals?.items ?? 0)} />
-                  <Kv label="Running total" value={totals ? m(totals.total) : '—'} strong />
+                  <Kv label="Running total" value={totals ? m(totals.total) : 'Nothing ordered'} strong />
                 </View>
                 <View style={{ gap: 8 }}>
                   {t.state === 'bill_requested' && <Button block variant="secondary" icon={(p) => <Plus {...p} />} label="Add order" onPress={() => go(`/admin/order-new?table=${t.id}`)} />}
                   {t.state !== 'bill_requested' && hasLines && tab && <Button block variant="secondary" label="Open bill" onPress={() => go(`/admin/bill/${tab.id}`)} />}
                   {t.state !== 'bill_requested' && hasLines && tab && <Button block variant="secondary" label="Request bill" onPress={() => { requestBill(tab.id); toast(`Bill requested for Table ${t.label}.`) }} />}
-                  <Button block variant="ghost" icon={(p) => <ArrowRightLeft {...p} />} label="Move" onPress={() => setMode('move')} />
-                  <Button block variant="ghost" icon={(p) => <RefreshCw {...p} />} label="New code" onPress={() => setCode(true)} />
+                  <Button block variant="ghost" icon={(p) => <ArrowRightLeft {...p} />} label="Move table" onPress={() => setMode('move')} />
+                  <Button block variant="ghost" icon={(p) => <RefreshCw {...p} />} label="Make new code" onPress={() => setCode(true)} />
                   {tab && tab.lines.length === 0 && <Button block variant="ghost" label="Close table" onPress={() => { closeEmptyTable(t.id); toast(`Table ${t.label} closed.`); onClose() }} />}
                 </View>
               </View>

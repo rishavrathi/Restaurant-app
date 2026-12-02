@@ -31,7 +31,7 @@ function Body({ s, t, lastSales }: { s: State; t: Today; lastSales?: number }) {
     <Card style={{ backgroundColor: c.surface }}>
       <T v="label" c="ink-muted">{`End of day, ${fmtDateLong(new Date())}`}</T>
       <T v="headline">{headline(t.sales, lastSales, day)}</T>
-      <T v="displayL" color={c.metallic} numberOfLines={1} adjustsFontSizeToFit>{m(t.sales)}</T>
+      <T v="titleL" tabular color={c.metallic} numberOfLines={1} adjustsFontSizeToFit>{m(t.sales)}</T>
       <T v="body" c="ink-muted">
         {`${t.paid.length} bills and ${t.covers} covers, with an average bill of ${m(avg)}. Guests paid ${mixText || 'nothing yet'}. Discounts came to ${m(t.discounts)} and ${t.voids} ${t.voids === 1 ? 'line was' : 'lines were'} voided. ${cash}`}
       </T>

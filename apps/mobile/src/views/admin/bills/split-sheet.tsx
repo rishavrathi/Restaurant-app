@@ -37,7 +37,7 @@ export function SplitSheet({ open, onClose, t, onPay }: { open: boolean; onClose
     onPay(v)
   }
   return (
-    <Sheet open={open} onClose={onClose} title="Split the bill" sub="Shares are rounded so they add up to the exact total. Record each share as its own payment." footer={<Button variant="primary" block label="Done" onPress={onClose} />}>
+    <Sheet open={open} onClose={onClose} title="Split the bill" sub="Shares are rounded so they add up to the exact total. Record each share as its own payment." footer={<Button variant="primary" block label="Close split" onPress={onClose} />}>
       <Segmented label="Split mode" block value={mode} onChange={setMode} items={[{ value: 'one', label: 'One bill' }, { value: 'equal', label: 'Equally' }, { value: 'item', label: 'By item' }, { value: 'amount', label: 'By amount' }]} />
       {mode === 'one' && <T v="bodyS" c="ink-muted">The whole bill is paid in one go. {m(tot.due, true)} is due.</T>}
       {mode === 'equal' && (

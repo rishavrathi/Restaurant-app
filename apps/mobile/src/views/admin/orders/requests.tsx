@@ -25,8 +25,8 @@ export function Requests() {
             sub={`${since(r.at)} · ${t.server}${r.acked ? ' is on it' : ''}`}
             right={
               <View style={{ gap: 8, alignItems: 'flex-end' }}>
-                {!r.acked ? <Button size="sm" label="On it" onPress={() => ackRequest(t.id)} accessibilityLabel={`Acknowledge request at Table ${t.label}`} /> : null}
-                <Button size="sm" variant="ghost" label="Done" icon={(p) => <Check {...p} />} onPress={() => { ackRequest(t.id, true); toast(`Request at Table ${t.label} closed.`) }} accessibilityLabel={`Close request at Table ${t.label}`} />
+                {!r.acked ? <Button size="sm" label="Acknowledge" onPress={() => ackRequest(t.id)} accessibilityLabel={`Acknowledge request at Table ${t.label}`} /> : null}
+                <Button size="sm" variant="ghost" label="Close request" icon={(p) => <Check {...p} />} onPress={() => { ackRequest(t.id, true); toast(`Request at Table ${t.label} closed.`) }} accessibilityLabel={`Close request at Table ${t.label}`} />
               </View>
             }
           />

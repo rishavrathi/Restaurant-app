@@ -28,9 +28,9 @@ export function MethodCard({ date, l, locked }: { date: string; l: ClearanceLine
           <MoneyInput value={actual} onChange={setActual} symbol={symbolFor(s)} label={`${label} arrived`} />
         </Field>
       ) : (
-        <KV label="Arrived" value={l.actual !== undefined ? money(s, l.actual) : '—'} />
+        <KV label="Arrived" value={l.actual !== undefined ? money(s, l.actual) : 'Not counted'} />
       )}
-      {!editable && <KV label="Difference" value={diff === undefined ? '—' : diff === 0 ? 'None' : money(s, diff)} tone={diff && diff < 0 ? 'danger' : diff ? 'accent-ink' : 'ink'} />}
+      {!editable && <KV label="Difference" value={diff === undefined ? 'Not counted' : diff === 0 ? 'None' : money(s, diff)} tone={diff && diff < 0 ? 'danger' : diff ? 'accent-ink' : 'ink'} />}
       {editable && (
         <Actions>
           <Button

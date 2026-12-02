@@ -32,6 +32,7 @@ export function OrderCard({ t }: { t: Tab }) {
   const { m } = useMoney()
   const [voiding, setVoiding] = useState<Line | null>(null)
   const held = t.lines.some((l) => l.state === 'held')
+  const nextCourse = held ? Math.min(...t.lines.filter((l) => l.state === 'held').map((l) => l.course ?? 2)) : 0
   const ready = t.lines.some((l) => l.state === 'ready')
   const age = (Date.now() - new Date(t.openedAt).getTime()) / 60_000
   const cooking = !!voiding && ['preparing', 'ready', 'served'].includes(voiding.state)
@@ -72,9 +73,9 @@ export function OrderCard({ t }: { t: Tab }) {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <T v="numeric" tabular style={{ flex: 1, minWidth: 80 }}>{m(tabTotals(s, t).total)}</T>
-        {held ? <Button size="sm" label="Fire course 2" icon={(p) => <Flame {...p} />} onPress={() => { fireCourse(t.id); haptic.commit(); toast('Course 2 fired.') }} /> : null}
-        {ready ? <Button size="sm" label="Served" icon={(p) => <Check {...p} />} onPress={() => { serveAllReady(t.id); haptic.commit(); toast('Ready dishes marked served.') }} accessibilityLabel={`Serve all ready dishes for ${title}`} /> : null}
-        <Button size="sm" variant="ghost" label="Bill" onPress={() => router.push(`/admin/bill/${t.id}` as Href)} accessibilityLabel={`Open bill for ${title}`} />
+        {held ? <Button size="sm" label={`Fire course ${nextCourse}`} icon={(p) => <Flame {...p} />} onPress={() => { fireCourse(t.id); haptic.commit(); toast(`Course ${nextCourse} fired.`) }} /> : null}
+        {ready ? <Button size="sm" label="Mark served" icon={(p) => <Check {...p} />} onPress={() => { serveAllReady(t.id); haptic.commit(); toast('Ready dishes marked served.') }} accessibilityLabel={`Serve all ready dishes for ${title}`} /> : null}
+        <Button size="sm" variant="ghost" label="Open bill" onPress={() => router.push(`/admin/bill/${t.id}` as Href)} accessibilityLabel={`Open bill for ${title}`} />
       </View>
       <ConfirmSheet
         open={!!voiding}

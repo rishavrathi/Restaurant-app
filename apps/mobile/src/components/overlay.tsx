@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native'
 import Animated, { Easing, FadeOutDown, LinearTransition, SlideInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, interpolate, Extrapolation } from 'react-native-reanimated'
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check, ChevronRight, ChevronsRight, CircleAlert, Lock, X } from 'lucide-react-native'
-import { duration, ease, radius, spring, touch } from '@resto/tokens'
+import { duration, ease, radius, spring, touch, size } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { T } from './text'
 import { Button, Chip, Press } from './controls'
@@ -13,11 +13,11 @@ import { Field, Input } from './fields'
 import { alpha, haptic } from '@/lib/hooks'
 
 type ToastItem = { id: number; msg: string; tone: 'success' | 'danger'; action?: string; onAction?: () => void }
-let push: ((t: ToastItem) => void) | null = null
+const hosts: ((t: ToastItem) => void)[] = []
 let seq = 0
 
 export function toast(msg: string, opts: { tone?: 'success' | 'danger'; action?: string; onAction?: () => void } = {}) {
-  push?.({ id: ++seq, msg, tone: opts.tone ?? 'success', action: opts.action, onAction: opts.onAction })
+  hosts[hosts.length - 1]?.({ id: ++seq, msg, tone: opts.tone ?? 'success', action: opts.action, onAction: opts.onAction })
 }
 
 export function ToastHost() {
@@ -26,12 +26,13 @@ export function ToastHost() {
   const [items, setItems] = useState<ToastItem[]>([])
   const reduced = useReducedMotion()
   useEffect(() => {
-    push = (t) => {
+    const push = (t: ToastItem) => {
       setItems((x) => [...x.slice(-2), t])
       setTimeout(() => setItems((x) => x.filter((y) => y.id !== t.id)), duration.toast)
     }
+    hosts.push(push)
     return () => {
-      push = null
+      hosts.splice(hosts.indexOf(push), 1)
     }
   }, [])
   return (
@@ -41,7 +42,7 @@ export function ToastHost() {
           <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: t.tone === 'danger' ? c.danger : c.success, alignItems: 'center', justifyContent: 'center' }}>
             {t.tone === 'danger' ? <CircleAlert size={16} color={c.canvas} /> : <Check size={16} color={c.canvas} />}
           </View>
-          <T v="body" color={c.canvas} style={{ flexShrink: 1, fontSize: 15, lineHeight: 20 }}>{t.msg}</T>
+          <T v="body" color={c.canvas} style={{ flexShrink: 1, fontSize: size.md, lineHeight: 20 }}>{t.msg}</T>
           {t.action && (
             <Pressable onPress={t.onAction} accessibilityRole="button" hitSlop={8}>
               <T v="bodySM" color={c.accent}>{t.action}</T>
@@ -59,14 +60,14 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
   const reduced = useReducedMotion()
   const [mounted, setMounted] = useState(open)
   const y = useSharedValue(800)
-  const h = useRef(600)
+  const h = useSharedValue(600)
   useEffect(() => {
     if (open) {
       setMounted(true)
       y.value = 800
       y.value = reduced ? 0 : withSpring(0, spring.default)
     } else if (mounted) {
-      y.value = withTiming(h.current + 40, { duration: reduced ? 1 : duration.quick, easing: Easing.bezier(...ease.in) }, (done) => {
+      y.value = withTiming(h.value + 40, { duration: reduced ? 1 : duration.quick, easing: Easing.bezier(...ease.in) }, (done) => {
         if (done) scheduleOnRN(setMounted, false)
       })
     }
@@ -83,17 +84,17 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
     },
   })
   const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))
-  const scrim = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [0, h.current], [1, 0], Extrapolation.CLAMP) }))
+  const scrim = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [0, h.value], [1, 0], Extrapolation.CLAMP) }))
   if (!mounted) return null
   const Body = scroll ? ScrollView : View
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#00000099' }, scrim]}>
+        <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: alpha(c.canvas, 0.6) }, scrim]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         </Animated.View>
-        <Animated.View onLayout={(e: LayoutChangeEvent) => (h.current = e.nativeEvent.layout.height)} accessibilityViewIsModal style={[{ maxHeight: '92%', backgroundColor: c.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, boxShadow: c['shadow-2'], paddingBottom: footer ? 0 : insets.bottom + 16 }, sheet]}>
+        <Animated.View onLayout={(e: LayoutChangeEvent) => (h.value = e.nativeEvent.layout.height)} accessibilityViewIsModal style={[{ maxHeight: '92%', backgroundColor: c.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, boxShadow: c['shadow-2'], paddingBottom: footer ? 0 : insets.bottom + 16 }, sheet]}>
           <GestureDetector gesture={pan}>
             <View style={{ paddingTop: 10, paddingBottom: 6, paddingHorizontal: 24 }}>
               <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c['line-strong'], marginBottom: 14 }} />
@@ -116,6 +117,7 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
           {footer && <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: insets.bottom + 16, borderTopWidth: 1, borderTopColor: c.line, gap: 10 }}>{footer}</View>}
         </Animated.View>
       </KeyboardAvoidingView>
+      <ToastHost />
       </GestureHandlerRootView>
     </Modal>
   )

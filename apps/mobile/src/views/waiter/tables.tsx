@@ -1,3 +1,4 @@
+import { touch } from '@resto/tokens'
 import { useRef, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { closeEmptyTable, markClean, mins, openTable, stateToken, stateWord, useStore, type DiningTable, type State } from '@resto/core'
@@ -30,7 +31,7 @@ export function Tables() {
   const detail = (t: DiningTable) => [t.guests ? `${t.guests} guests` : '', t.seatedAt && LIVE.includes(t.state) ? mins(t.seatedAt) : '', nextFact(s, t)].filter(Boolean)
   return (
     <WaiterScreen title="Tables">
-      <Segmented label="Area" value={area} onChange={setArea} items={[{ value: 'all', label: 'All' }, ...s.areas.map((a) => ({ value: a.id, label: a.name }))]} />
+      <Segmented label="Area" height={touch.staff} value={area} onChange={setArea} items={[{ value: 'all', label: 'All' }, ...s.areas.map((a) => ({ value: a.id, label: a.name }))]} />
       {tablet ? (
         <Grid min={170}>
           {list.map((t) => (

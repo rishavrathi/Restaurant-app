@@ -70,7 +70,7 @@ export default function Bookings() {
                   {b.status === 'requested' && (
                     <Button size="sm" icon={(p) => <Check {...p} />} label="Confirm" onPress={() => { setBookingStatus(b.id, 'confirmed'); toast(`Booking for ${b.name} confirmed. They get an email.`) }} />
                   )}
-                  {['confirmed', 'arrived'].includes(b.status) && view === 'today' && <Button size="sm" label="Seat" onPress={() => seat(b)} />}
+                  {['confirmed', 'arrived'].includes(b.status) && view === 'today' && <Button size="sm" label="Seat party" onPress={() => seat(b)} />}
                   {['requested', 'confirmed'].includes(b.status) && (
                     <Button size="sm" variant="ghost" label="Cancel" accessibilityLabel={`Cancel booking for ${b.name}`} onPress={() => { setBookingStatus(b.id, 'cancelled'); toast('Booking cancelled.') }} />
                   )}
@@ -104,8 +104,8 @@ export default function Bookings() {
                   {w.status === 'waiting' && (
                     <Button size="sm" icon={(p) => <Bell {...p} />} label="Table ready" accessibilityLabel={`Tell ${w.name} their table is ready`} onPress={() => { setWaitStatus(w.id, 'notified'); toast(`${w.name} emailed that their table is ready.`) }} />
                   )}
-                  <Button size="sm" label="Seated" accessibilityLabel={`Mark ${w.name} seated`} onPress={() => { setWaitStatus(w.id, 'seated'); toast(`${w.name} seated.`) }} />
-                  <Button size="sm" variant="ghost" label="Left" accessibilityLabel={`Mark ${w.name} as left`} onPress={() => setWaitStatus(w.id, 'left')} />
+                  <Button size="sm" label="Mark seated" accessibilityLabel={`Mark ${w.name} seated`} onPress={() => { setWaitStatus(w.id, 'seated'); toast(`${w.name} seated.`) }} />
+                  <Button size="sm" variant="ghost" label="Mark left" accessibilityLabel={`Mark ${w.name} as left`} onPress={() => setWaitStatus(w.id, 'left')} />
                 </Actions>
               </Item>
             ))

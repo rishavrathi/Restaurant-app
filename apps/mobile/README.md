@@ -16,7 +16,7 @@ pnpm -F @resto/mobile ios
 pnpm -F @resto/mobile android
 ```
 
-Set `EXPO_PUBLIC_API_URL` in `.env` to the deployed admin site so sign-in codes go out by email. Without it, the app falls back to the demo code `563051`, the same as the web.
+Copy `apps/mobile/.env.example` to `apps/mobile/.env` and set `EXPO_PUBLIC_API_URL` to the deployed admin site so sign-in codes go out by email. Without it, the app falls back to the demo code `563051`, the same as the web.
 
 ## Who sees what
 

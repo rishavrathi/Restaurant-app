@@ -106,8 +106,8 @@ export default function BillDetail() {
           <View style={{ gap: 12 }}>
             <Button variant="primary" size="lg" block label={`Record payment · ${m(tot.due)}`} icon={(p) => <Banknote {...p} />} disabled={tot.items === 0} onPress={() => { setPreset(undefined); setDlg('pay') }} />
             <View style={{ flexDirection: 'row', gap: 12 }}>
-              <View style={{ flex: 1 }}><Button block label="Discount" icon={(p) => <Percent {...p} />} onPress={() => setDlg('discount')} /></View>
-              <View style={{ flex: 1 }}><Button block label="Split" icon={(p) => <Split {...p} />} onPress={() => setDlg('split')} /></View>
+              <View style={{ flex: 1 }}><Button block label="Add discount" icon={(p) => <Percent {...p} />} onPress={() => setDlg('discount')} /></View>
+              <View style={{ flex: 1 }}><Button block label="Split bill" icon={(p) => <Split {...p} />} onPress={() => setDlg('split')} /></View>
             </View>
             <View style={{ flexDirection: 'row', gap: 12 }}>
               {t.status === 'open' ? <View style={{ flex: 1 }}><Button variant="ghost" block label="Request bill" icon={(p) => <Receipt {...p} />} onPress={() => { requestBill(t.id); toast('Bill requested.') }} /></View> : null}

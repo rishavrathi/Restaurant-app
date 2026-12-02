@@ -361,7 +361,9 @@ export const advanceLine = (tabId: string, lineId: string) => act((s) => {
 })
 export const fireCourse = (tabId: string) => act((s) => {
   const tab = s.tabs.find((x) => x.id === tabId)!
-  tab.lines.forEach((l) => l.state === 'held' && (l.state = 'sent'))
+  const course = Math.min(...tab.lines.filter((l) => l.state === 'held').map((l) => l.course ?? 2))
+  tab.lines.forEach((l) => l.state === 'held' && (l.course ?? 2) === course && (l.state = 'sent'))
+  syncTableState(s, tab)
   log(s, 'order.fire', tab.tableLabel ? `Table ${tab.tableLabel}` : `#${tab.no}`, 'Held course fired')
 })
 export const serveAllReady = (tabId: string) => act((s) => {
@@ -471,7 +473,7 @@ export function requestRefund(tabId: string, amount: number, reason: string): Re
 function issueCreditNote(s: State, tabId: string, amount: number, reason: string) {
   const orig = s.tabs.find((x) => x.id === tabId)
   const no = s.nextBillNo++
-  s.tabs.push({ id: newId(), no: s.nextOrderNo++, billNo: no, kind: 'credit_note', refOf: orig?.billNo ? String(orig.billNo) : undefined, channel: orig?.channel ?? 'counter', guests: 0, name: `Credit note for #${orig?.billNo ?? '—'}`, openedAt: nowIso(), closedAt: nowIso(), lines: [{ id: newId(), itemId: '', name: reason, qty: 1, price: amount, state: 'served', origin: { kind: 'staff', name: actor(s).first }, at: nowIso() }], payments: [{ id: newId(), method: orig?.payments[0]?.method ?? 'cash', amount: -amount, at: nowIso(), by: actor(s).first }], status: 'paid', createdBy: actor(s).first })
+  s.tabs.push({ id: newId(), no: s.nextOrderNo++, billNo: no, kind: 'credit_note', refOf: orig?.billNo ? String(orig.billNo) : undefined, channel: orig?.channel ?? 'counter', guests: 0, name: orig?.billNo ? `Credit note for #${orig.billNo}` : 'Credit note', openedAt: nowIso(), closedAt: nowIso(), lines: [{ id: newId(), itemId: '', name: reason, qty: 1, price: amount, state: 'served', origin: { kind: 'staff', name: actor(s).first }, at: nowIso() }], payments: [{ id: newId(), method: orig?.payments[0]?.method ?? 'cash', amount: -amount, at: nowIso(), by: actor(s).first }], status: 'paid', createdBy: actor(s).first })
   log(s, 'bill.credit_note', `Credit note #${no}`, money(s, amount), reason)
 }
 
@@ -725,9 +727,10 @@ export function ticketsFor(s: State, stationId: string): Ticket[] {
     const mine = tab.lines.filter((l) => stationOf(s, l) === stationId)
     const lines = mine.filter((l) => l.state === 'sent' || l.state === 'preparing')
     const alerts = mine.filter((l) => l.alert && !l.alert.acked)
-    if (!lines.length && !alerts.length) continue
-    const since = lines.reduce((a, l) => (l.at < a ? l.at : a), lines[0]?.at ?? alerts[0]!.at)
-    out.push({ tab, stationId, lines, alerts, held: mine.filter((l) => l.state === 'held').length, since, started: lines.some((l) => l.state === 'preparing') })
+    const held = mine.filter((l) => l.state === 'held')
+    if (!lines.length && !alerts.length && !held.length) continue
+    const since = lines.reduce((a, l) => (l.at < a ? l.at : a), lines[0]?.at ?? alerts[0]?.at ?? held[0]!.at)
+    out.push({ tab, stationId, lines, alerts, held: held.length, since, started: lines.some((l) => l.state === 'preparing') })
   }
   const order = s.ticketOrder[stationId] ?? []
   const rank = (id: string) => {

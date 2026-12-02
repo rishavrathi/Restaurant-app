@@ -113,7 +113,7 @@ export const fonts = {
   regular: 'HafferXH-Regular',
   medium: 'HafferXH-Medium',
   serif: 'SeasonMix',
-  display: 'SeasonMix',
+  display: 'HafferXH-Medium',
 } as const
 
 type TypeStyle = { fontFamily: string; fontSize: number; lineHeight: number; letterSpacing?: number; tabular?: boolean; uppercase?: boolean }
@@ -154,3 +154,5 @@ export const layout = {
 } as const
 
 export const tint = (hex: string, alpha: number) => hex + Math.round(alpha * 255).toString(16).padStart(2, '0')
+
+export const size = { micro: 10, xs: 11, sm: 12, chip: 12.5, md: 15, base: 16 } as const

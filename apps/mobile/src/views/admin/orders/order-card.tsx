@@ -7,7 +7,7 @@ import type { Line, Tab } from '@resto/core'
 import { Button, Card, ConfirmSheet, IconButton, Press, Status, T, toast } from '@/components'
 import { useTheme } from '@/theme'
 import { useMoney } from '@/lib/money'
-import { haptic, useNow } from '@/lib/hooks'
+import { useNow } from '@/lib/hooks'
 import { LINE, REASONS_VOID } from './shared'
 
 function Progress({ t }: { t: Tab }) {
@@ -75,8 +75,8 @@ export const OrderCard = memo(function OrderCard({ t }: { t: Tab }) {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <T v="numeric" tabular style={{ flex: 1, minWidth: 80 }}>{m(tabTotals({ settings }, t).total)}</T>
-        {held ? <Button size="sm" label={`Fire course ${nextCourse}`} icon={(p) => <Flame {...p} />} onPress={() => { fireCourse(t.id); haptic.commit(); toast(`Course ${nextCourse} fired.`) }} /> : null}
-        {ready ? <Button size="sm" label="Mark served" icon={(p) => <Check {...p} />} onPress={() => { serveAllReady(t.id); haptic.commit(); toast('Ready dishes marked served.') }} accessibilityLabel={`Serve all ready dishes for ${title}`} /> : null}
+        {held ? <Button size="sm" label="Cook next" icon={(p) => <Flame {...p} />} onPress={() => { fireCourse(t.id); toast(`Round ${nextCourse} sent to the kitchen.`) }} /> : null}
+        {ready ? <Button size="sm" label="Mark served" icon={(p) => <Check {...p} />} onPress={() => { serveAllReady(t.id); toast('Ready dishes marked served.') }} accessibilityLabel={`Serve all ready dishes for ${title}`} /> : null}
         <Button size="sm" variant="ghost" label="Open bill" onPress={() => router.push(`/admin/bill/${t.id}` as Href)} accessibilityLabel={`Open bill for ${title}`} />
       </View>
       <ConfirmSheet

@@ -11,7 +11,7 @@ import { ThemeScope, useTheme } from '@/theme'
 import { BrandMark, Button, Card, Empty, Field, Food, Input, Press, Screen, T, toast } from '@/components'
 import { useUser } from '@/lib/session'
 import { useMoney } from '@/lib/money'
-import { haptic, useLayout } from '@/lib/hooks'
+import { useLayout } from '@/lib/hooks'
 
 export default function BillDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -192,7 +192,6 @@ function Rate({ bill }: { bill: Tab }) {
           disabled={!rating}
           onPress={() => {
             leaveFeedback({ rating, comment: comment.trim(), table: bill.tableLabel, billNo: bill.billNo, dishes })
-            haptic.success()
             toast('Thanks. Your rating went to the owner.')
           }}
         />

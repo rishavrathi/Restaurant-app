@@ -4,7 +4,7 @@ import { Trash2 } from '@/components/icons'
 import { ALLERGENS, ART, AVOIDS, symbolFor, toPaisa, toRupees, upsertItem, useStore, type Allergen, type Art as ArtName, type MenuItem } from '@resto/core'
 import { useTheme } from '@/theme'
 import { Button, Chip, Field, Input, MoneyInput, Press, Segmented, Select, Sheet, Stepper, Switch, T, toast } from '@/components'
-import { haptic, useChanged } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 import { CheckRow } from './check-row'
 import { Thumb } from './thumb'
 
@@ -29,7 +29,6 @@ export function ItemSheet({ item, onClose, onDelete }: { item: MenuItem | null; 
   const save = () => {
     if (!f || !valid) return
     upsertItem({ ...f, name: f.name.trim(), price: toPaisa(price), cost: toPaisa(cost || 0) })
-    haptic.commit()
     toast(`${f.name.trim()} saved.`)
     onClose()
   }

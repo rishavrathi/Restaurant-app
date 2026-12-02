@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { logWaste, useStore } from '@resto/core'
 import { Button, Chip, Field, Input, Select, Sheet, T, toast } from '@/components'
-import { haptic, useChanged } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 
 const WASTE = ['Spoiled', 'Past date', 'Dropped', 'Overproduction', 'Burnt', 'Broken bottle', 'Returned by guest']
 
@@ -41,7 +41,6 @@ export function WasteSheet({ stockId, onClose }: { stockId: string | null; onClo
               disabled={!valid}
               onPress={() => {
                 logWaste(id, Number(qty), reason)
-                haptic.commit()
                 toast(`${qty} ${item?.unit} of ${item?.name} logged as waste.`)
                 onClose()
               }}

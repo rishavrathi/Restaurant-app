@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, View, type LayoutChangeEvent } from 'reac
 import Animated, { Easing, FadeInDown, FadeOutDown, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, interpolate, Extrapolation } from 'react-native-reanimated'
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
+import Svg, { Defs, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check, ChevronRight, ChevronsRight, CircleAlert, Lock, X } from '@/components/icons'
 import { duration, ease, radius, touch, size } from '@resto/tokens'
@@ -161,7 +162,6 @@ export function ConfirmSheet({ open, onClose, title, body, confirm, danger, onCo
                 variant={danger ? 'danger' : 'primary'}
                 disabled={needs && !reason.trim()}
                 onPress={() => {
-                  haptic.commit()
                   onConfirm(reason.trim())
                   onClose()
                 }}
@@ -218,24 +218,29 @@ export function Select<V extends string>({ label, value, options, onChange, plac
   )
 }
 
-export function SlideAction({ label, doneLabel, onCommit, danger, disabled, disabledLabel, height = touch.staff + 8 }: { label: string; doneLabel: string; onCommit: () => void | Promise<unknown>; danger?: boolean; disabled?: boolean; disabledLabel?: string; height?: number }) {
+export function SlideAction({ label, doneLabel, onCommit, danger, disabled, disabledLabel, height = 68, icon: Glyph = ChevronsRight }: { label: string; doneLabel: string; onCommit: () => void | Promise<unknown>; danger?: boolean; disabled?: boolean; disabledLabel?: string; height?: number; icon?: typeof ChevronsRight }) {
   const { c } = useTheme()
   const reduced = useReducedMotion()
   const [w, setW] = useState(0)
   const [done, setDone] = useState(false)
   const x = useSharedValue(0)
-  const thumb = height - 8
-  const max = Math.max(1, w - thumb - 8)
+  const lift = useSharedValue(1)
+  const inset = 5
+  const thumb = height - inset * 2
+  const max = Math.max(1, w - thumb - inset * 2)
   const crossed = useSharedValue(false)
-  const fill = danger ? c.danger : c.accent
-  const onFill = danger ? c['on-pop'] : c['on-accent']
+  const onFill = danger ? '#ffffff' : c['on-accent']
   const commit = async () => {
-    haptic.success()
+    x.value = withTiming(max, { duration: duration.quick })
     setDone(true)
     await onCommit()
   }
   const pan = usePanGesture({
     enabled: !disabled && !done,
+    onBegin: () => {
+      'worklet'
+      if (!reduced) lift.value = withSpring(1.06, { damping: 18, stiffness: 300 })
+    },
     onUpdate: (e) => {
       'worklet'
       const t = e.translationX
@@ -243,40 +248,66 @@ export function SlideAction({ label, doneLabel, onCommit, danger, disabled, disa
       const over = x.value >= max * 0.88
       if (over !== crossed.value) {
         crossed.value = over
-        if (over) scheduleOnRN(haptic.light)
+        if (over) scheduleOnRN(haptic.select)
       }
     },
-    onDeactivate: () => {
+    onFinalize: () => {
       'worklet'
+      lift.value = withSpring(1, { damping: 18, stiffness: 300 })
       if (x.value >= max * 0.88) {
         x.value = withTiming(max, { duration: duration.quick })
         scheduleOnRN(commit)
       } else x.value = withSpring(0, { damping: 40, stiffness: 400, mass: 1 })
     },
   })
-  const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }))
-  const fillStyle = useAnimatedStyle(() => ({ width: x.value + thumb + 4 }))
+  const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { scale: lift.value }] }))
+  const fillStyle = useAnimatedStyle(() => ({ width: Math.max(thumb, x.value + thumb) }))
   const labelStyle = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [0, max * 0.6], [1, 0], Extrapolation.CLAMP) }))
-  const Icon = disabled ? Lock : danger ? X : ChevronsRight
-  const text = disabled ? disabledLabel ?? label : done ? doneLabel : label
+  const Icon = disabled ? Lock : danger ? X : Glyph
+  const text = disabled ? disabledLabel ?? label : label
+  const grad = danger ? [c.danger, c.danger] : [c['pop-butter'], c.accent, c['pop-rose']]
   return (
     <View
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
       accessible
       accessibilityRole="button"
-      accessibilityLabel={`${text}. Double tap to confirm.`}
+      accessibilityLabel={`${done ? doneLabel : text}. Double tap to confirm.`}
       accessibilityState={{ disabled: !!disabled || done }}
       onAccessibilityTap={() => !disabled && !done && commit()}
-      style={{ height, borderRadius: radius.pill, backgroundColor: c['surface-2'], borderWidth: 1, borderColor: c.line, justifyContent: 'center', overflow: 'hidden' }}
+      style={{ height, borderRadius: radius.pill, backgroundColor: danger ? c['danger-soft'] : c['surface-2'], borderWidth: 1, borderColor: danger ? alpha(c.danger, 0.35) : c.line, justifyContent: 'center', overflow: 'hidden', opacity: disabled ? 0.6 : 1 }}
     >
-      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: radius.pill, backgroundColor: disabled ? 'transparent' : fill }, done ? { width: '100%' } : fillStyle]} />
-      <Animated.View style={[{ position: 'absolute', left: thumb + 16, right: 16 }, done ? undefined : labelStyle]}>
-        <T v="button" c={disabled ? 'ink-faint' : 'ink'} color={done ? onFill : undefined} align="center" numberOfLines={1}>{text}</T>
-      </Animated.View>
+      {!disabled && (
+        <Animated.View style={[{ position: 'absolute', left: inset, top: inset, bottom: inset, borderRadius: radius.pill, overflow: 'hidden' }, fillStyle]}>
+          <Svg width="100%" height="100%" style={{ position: 'absolute' }}>
+            <Defs>
+              <SvgGradient id="slide" x1="0" y1="0" x2="1" y2="0">
+                {grad.map((col, i) => <Stop key={i} offset={i / Math.max(1, grad.length - 1)} stopColor={col} />)}
+              </SvgGradient>
+              <SvgGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#ffffff" stopOpacity={0.3} />
+                <Stop offset="0.55" stopColor="#ffffff" stopOpacity={0} />
+              </SvgGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#slide)" />
+            <Rect width="100%" height="100%" fill="url(#gloss)" />
+          </Svg>
+        </Animated.View>
+      )}
+      {!done && (
+        <Animated.View style={[{ position: 'absolute', left: thumb, right: 16 }, labelStyle]}>
+          <T v="button" c={disabled ? 'ink-faint' : danger ? 'danger' : 'ink-muted'} align="center" numberOfLines={1}>{text}</T>
+        </Animated.View>
+      )}
+      {done && (
+        <Animated.View entering={reduced ? undefined : FadeInDown.duration(duration.base).easing(Easing.bezier(...ease.out))} style={{ position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Check size={20} color={onFill} strokeWidth={2.4} />
+          <T v="button" color={onFill} numberOfLines={1} style={{ fontSize: 17 }}>{doneLabel}</T>
+        </Animated.View>
+      )}
       {!done && (
         <GestureDetector gesture={pan}>
-          <Animated.View style={[{ position: 'absolute', left: 4, width: thumb, height: thumb, borderRadius: radius.pill, backgroundColor: disabled ? c['surface-3'] : c.ink, alignItems: 'center', justifyContent: 'center', boxShadow: reduced ? undefined : c['shadow-2'] }, thumbStyle]}>
-            <Icon size={22} color={disabled ? c['ink-faint'] : c.canvas} />
+          <Animated.View style={[{ position: 'absolute', left: inset, width: thumb, height: thumb, borderRadius: radius.pill, backgroundColor: disabled ? c['surface-3'] : danger ? c.danger : '#ffffff', alignItems: 'center', justifyContent: 'center', boxShadow: disabled ? undefined : '0 1px 2px #00000026, 0 2px 6px -2px #00000026' }, thumbStyle]}>
+            <Icon size={24} color={disabled ? c['ink-faint'] : danger ? '#ffffff' : '#1b1206'} />
           </Animated.View>
         </GestureDetector>
       )}

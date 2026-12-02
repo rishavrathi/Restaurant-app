@@ -5,7 +5,7 @@ import { channelLabel, deliverLine, readyToDeliver, since as ago, stateToken, st
 import { duration } from '@resto/tokens'
 import { Button, Card, Empty, T, useTone } from '@/components'
 import { toast } from '@/components/overlay'
-import { haptic, useTick } from '@/lib/hooks'
+import { useTick } from '@/lib/hooks'
 import { useTheme } from '@/theme'
 import { WaiterScreen } from './head'
 
@@ -33,13 +33,11 @@ export function Deliver() {
 
   const deliverOne = (tab: Tab, line: Line) => {
     deliverLine(tab.id, line.id)
-    haptic.success()
     toast(`${line.name} delivered to ${whereOf(tab).short}.`)
   }
 
   const deliverAll = (tab: Tab, rows: Ready[]) => {
     rows.forEach((r) => deliverLine(tab.id, r.line.id))
-    haptic.success()
     toast(`${rows.length} ${rows.length === 1 ? 'dish' : 'dishes'} delivered to ${whereOf(tab).short}.`)
   }
 

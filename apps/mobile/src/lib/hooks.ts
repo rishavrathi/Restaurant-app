@@ -12,11 +12,8 @@ export function useTick(ms = 30_000) {
 }
 
 export const haptic = {
-  commit: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}),
   select: () => Haptics.selectionAsync().catch(() => {}),
-  light: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}),
-  success: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}),
-  warn: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}),
+  add: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}),
 }
 
 export function useLayout() {
@@ -27,7 +24,7 @@ export function useLayout() {
     tablet: Math.min(width, height) >= layout.tabletFrom,
     landscape: width > height,
     narrow: width < layout.narrowUnder,
-    gutter: width >= layout.wideFrom ? layout.gutterWide : layout.gutter,
+    gutter: width >= layout.wideFrom ? layout.gutterWide : 20,
     cardPadding: width >= layout.tabletFrom ? layout.cardPaddingTablet : layout.cardPadding,
   }
 }
@@ -83,7 +80,6 @@ export function useArm() {
       run()
       return
     }
-    haptic.warn()
     setArmed(true)
   }
   return [armed, press] as const

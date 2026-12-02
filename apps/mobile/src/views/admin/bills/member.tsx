@@ -6,7 +6,6 @@ import { applyOffer, findMember, linkMember, liveOffers, money, tierOf, useStore
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Avatar, Button, Card, IconButton, Input, Sheet, T, toast } from '@/components'
-import { haptic } from '@/lib/hooks'
 
 export function MemberCard({ t }: { t: Tab }) {
   const s = useStore()
@@ -53,7 +52,6 @@ export function MemberCard({ t }: { t: Tab }) {
                 disabled={!!t.discount}
                 onPress={() => {
                   const r = applyOffer(t.id, u.id, o.id)
-                  if (r.ok) haptic.success()
                   toast(r.msg, { tone: r.ok ? 'success' : 'danger' })
                 }}
               />
@@ -78,7 +76,6 @@ function FindSheet({ open, onClose, tabId }: { open: boolean; onClose: () => voi
     if (linked.current) return
     linked.current = true
     linkMember(tabId, id)
-    haptic.success()
     toast('Member added. Points post when the bill is paid.')
     setQ('')
     setScan(false)

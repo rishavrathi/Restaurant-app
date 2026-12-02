@@ -28,7 +28,7 @@ export function CancelOverlay({ tab, label, alerts, onAck }: { tab: Tab; label: 
         {alerts.map((l) => (
           <View key={l.id} style={{ gap: space[1] }}>
             <T v="kitchen" maxScale={1.3}>{l.qty} × {l.name}</T>
-            <T v="bodyS" c="ink-muted">{label}. Voided by {l.alert?.by}{l.voidReason ? `. ${l.voidReason}` : ''}</T>
+            <T v="bodyS" c="ink-muted">{label}. Cancelled by {l.alert?.by}{l.voidReason ? `. ${l.voidReason}` : ''}</T>
           </View>
         ))}
       </View>

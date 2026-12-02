@@ -8,7 +8,6 @@ import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Banner, Button, Field, Input, Screen, Select, T, toast } from '@/components'
 import { saveTable, useUser, userDevice } from '@/lib/session'
-import { haptic } from '@/lib/hooks'
 
 const tableFrom = (data: string) => data.match(/[?&]t=([\w-]+)/)?.[1] ?? data.match(/^puzzles:table:([\w-]+)$/)?.[1]
 
@@ -25,10 +24,8 @@ export default function Scan() {
   const join = () => {
     const r = joinTable(userDevice(user), tableId!, code)
     if (!r.ok) {
-      haptic.warn()
       return setError(r.msg)
     }
-    haptic.success()
     saveTable(tableId!)
     toast(r.msg)
     router.back()
@@ -45,7 +42,6 @@ export default function Scan() {
               onBarcodeScanned={({ data }) => {
                 const id = tableFrom(data)
                 if (id && s.tables.some((t) => t.id === id)) {
-                  haptic.commit()
                   setTableId(id)
                 } else setError('That QR code is not a Puzzles table.')
               }}

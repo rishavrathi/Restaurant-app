@@ -6,7 +6,6 @@ import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Banner, Button, Card, Field, Input, Section, Stepper, T, toast } from '@/components'
 import { useUser } from '@/lib/session'
-import { haptic } from '@/lib/hooks'
 import { UserScreen } from '@/views/user/head'
 
 export default function GiftScreen() {
@@ -19,7 +18,6 @@ export default function GiftScreen() {
   const send = () => {
     const r = sendGift(email, points, note.trim())
     if (!r.ok) return toast(r.msg, { tone: 'danger' })
-    haptic.success()
     toast(r.msg)
     setEmail('')
     setNote('')

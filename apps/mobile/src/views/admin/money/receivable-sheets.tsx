@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { collect, methodLabel, money, paidOf, symbolFor, toPaisa, toRupees, upsertCustomer, useStore, type CreditCustomer, type Receivable } from '@resto/core'
 import { Button, Field, Input, MoneyInput, Segmented, Sheet, toast } from '@/components'
-import { haptic, useChanged } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 
 export function CollectSheet({ r, onClose }: { r: Receivable | null; onClose: () => void }) {
   const s = useStore()
@@ -34,7 +34,6 @@ export function CollectSheet({ r, onClose }: { r: Receivable | null; onClose: ()
           onPress={() => {
             if (!r) return
             collect(r.id, amt, method, ref.trim() || undefined)
-            haptic.success()
             toast(`${money(s, amt)} collected from ${name}.`)
             onClose()
           }}
@@ -78,7 +77,6 @@ export function CustomerSheet({ c, onClose }: { c: CreditCustomer | null; onClos
           onPress={() => {
             if (!f) return
             upsertCustomer({ ...f, name: f.name.trim(), limit: toPaisa(limit) })
-            haptic.success()
             toast(`${f.name.trim()} saved.`)
             onClose()
           }}

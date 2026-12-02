@@ -6,7 +6,6 @@ import { Avatar, Button, Empty, Field, Input, ListCard, Pill, Row, Screen, Searc
 import { useTheme } from '@/theme'
 import { useMe } from '@/lib/session'
 import { useMoney } from '@/lib/money'
-import { haptic } from '@/lib/hooks'
 import { shareCsv } from '@/views/admin/csv'
 import { Kv } from '@/views/admin/insights/kv'
 import { Stars } from '@/views/admin/insights/stars'
@@ -94,7 +93,7 @@ export default function Guests() {
                 <T v="caption" c="ink-muted">{`${f.guest} · Table ${f.table} · ${fmtDate(f.at)}`}</T>
                 <T v="body">{`“${f.comment}”`}</T>
                 {bad && !f.resolved ? (
-                  <Button size="sm" label="Mark answered" icon={(p) => <Check {...p} />} onPress={() => { resolveFeedback(f.id); haptic.success(); toast('Marked as answered.') }} />
+                  <Button size="sm" label="Mark answered" icon={(p) => <Check {...p} />} onPress={() => { resolveFeedback(f.id); toast('Marked as answered.') }} />
                 ) : null}
               </View>
             )
@@ -146,7 +145,6 @@ export default function Guests() {
                 onPress={() => {
                   if (!bonus) return
                   giveBonus(bonus.id, Number(points), reason)
-                  haptic.success()
                   toast(`${points} points added for ${bonus.name}.`)
                   setBonus(null)
                 }}

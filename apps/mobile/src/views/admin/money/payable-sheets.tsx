@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { addPayable, CATS, methodLabel, money, paidOf, payPayable, symbolFor, toPaisa, toRupees, useStore, type Payable, type PayableCategory } from '@resto/core'
 import { Button, Chip, Field, Input, MoneyInput, Select, Segmented, Sheet, toast } from '@/components'
 import { Actions, DateInput, inDays, validDate } from './common'
-import { haptic, useChanged } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 
 export function AddPayable({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = useStore()
@@ -29,7 +29,6 @@ export function AddPayable({ open, onClose }: { open: boolean; onClose: () => vo
           disabled={!ok}
           onPress={() => {
             addPayable({ vendor: f.vendor.trim(), category: f.category, description: f.description.trim(), amount: amt, dueAt: new Date(`${f.due}T17:00`).toISOString() })
-            haptic.success()
             toast(`${f.vendor.trim()} added to To pay.`)
             onClose()
           }}
@@ -92,7 +91,6 @@ export function PaySheet({ p, onClose }: { p: Payable | null; onClose: () => voi
           onPress={() => {
             if (!p) return
             payPayable(p.id, amt, method, ref.trim() || undefined)
-            haptic.success()
             toast(amt >= left ? `${p.vendor} paid in full.` : `${money(s, amt)} paid. ${money(s, left - amt)} left.`)
             onClose()
           }}

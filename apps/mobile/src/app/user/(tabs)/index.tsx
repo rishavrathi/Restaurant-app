@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { View, ScrollView } from 'react-native'
 import Animated, { Easing, FadeInDown } from 'react-native-reanimated'
 import { router } from 'expo-router'
-import { CalendarCheck, ChevronRight, Crown, Gift, Hourglass, Plus, RotateCcw, Tag as TagIcon } from '@/components/icons'
+import { CalendarCheck, ChevronRight, Gift, Hourglass, Plus, RotateCcw, Tag as TagIcon } from '@/components/icons'
 import { activeOrders, challengeProgress, dietOk, fmtDateLong, fmtTime, unseenOffers, userBookings, userWait, waitPosition, type DraftLine, type MenuItem, type User } from '@resto/core'
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
@@ -80,15 +80,13 @@ export default function UserHome() {
         </Section>
       )}
 
-      <Animated.View entering={enter(2)}>
+      <Animated.View entering={enter(2)} style={{ flexDirection: 'row', gap: 12 }}>
         <PointsCard s={s} user={user} onPress={() => router.push('/user/rewards')} />
+        <View style={{ flex: 1, gap: 12 }}>
+          <QuickTile icon={<TagIcon size={22} color={c.ink} />} label="Offers" sub={offers ? `${offers} new` : `${user.offers.filter((o) => !o.usedAt).length} saved`} onPress={() => router.push('/user/offers')} />
+          <QuickTile icon={<Gift size={22} color={c.ink} />} label="Gift" sub="Send points" onPress={() => router.push('/user/gift')} />
+        </View>
       </Animated.View>
-
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <QuickTile icon={<TagIcon size={22} color={c.ink} />} label="Offers" sub={offers ? `${offers} new` : `${user.offers.filter((o) => !o.usedAt).length} saved`} onPress={() => router.push('/user/offers')} />
-        <QuickTile icon={<Crown size={22} color={c.ink} />} label="Rewards" sub={`${user.points} points`} onPress={() => router.push('/user/rewards')} />
-        <QuickTile icon={<Gift size={22} color={c.ink} />} label="Gift" sub="Send points" onPress={() => router.push('/user/gift')} />
-      </View>
 
       {usual.length > 0 && (
         <Card title="Your usual" sub={usual.map((l) => `${l.qty} × ${s.menu.find((m) => m.id === l.itemId)?.name}`).join(', ')} action={<Button size="sm" variant="primary" label="Order again" icon={(p) => <RotateCcw {...p} />} onPress={reorder} />} />
@@ -210,7 +208,7 @@ function Month({ user }: { user: User }) {
 function QuickTile({ icon, label, sub, onPress }: { icon: React.ReactNode; label: string; sub: string; onPress: () => void }) {
   const { c } = useTheme()
   return (
-    <Press onPress={onPress} accessibilityLabel={`${label}, ${sub}`} style={{ flex: 1, borderRadius: radius.md, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, padding: 16, gap: 12 }}>
+    <Press onPress={onPress} accessibilityLabel={`${label}, ${sub}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderRadius: radius.md, backgroundColor: c.surface, padding: 16, gap: 12 }}>
       {icon}
       <View>
         <T v="bodySM">{label}</T>

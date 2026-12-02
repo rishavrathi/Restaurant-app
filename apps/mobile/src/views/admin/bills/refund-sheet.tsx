@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { isOwner, refundedOf, requestRefund, tabTotals, toPaisa, useStore } from '@resto/core'
 import type { Tab } from '@resto/core'
 import { Button, Field, Input, MoneyInput, Sheet, T, toast } from '@/components'
-import { haptic, useChanged } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 import { useMoney } from '@/lib/money'
 
 export function RefundSheet({ open, onClose, t }: { open: boolean; onClose: () => void; t: Tab }) {
@@ -36,7 +36,6 @@ export function RefundSheet({ open, onClose, t }: { open: boolean; onClose: () =
             disabled={!(amt > 0 && amt <= left) || !reason.trim()}
             onPress={() => {
               const r = requestRefund(t.id, amt, reason.trim())
-              haptic.commit()
               toast(r.msg, { tone: r.ok || r.requested ? 'success' : 'danger' })
               onClose()
             }}

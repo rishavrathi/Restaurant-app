@@ -5,7 +5,6 @@ import { useStore, isOwner, me, decideApproval, since, fmtDateTime, type Approva
 import { Button, Card, ConfirmSheet, Empty, ListCard, Row, Screen, Segmented, Status, T, toast } from '@/components'
 import { useTheme } from '@/theme'
 import { useMoney } from '@/lib/money'
-import { haptic } from '@/lib/hooks'
 
 const KIND: Record<Approval['kind'], { Icon: LucideIcon; word: string; tone: string }> = {
   discount: { Icon: Percent, word: 'Discount', tone: 'accent-soft' },
@@ -72,7 +71,6 @@ export default function Approvals() {
                         icon={(p) => <Check {...p} />}
                         onPress={() => {
                           decideApproval(a.id, true)
-                          haptic.success()
                           toast(`${k.word} approved. ${a.by.split(' ')[0]} can see it.`)
                         }}
                       />

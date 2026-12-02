@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { addBooking, addWait, fmtDateLong, useStore } from '@resto/core'
 import { Button, Field, Input, Select, Sheet, Stepper, toast } from '@/components'
-import { haptic, useChanged } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 import { digits, inDays } from './common'
 
 const slotsFor = (opens: string, closes: string) => {
@@ -45,7 +45,6 @@ export function NewBooking({ open, onClose }: { open: boolean; onClose: () => vo
           disabled={!ok}
           onPress={() => {
             addBooking({ name: f.name.trim(), email: f.email.trim(), party: f.party, at: new Date(`${f.date}T${f.time}`).toISOString(), tableId: f.tableId || undefined, status: 'confirmed', note: f.note.trim() || undefined })
-            haptic.success()
             toast(`Booking for ${f.name.trim()} saved.`)
             onClose()
           }}
@@ -102,7 +101,6 @@ export function NewWait({ open, onClose }: { open: boolean; onClose: () => void 
           disabled={!name.trim() || quoted === ''}
           onPress={() => {
             addWait(name.trim(), party, Number(quoted))
-            haptic.success()
             toast(`${name.trim()} added to the waitlist.`)
             onClose()
           }}

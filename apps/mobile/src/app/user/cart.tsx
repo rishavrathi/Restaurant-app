@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { router } from 'expo-router'
-import { QrCode, Star } from '@/components/icons'
+import { ChefHat, QrCode, ShoppingBag, Star } from '@/components/icons'
 import { draftTotal, fmtTime, linkFor, money, pickupOrder, saveUsual, tableOrder, unpaidAhead } from '@resto/core'
-import { Banner, Button, Chip, Empty, Field, ListCard, Row, Segmented, Stepper, T, toast } from '@/components'
+import { Banner, Button, Chip, Empty, Field, ListCard, Row, Segmented, SlideAction, Stepper, T, toast } from '@/components'
 import { savedTable, useUser, userDevice } from '@/lib/session'
 import { cart, useCart } from '@/lib/cart'
 import { useMoney } from '@/lib/money'
-import { haptic } from '@/lib/hooks'
 import { UserScreen } from '@/views/user/head'
 
 function slots(opens: string, closes: string) {
@@ -38,17 +37,18 @@ export default function Cart() {
   const [mode, setMode] = useState<'table' | 'pickup'>(atTable ? 'table' : 'pickup')
   const times = useMemo(() => slots(s.settings.opensAt, s.settings.closesAt), [s.settings.opensAt, s.settings.closesAt])
   const [at, setAt] = useState(times[0])
-  const [busy, setBusy] = useState(false)
+  const [tries, setTries] = useState(0)
   if (!user) return null
   const total = draftTotal(s, lines)
   const open = unpaidAhead(s, user)
 
-  const place = () => {
-    setBusy(true)
+  const place = async () => {
     const r = mode === 'table' ? tableOrder(userDevice(user), tableId!, lines) : pickupOrder(lines, at!)
-    setBusy(false)
-    if (!r.ok) return toast(r.msg, { tone: 'danger' })
-    haptic.success()
+    if (!r.ok) {
+      setTries((n) => n + 1)
+      return toast(r.msg, { tone: 'danger' })
+    }
+    await new Promise((ok) => setTimeout(ok, 700))
     cart.clear()
     toast(r.msg)
     router.dismissTo('/user/orders')
@@ -65,7 +65,7 @@ export default function Cart() {
     <UserScreen
       back
       title="Your order"
-      footer={<Button block size="lg" variant="primary" loading={busy} disabled={mode === 'table' ? !atTable : !at} label={mode === 'table' ? `Send to the kitchen · ${m(total)}` : `Place pickup order · ${m(total)}`} onPress={place} />}
+      footer={<SlideAction key={`${mode}${tries}`} height={64} icon={mode === 'table' ? ChefHat : ShoppingBag} label={mode === 'table' ? `Slide to send · ${m(total)}` : `Slide to order · ${m(total)}`} doneLabel={mode === 'table' ? 'Sent to the kitchen' : 'Order placed'} disabled={mode === 'table' ? !atTable : !at} disabledLabel={mode === 'table' ? 'Scan your table first' : 'Pick a time first'} onCommit={place} />}
     >
       <ListCard>
         {lines.map((l, i) => {

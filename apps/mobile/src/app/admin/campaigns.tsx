@@ -3,7 +3,6 @@ import { View } from 'react-native'
 import { Megaphone, Send } from '@/components/icons'
 import { audienceLabel, audienceOf, AUDIENCES, CAMPAIGN_GAP_DAYS, DIETS, fmtDate, me, offerValue, sendCampaign, toPaisa, useStore, type AudienceKind, type DinerDiet, type OfferKind } from '@resto/core'
 import { Banner, Button, Card, Empty, Field, Input, ListCard, MoneyInput, Row, Screen, Segmented, Select, Sheet, Stepper, T, toast } from '@/components'
-import { haptic } from '@/lib/hooks'
 
 export default function Campaigns() {
   const s = useStore()
@@ -46,7 +45,6 @@ function NewCampaign({ open, onClose }: { open: boolean; onClose: () => void }) 
     const r = sendCampaign({ title, body, audience, kind: offer, value, itemId: offer === 'item' ? itemId : undefined, days }, me(s)?.name ?? 'Admin')
     toast(r.msg, { tone: r.ok ? 'success' : 'danger' })
     if (!r.ok) return
-    haptic.success()
     setTitle('')
     setBody('')
     onClose()

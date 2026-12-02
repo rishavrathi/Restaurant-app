@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
@@ -17,7 +17,9 @@ export function Screen({ title, sub, actions, children, scroll = true, back, eye
   const { kb, ref, onScroll } = useKeyboardScroll()
   useScrollToTop(ref)
   const swipeRef = useRef(swipe)
-  swipeRef.current = swipe
+  useEffect(() => {
+    swipeRef.current = swipe
+  })
   const pan = usePanGesture({
     enabled: !!swipe,
     runOnJS: true,
@@ -53,7 +55,7 @@ export function Screen({ title, sub, actions, children, scroll = true, back, eye
       {sub ? <T v="bodyS" c="ink-muted">{sub}</T> : null}
     </View>
   )
-  const pad: StyleProp<ViewStyle> = { paddingHorizontal: gutter, paddingTop: padTop ? insets.top + space[2] : space[4], paddingBottom: footer ? space[4] : insets.bottom + 96 + kb, gap: space[6] }
+  const pad: StyleProp<ViewStyle> = { paddingHorizontal: gutter, paddingTop: padTop ? insets.top + space[2] : space[4], paddingBottom: footer ? space[4] : insets.bottom + 96 + kb, gap: space[8] }
   return (
     <View style={{ flex: 1, backgroundColor: c.canvas, paddingBottom: footer ? kb : 0 }}>
       <GestureDetector gesture={pan}>
@@ -79,7 +81,7 @@ export function Screen({ title, sub, actions, children, scroll = true, back, eye
 
 export function Section({ title, action, children, style }: { title?: string; action?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[{ gap: 12 }, style]}>
+    <View style={[{ gap: 16 }, style]}>
       {(title || action) && (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           {title ? <T v="label" c="ink-muted" accessibilityRole="header">{title}</T> : <View />}
@@ -91,10 +93,10 @@ export function Section({ title, action, children, style }: { title?: string; ac
   )
 }
 
-export function Row({ title, sub, meta, left, right, onPress, chevron = !!onPress, accessibilityLabel, minHeight = 56, last }: { title: ReactNode; sub?: ReactNode; meta?: ReactNode; left?: ReactNode; right?: ReactNode; onPress?: () => void; chevron?: boolean; accessibilityLabel?: string; minHeight?: number; last?: boolean }) {
+export function Row({ title, sub, meta, left, right, onPress, chevron = !!onPress, accessibilityLabel, minHeight = 60, last }: { title: ReactNode; sub?: ReactNode; meta?: ReactNode; left?: ReactNode; right?: ReactNode; onPress?: () => void; chevron?: boolean; accessibilityLabel?: string; minHeight?: number; last?: boolean }) {
   const { c } = useTheme()
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight, paddingVertical: 10, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight, paddingVertical: 14, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
       {left}
       <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
         {typeof title === 'string' ? <T v="bodySM" numberOfLines={2}>{title}</T> : title}

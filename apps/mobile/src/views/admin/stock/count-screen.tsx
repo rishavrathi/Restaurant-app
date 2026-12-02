@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { recordCount, useStore } from '@resto/core'
 import { Button, Input, ListCard, Screen, Segmented, Stepper, T, toast } from '@/components'
 import { useTheme } from '@/theme'
-import { alpha, haptic } from '@/lib/hooks'
+import { alpha } from '@/lib/hooks'
 
 const clean = (v: string) => v.replace(/[^0-9.]/g, '')
 
@@ -35,7 +35,6 @@ export function CountScreen({ onClose }: { onClose: () => void }) {
                 disabled={!entered.length}
                 onPress={() => {
                   recordCount(entered.map(([stockId, v]) => ({ stockId, counted: Number(v) })))
-                  haptic.success()
                   toast(`Count saved for ${entered.length} items.`)
                   onClose()
                 }}

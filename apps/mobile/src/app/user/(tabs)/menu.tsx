@@ -99,7 +99,7 @@ export default function UserMenu() {
       ) : (
         shown.map((g) => (
           <View key={g.cat.id} style={{ gap: 14 }}>
-            <Heading title={g.cat.name} n={g.items.length} onAll={g.items.length > 2 ? () => { haptic.select(); setCat(g.cat.id) } : undefined} />
+            <Heading title={g.cat.name} n={g.items.length} onAll={g.items.length > 2 ? () => { setCat(g.cat.id) } : undefined} />
             <FlatList
               horizontal
               data={g.items}
@@ -145,8 +145,8 @@ function Chips<V extends string>({ items, value, onChange, label, quiet }: { ite
       {items.map((x) => {
         const on = value === x.value
         return (
-          <Press key={x.value} onPress={() => { haptic.select(); onChange(x.value) }} scale={0.97} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.label} style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? c.ink : quiet ? 'transparent' : c.surface, borderWidth: 1, borderColor: on ? c.ink : c.line }}>
-            <T v="bodySM" color={on ? c.canvas : quiet ? c['ink-muted'] : c.ink}>{x.label}</T>
+          <Press key={x.value} onPress={() => { onChange(x.value) }} scale={0.97} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.label} style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? c['accent-soft'] : quiet ? 'transparent' : c.surface, borderWidth: 1, borderColor: on ? c['accent-soft'] : c.line }}>
+            <T v="bodySM" color={on ? c['accent-ink'] : quiet ? c['ink-muted'] : c.ink}>{x.label}</T>
           </Press>
         )
       })}
@@ -199,11 +199,11 @@ function AddButton({ item, sheet, onOpen }: { item: MenuItem; sheet: boolean; on
   const inner = useAnimatedStyle(() => ({ opacity: t.value }))
   const add = () => {
     if (sheet) return onOpen(item)
-    haptic.commit()
+    haptic.add()
     cart.add({ itemId: item.id, qty: 1, extra: 0, course: 1 })
   }
   const step = (d: number) => {
-    haptic.select()
+    haptic.add()
     if (i >= 0) cart.setQty(i, qty + d)
   }
   return (
@@ -267,7 +267,6 @@ function ItemSheet({ item: target, onClose }: { item?: MenuItem; onClose: () => 
   const avoids = avoidsIn(item, user)
   const fav = user.favourites.includes(item.id)
   const pick = (gid: string, oid: string, max: number) => {
-    haptic.select()
     setPicked((p) => {
       const cur = p[gid] ?? []
       if (cur.includes(oid)) return { ...p, [gid]: cur.filter((x) => x !== oid) }
@@ -277,12 +276,11 @@ function ItemSheet({ item: target, onClose }: { item?: MenuItem; onClose: () => 
   const add = () => {
     if (added) return
     if (allergies.length && !warned) {
-      haptic.warn()
       return setWarned(true)
     }
     saveCustom(item.id, keep ? { options: options.map((o) => o.id), note: note.trim() || undefined } : undefined)
     cart.add({ itemId: item.id, qty, mods: options.map((o) => o.name).join(', ') || undefined, extra, note: note.trim() || undefined, course: 1 })
-    haptic.success()
+    haptic.add()
     setAdded(true)
   }
   const bg = added ? c.success : missing ? c['surface-2'] : warned ? c.danger : c.accent
@@ -294,7 +292,7 @@ function ItemSheet({ item: target, onClose }: { item?: MenuItem; onClose: () => 
       onClose={onClose}
       footer={
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Press onPress={() => { haptic.light(); toggleFavourite(item.id) }} scale={0.96} accessibilityLabel={fav ? 'Remove from saved' : 'Save this dish'} accessibilityState={{ selected: fav }} style={{ width: touch.staff, height: touch.staff, borderRadius: radius.pill, backgroundColor: c['surface-2'], borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
+          <Press onPress={() => { toggleFavourite(item.id) }} scale={0.96} accessibilityLabel={fav ? 'Remove from saved' : 'Save this dish'} accessibilityState={{ selected: fav }} style={{ width: touch.staff, height: touch.staff, borderRadius: radius.pill, backgroundColor: c['surface-2'], borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
             <Heart size={22} color={fav ? c.accent : c.ink} fill={fav ? c.accent : 'transparent'} />
           </Press>
           <Animated.View style={{ flex: 1, height: touch.staff, borderRadius: radius.pill, backgroundColor: bg, overflow: 'hidden', transitionProperty: 'backgroundColor', transitionDuration: 220 }}>
@@ -338,9 +336,9 @@ function ItemSheet({ item: target, onClose }: { item?: MenuItem; onClose: () => 
             {g.options.map((o) => {
               const on = !!picked[g.id]?.includes(o.id)
               return (
-                <Press key={o.id} onPress={() => pick(g.id, o.id, g.max)} scale={0.97} accessibilityRole={g.max === 1 ? 'radio' : 'checkbox'} accessibilityState={{ checked: on }} accessibilityLabel={`${o.name}${o.price ? `, plus ${m(o.price)}` : ''}`} style={{ width: 128, minHeight: 88, borderRadius: radius.md, padding: 14, gap: 6, justifyContent: 'space-between', backgroundColor: on ? c.ink : c['surface-2'] }}>
-                  <T v="bodySM" numberOfLines={2} color={on ? c.canvas : c.ink}>{o.name}</T>
-                  <T v="caption" tabular color={on ? c.canvas : c['ink-muted']}>{o.price ? `+${m(o.price)}` : 'Included'}</T>
+                <Press key={o.id} onPress={() => pick(g.id, o.id, g.max)} scale={0.97} accessibilityRole={g.max === 1 ? 'radio' : 'checkbox'} accessibilityState={{ checked: on }} accessibilityLabel={`${o.name}${o.price ? `, plus ${m(o.price)}` : ''}`} style={{ width: 128, minHeight: 88, borderRadius: radius.md, padding: 14, gap: 6, justifyContent: 'space-between', backgroundColor: on ? c['accent-soft'] : c['surface-2'] }}>
+                  <T v="bodySM" numberOfLines={2} color={on ? c['accent-ink'] : c.ink}>{o.name}</T>
+                  <T v="caption" tabular color={on ? c['accent-ink'] : c['ink-muted']}>{o.price ? `+${m(o.price)}` : 'Included'}</T>
                 </Press>
               )
             })}
@@ -351,11 +349,11 @@ function ItemSheet({ item: target, onClose }: { item?: MenuItem; onClose: () => 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <T v="cardTitle">How many</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, borderRadius: radius.pill, backgroundColor: c['surface-2'] }} accessible accessibilityRole="adjustable" accessibilityLabel="Quantity" accessibilityValue={{ min: 1, max: 20, now: qty }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={(e) => setQty(Math.min(20, Math.max(1, qty + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}>
-          <Press onPress={() => { haptic.select(); setQty(Math.max(1, qty - 1)) }} disabled={qty <= 1} accessibilityLabel="One fewer" style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface }}>
+          <Press onPress={() => { setQty(Math.max(1, qty - 1)) }} disabled={qty <= 1} accessibilityLabel="One fewer" style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface }}>
             <Minus size={18} color={qty <= 1 ? c['ink-faint'] : c.ink} />
           </Press>
           <T v="title" tabular style={{ minWidth: 40, textAlign: 'center' }}>{qty}</T>
-          <Press onPress={() => { haptic.select(); setQty(Math.min(20, qty + 1)) }} disabled={qty >= 20} accessibilityLabel="One more" style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface }}>
+          <Press onPress={() => { setQty(Math.min(20, qty + 1)) }} disabled={qty >= 20} accessibilityLabel="One more" style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface }}>
             <Plus size={18} color={c.ink} />
           </Press>
         </View>

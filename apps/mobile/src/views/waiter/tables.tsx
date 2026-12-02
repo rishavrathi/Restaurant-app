@@ -4,7 +4,7 @@ import { View } from 'react-native'
 import { closeEmptyTable, markClean, mins, openTable, stateToken, stateWord, tableAllergy, useStore, type DiningTable, type State } from '@resto/core'
 import { Button, ConfirmSheet, Grid, ListCard, Row, Segmented, Sheet, Stepper, T, TableStatus, TableTile, useTone } from '@/components'
 import { toast } from '@/components/overlay'
-import { haptic, useLayout, useTick } from '@/lib/hooks'
+import { useLayout, useTick } from '@/lib/hooks'
 import { WaiterScreen } from './head'
 
 const LIVE = ['seated', 'ordered', 'served', 'bill_requested']
@@ -16,7 +16,7 @@ function nextFact(s: State, t: DiningTable) {
   const allergy = tableAllergy(s, t.id)
   if (allergy) return allergy
   const held = new Set(tab?.lines.filter((l) => l.state === 'held').map((l) => l.course ?? 0))
-  if (held.size) return `${held.size} ${held.size === 1 ? 'course' : 'courses'} held`
+  if (held.size) return `${held.size} on hold`
   if (t.state === 'free') return `${t.seats} seats`
   return ''
 }
@@ -89,7 +89,7 @@ function TableSheet({ table: t, onClose }: { table?: DiningTable; onClose: () =>
         <Stepper size="lg" label="Guests" value={guests} min={1} max={Math.max(shown.seats, 12)} onChange={setGuests} />
       </View>
     )
-    footer = <Button size="lg" variant="primary" block label="Open table" onPress={() => { openTable(shown.id, guests); setOpened(shown.id); haptic.success(); toast(`${name} opened.`) }} />
+    footer = <Button size="lg" variant="primary" block label="Open table" onPress={() => { openTable(shown.id, guests); setOpened(shown.id); toast(`${name} opened.`) }} />
   } else if (live) {
     body = (
       <View style={{ gap: 16 }}>
@@ -110,7 +110,7 @@ function TableSheet({ table: t, onClose }: { table?: DiningTable; onClose: () =>
     ) : undefined
   } else if (shown.state === 'cleaning') {
     body = <T v="bodyS" c="ink-muted">Guests have left. Reset the table when it is wiped and laid.</T>
-    footer = <Button size="lg" variant="primary" block label="Mark table reset" onPress={() => { markClean(shown.id); haptic.success(); toast(`${name} reset.`); close() }} />
+    footer = <Button size="lg" variant="primary" block label="Mark table reset" onPress={() => { markClean(shown.id); toast(`${name} reset.`); close() }} />
   } else if (shown.state === 'reserved') {
     body = <T v="body">{shown.reservedFor ? `Held for ${shown.reservedFor}.` : 'Held for a booking.'}</T>
   } else {
@@ -129,7 +129,7 @@ function TableSheet({ table: t, onClose }: { table?: DiningTable; onClose: () =>
         body="Nothing was ordered here. The session code stops working and the table goes back to free."
         confirm="Close table"
         danger
-        onConfirm={() => { closeEmptyTable(shown.id); haptic.warn(); toast(`${name} closed.`); close() }}
+        onConfirm={() => { closeEmptyTable(shown.id); toast(`${name} closed.`); close() }}
       />
     </>
   )

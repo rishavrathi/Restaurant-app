@@ -7,7 +7,7 @@ import { cancelPO, createPO, fmtDate, receivePO, toOrder, sendPO, symbolFor, toP
 import { Button, ConfirmSheet, Empty, Field, IconButton, Input, ListCard, MoneyInput, Row, Screen, Section, Segmented, Select, Sheet, Status, Switch, T, toast } from '@/components'
 import { useTheme } from '@/theme'
 import { useMoney } from '@/lib/money'
-import { haptic, useChanged } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 
 const ST: Record<POStatus, [string, string]> = { draft: ['Draft', 'ink-muted'], sent: ['Sent', 'pop-sky'], partly_received: ['Part received', 'pop-butter'], received: ['Received', 'success'], cancelled: ['Cancelled', 'danger'] }
 const dec = (v: string) => v.replace(/[^0-9.]/g, '')
@@ -38,7 +38,6 @@ export default function Purchasing() {
   const makeFromLow = (send: boolean) => {
     if (!bySupplier.size) return toast('Everything here is already on an open purchase order.')
     bySupplier.forEach((items, sup) => createPO(sup, items.map((i) => ({ stockId: i.id, qty: +(i.par - i.onHand).toFixed(2), cost: i.cost })), send))
-    haptic.commit()
     toast(send ? `${bySupplier.size} purchase orders emailed to suppliers.` : `${bySupplier.size} draft purchase orders made. Review and send them from here.`)
     setView('orders')
   }
@@ -120,7 +119,7 @@ export default function Purchasing() {
         footer={
           po && (po.status === 'draft' || po.status === 'sent' || po.status === 'partly_received') ? (
             <View style={{ gap: 10 }}>
-              {po.status === 'draft' ? <Button label="Send to supplier" variant="primary" icon={(p) => <Send {...p} />} block onPress={() => { sendPO(po.id); haptic.commit(); toast(`PO-${po.no} emailed to ${supName(po.supplierId)}.`) }} /> : null}
+              {po.status === 'draft' ? <Button label="Send to supplier" variant="primary" icon={(p) => <Send {...p} />} block onPress={() => { sendPO(po.id); toast(`PO-${po.no} emailed to ${supName(po.supplierId)}.`) }} /> : null}
               {po.status !== 'draft' ? <Button label="Receive stock" variant="primary" icon={(p) => <PackageCheck {...p} />} block onPress={() => { setDetail(null); setReceiving(po) }} /> : null}
               {po.status !== 'partly_received' ? <Button label="Cancel order" variant="danger" block onPress={() => { setDetail(null); setCancelling(po) }} /> : null}
             </View>
@@ -171,7 +170,6 @@ function NewPO({ open, onClose }: { open: boolean; onClose: () => void }) {
   }
   const make = (send: boolean) => {
     createPO(sup, lines.map((l) => ({ stockId: l.stockId, qty: Number(l.qty), cost: toPaisa(l.cost || 0) })), send)
-    haptic.commit()
     toast(send ? `Order emailed to ${s.suppliers.find((x) => x.id === sup)?.name}.` : 'Draft saved.')
     onClose()
   }
@@ -259,7 +257,6 @@ function ReceiveSheet({ po, onClose }: { po: PurchaseOrder | null; onClose: () =
                 onPress={() => {
                   if (!po) return
                   receivePO(po.id, Object.fromEntries(po.lines.map((l) => [l.stockId, take(l)])), bill)
-                  haptic.success()
                   toast(`Stock received${bill ? ` and ${m(value)} added to To pay` : ''}.`)
                   onClose()
                 }}
@@ -302,7 +299,7 @@ function SupplierSheet({ sup, onClose }: { sup: Supplier | null; onClose: () => 
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Button label="Cancel" variant="ghost" block onPress={onClose} /></View>
           <View style={{ flex: 1 }}>
-            <Button label="Save supplier" variant="primary" block disabled={!valid} onPress={() => { if (!f) return; upsertSupplier({ ...f, name: f.name.trim(), termsDays: Number(terms) || 0 }); haptic.commit(); toast(`${f.name.trim()} saved.`); onClose() }} />
+            <Button label="Save supplier" variant="primary" block disabled={!valid} onPress={() => { if (!f) return; upsertSupplier({ ...f, name: f.name.trim(), termsDays: Number(terms) || 0 }); toast(`${f.name.trim()} saved.`); onClose() }} />
           </View>
         </View>
       }

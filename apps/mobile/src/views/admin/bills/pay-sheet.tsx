@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { methodLabel, recordPayment, tabTotals, toPaisa, toRupees, useStore } from '@resto/core'
 import type { PayMethod, Tab } from '@resto/core'
 import { Banner, Button, Chip, Field, Input, MoneyInput, Select, Sheet, SlideAction, toast } from '@/components'
-import { haptic, useChanged } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 import { useMoney } from '@/lib/money'
 
 const METHODS: { id: PayMethod; label: string }[] = [
@@ -36,7 +36,6 @@ export function PaySheet({ open, onClose, t, preset }: { open: boolean; onClose:
   const valid = amt > 0 && amt <= tot.due && (method !== 'credit' || !!customer) && (method !== 'cash' || !!shift)
   const record = () => {
     recordPayment(t.id, method, amt, ref || undefined, customer || undefined)
-    haptic.success()
     toast(amt >= tot.due ? `Bill paid by ${methodLabel(method).toLowerCase()}.` : `${m(amt)} recorded. ${m(tot.due - amt)} left.`)
     onClose()
   }

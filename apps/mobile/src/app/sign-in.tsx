@@ -9,7 +9,7 @@ import { fonts, radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Banner, BrandMark, Button, Field, Food, IconButton, Input, T } from '@/components'
 import { easeOut, useEnter, useShake } from '@/views/intro/stage'
-import { haptic, useKeyboardScroll } from '@/lib/hooks'
+import { useKeyboardScroll } from '@/lib/hooks'
 import { askPermission } from '@/lib/notify'
 import { pathFor, useMe, useUser, viewsFor } from '@/lib/session'
 
@@ -70,7 +70,6 @@ export default function SignIn() {
     if (demo) {
       if (value !== '563051') {
         setBusy(false)
-        haptic.warn()
         shake()
         return setError('That code does not match. Check the latest email, or send a new code.')
       }
@@ -79,13 +78,11 @@ export default function SignIn() {
       const data = res ? await res.json().catch(() => ({})) : {}
       if (!res?.ok || data.email !== email.trim().toLowerCase()) {
         setBusy(false)
-        haptic.warn()
         shake()
         return setError(data.error ?? 'Could not check the code. Try again.')
       }
       setApiToken(data.session)
     }
-    haptic.success()
     if (!isStaff(email)) {
       const { user } = userSignIn(email)
       router.replace(user.onboarded ? '/user' : '/onboarding')

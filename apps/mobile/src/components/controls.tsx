@@ -1,17 +1,17 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, View, type PressableProps, type StyleProp, type ViewStyle, type LayoutChangeEvent } from 'react-native'
-import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, Easing } from 'react-native-reanimated'
+import Animated, { FadeIn, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, Easing } from 'react-native-reanimated'
 import { Check, Minus, Plus } from '@/components/icons'
 import { duration, ease, pressScale, radius, touch, size as fs } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { T } from './text'
-import { alpha, haptic, mix, onColor } from '@/lib/hooks'
+import { alpha, mix, onColor } from '@/lib/hooks'
 
 const crisp = { damping: 40, stiffness: 400, mass: 1 }
 
 const APress = Animated.createAnimatedComponent(Pressable)
 
-export type PressProps = Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scale?: number }
+export type PressProps = Omit<PressableProps, 'style'> & { style?: ComponentProps<typeof APress>['style']; scale?: number }
 
 export function Press({ style, scale = pressScale, onPressIn, onPressOut, disabled, ...rest }: PressProps) {
   const reduced = useReducedMotion()
@@ -43,22 +43,27 @@ export type ButtonProps = { label?: string; icon?: (p: { color: string; size: nu
 
 export function Button({ label, icon, variant = 'secondary', size = 'md', loading, disabled, block, onPress, done, accessibilityLabel, style }: ButtonProps) {
   const { c } = useTheme()
+  const reduced = useReducedMotion()
   const [ok, setOk] = useState(false)
+  const [down, setDown] = useState(false)
+  const toss = useSharedValue(0)
+  const tossed = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.sin(toss.value * Math.PI) * 4 }, { rotate: `${-Math.sin(toss.value * Math.PI * 2) * 16}deg` }] }))
   useEffect(() => {
     if (!ok) return
     const t = setTimeout(() => setOk(false), 1400)
     return () => clearTimeout(t)
   }, [ok])
-  const press = done
-    ? () => {
-        onPress?.()
-        haptic.success()
-        setOk(true)
-      }
-    : onPress
+  const press = () => {
+    if (!reduced) {
+      toss.set(0)
+      toss.set(withTiming(1, { duration: 460, easing: Easing.bezier(...ease.out) }))
+    }
+    onPress?.()
+    if (done) setOk(true)
+  }
   const h = H[size]
   const look: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
-    primary: { bg: c.ink, fg: c.canvas },
+    primary: { bg: c.accent, fg: c['on-accent'] },
     ink: { bg: c.ink, fg: c.canvas },
     accent: { bg: c.accent, fg: c['on-accent'] },
     secondary: { bg: c.surface, fg: c.ink, border: c['line-strong'] },
@@ -70,6 +75,8 @@ export function Button({ label, icon, variant = 'secondary', size = 'md', loadin
   return (
     <Press
       onPress={press}
+      onPressIn={() => setDown(true)}
+      onPressOut={() => setDown(false)}
       hitSlop={size === 'sm' ? 6 : undefined}
       disabled={disabled || loading || ok}
       accessibilityLabel={accessibilityLabel ?? label}
@@ -80,7 +87,9 @@ export function Button({ label, icon, variant = 'secondary', size = 'md', loadin
           minWidth: h,
           paddingHorizontal: label ? (size === 'sm' ? 14 : 20) : 0,
           borderRadius: radius.pill,
-          backgroundColor: l.bg,
+          backgroundColor: down && l.bg !== 'transparent' ? mix(l.fg, l.bg, 0.12) : down ? alpha(l.fg, 0.08) : l.bg,
+          transitionProperty: ['backgroundColor', 'borderColor'],
+          transitionDuration: 220,
           borderWidth: 'border' in l && l.border ? 1 : 0,
           borderColor: 'border' in l ? l.border : undefined,
           flexDirection: 'row',
@@ -93,7 +102,13 @@ export function Button({ label, icon, variant = 'secondary', size = 'md', loadin
       ]}
     >
       <Animated.View key={ok ? 'ok' : 'idle'} entering={done ? FadeIn.duration(160) : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: loading ? 0 : 1 }} accessibilityLiveRegion={done ? 'polite' : undefined}>
-        {ok ? <Check size={iconSize} color={l.fg} strokeWidth={2.4} /> : icon?.({ color: l.fg, size: iconSize })}
+        {ok ? (
+          <Animated.View entering={reduced ? undefined : ZoomIn.duration(240)}>
+            <Check size={iconSize} color={l.fg} strokeWidth={2.4} />
+          </Animated.View>
+        ) : icon ? (
+          <Animated.View style={tossed}>{icon({ color: l.fg, size: iconSize })}</Animated.View>
+        ) : null}
         {label ? (
           <T v={size === 'xl' ? 'title' : 'button'} color={l.fg} numberOfLines={1}>
             {ok ? done : label}
@@ -179,14 +194,14 @@ export const Tabs = Segmented
 export function Chip({ label, selected, onPress, count, radio, icon }: { label: string; selected?: boolean; onPress?: () => void; count?: number; radio?: boolean; icon?: ReactNode }) {
   const { c } = useTheme()
   return (
-    <Press onPress={onPress} scale={0.94} accessibilityState={{ selected: !!selected }} accessibilityLabel={label} style={{ height: 40, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: selected ? c.ink : c['surface-2'], borderWidth: selected ? 0 : 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    <Press onPress={onPress} scale={0.94} accessibilityState={{ selected: !!selected }} accessibilityLabel={label} style={{ height: 40, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: selected ? c['accent-soft'] : c['surface-2'], borderWidth: selected ? 0 : 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       {icon}
-      {selected && !radio && !icon && <Check size={16} color={c.canvas} />}
-      <T v="bodySM" color={selected ? c.canvas : c.ink}>
+      {selected && !radio && !icon && <Check size={16} color={c['accent-ink']} />}
+      <T v="bodySM" color={selected ? c['accent-ink'] : c.ink}>
         {label}
       </T>
       {count !== undefined && (
-        <T v="caption" tabular color={selected ? c.canvas : c['ink-muted']}>
+        <T v="caption" tabular color={selected ? c['accent-ink'] : c['ink-muted']}>
           {count}
         </T>
       )}

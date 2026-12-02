@@ -5,7 +5,6 @@ import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Button, ConfirmSheet, Food, ListCard, Row, Section, T, toast } from '@/components'
 import { useUser } from '@/lib/session'
-import { haptic } from '@/lib/hooks'
 import { PointsCard, UserScreen } from '@/views/user/head'
 import { Carousel, Ring } from '@/views/user/kit'
 
@@ -26,7 +25,9 @@ export default function Rewards() {
   const lit = streak && streak % every === 0 ? every : streak % every
   return (
     <UserScreen back title="Rewards">
-      <PointsCard s={s} user={user} />
+      <View style={{ flexDirection: 'row' }}>
+        <PointsCard s={s} user={user} />
+      </View>
 
       <Section title="Spend your points">
         <Carousel
@@ -120,7 +121,6 @@ export default function Rewards() {
         onConfirm={() => {
           const r = redeemReward(pick!.id)
           setPick(undefined)
-          if (r.ok) haptic.success()
           toast(r.msg, { tone: r.ok ? 'success' : 'danger' })
         }}
       />

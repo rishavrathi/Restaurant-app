@@ -7,7 +7,7 @@ import { getState, resetDemo, updateSettings, type Settings } from '@resto/core'
 import { Banner, Button, Card, ConfirmSheet, Field, Input, Screen, Segmented, Select, T, toast } from '@/components'
 import { OwnerOnly } from '@/components/admin'
 import { useMe } from '@/lib/session'
-import { haptic, useChanged } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 
 const nums = (st: Settings) => ({ sc: String(st.serviceChargeBps / 100), disc: String(st.discountLimitBps / 100), att: String(st.attemptLimit), rem: String(st.payableReminderDays), pts: String(st.pointsPer100) })
 const clean = (t: string) => t.replace(/[^0-9.]/g, '')
@@ -63,7 +63,6 @@ export default function SettingsPage() {
               block
               onPress={() => {
                 updateSettings(next)
-                haptic.success()
                 toast('Settings saved. Every screen picks them up now.')
               }}
             />

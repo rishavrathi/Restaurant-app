@@ -7,7 +7,7 @@ import { createPO, deleteStock, fmtDate, fmtDateTime, lowStock, since, toOrder, 
 import { Button, Card, ConfirmSheet, Empty, Grid, ListCard, Pill, Press, Row, Screen, SearchInput, Segmented, Stat, T, toast } from '@/components'
 import { useTheme } from '@/theme'
 import { useMoney } from '@/lib/money'
-import { haptic, useNow } from '@/lib/hooks'
+import { useNow } from '@/lib/hooks'
 import { StockSheet } from '@/views/admin/stock/stock-sheet'
 import { WasteSheet } from '@/views/admin/stock/waste-sheet'
 import { CountScreen } from '@/views/admin/stock/count-screen'
@@ -43,7 +43,6 @@ export default function Stock() {
     toOrder(s).forEach((i) => bySupplier.set(i.supplierId, [...(bySupplier.get(i.supplierId) ?? []), i]))
     if (!bySupplier.size) return toast('Everything here is already on an open purchase order.')
     bySupplier.forEach((items, sup) => createPO(sup, items.map((i) => ({ stockId: i.id, qty: +(i.par - i.onHand).toFixed(2), cost: i.cost })), false))
-    haptic.commit()
     toast(`${bySupplier.size} draft purchase orders made. Review and send them from Purchasing.`)
   }
 

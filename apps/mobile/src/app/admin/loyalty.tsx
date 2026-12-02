@@ -6,7 +6,6 @@ import { Art, Button, Card, Chip, Field, Input, ListCard, Row, Screen, Section, 
 import { EditSheet, type Edit } from '@/views/admin/edit-sheet'
 import { OwnerOnly } from '@/components/admin'
 import { useMe } from '@/lib/session'
-import { haptic } from '@/lib/hooks'
 
 
 const num = (v: string) => Math.max(0, Number(v.replace(/[^0-9.]/g, '')) || 0)
@@ -130,7 +129,6 @@ function Bonus() {
               const r = userBonus(u!.id, Number(pts) || 0, why, me(s)?.name ?? 'Owner')
               toast(r.msg, { tone: r.ok ? 'success' : 'danger' })
               if (r.ok) {
-                haptic.success()
                 setPts('')
                 setWhy('')
               }

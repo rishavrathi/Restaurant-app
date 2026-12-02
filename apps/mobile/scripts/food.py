@@ -569,17 +569,170 @@ def glass_drink(s, col, ice=0, foam=None, lemon=False, mint=0, straw=None, bubbl
         s.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{s.r.uniform(1.5, 3.2):.1f}" fill="#fff" opacity="0.55"/>')
 
 
-def tea_cup(s, col, foam=True, kulhad=False):
-    if kulhad:
-        ir = s.bowl(C, C, 150, 'clay')
-    else:
-        ir = s.cup(C - 20, C, 120)
-    cx = C if kulhad else C - 20
-    s.liquid(cx, C, ir, col)
+SHAPES = {
+    'tumbler': (176, 146, 250, 22),
+    'pint': (200, 146, 310, 22),
+    'highball': (158, 148, 300, 18),
+    'rocks': (210, 192, 150, 20),
+    'tea': (160, 128, 220, 16),
+    'kulhad': (220, 148, 220, 30),
+    'cup': (170, 124, 160, 24),
+    'steel': (122, 100, 214, 12),
+    'brass': (300, 170, 170, 36),
+}
+BASE = 440
+
+
+def width_at(wt, wb, top, bot, y):
+    return wb + (wt - wb) * (bot - y) / (bot - top)
+
+
+def vessel(cx, top, bot, wt, wb, r):
+    return (f'M{cx - wt / 2:.1f},{top:.1f} L{cx - wb / 2:.1f},{bot - r:.1f} Q{cx - wb / 2:.1f},{bot:.1f} {cx - wb / 2 + r:.1f},{bot:.1f} '
+            f'L{cx + wb / 2 - r:.1f},{bot:.1f} Q{cx + wb / 2:.1f},{bot:.1f} {cx + wb / 2:.1f},{bot - r:.1f} L{cx + wt / 2:.1f},{top:.1f}Z')
+
+
+def side(s, stops):
+    i = s.uid('h')
+    s.defs.append(f'<linearGradient id="{i}" x1="0" y1="0" x2="1" y2="0">' + ''.join(f'<stop offset="{o}" stop-color="{c}" stop-opacity="{a}"/>' for o, c, a in stops) + '</linearGradient>')
+    return f'url(#{i})'
+
+
+def clip(s, d):
+    i = s.uid('k')
+    s.defs.append(f'<clipPath id="{i}"><path d="{d}"/></clipPath>')
+    return f'url(#{i})'
+
+
+def floor(s, cx, w):
+    s.add(f'<ellipse cx="{cx + 6}" cy="{BASE + 8}" rx="{w / 2 + 26:.1f}" ry="16" fill="#000" opacity="0.3" filter="url(#haze)"/>')
+
+
+def stand(s, col, shape='tumbler', fill=0.8, ice=0, foam=None, lemon=False, mint=0, straw=None, bubbles=0, cx=C, extra=None):
+    wt, wb, h, r = SHAPES[shape]
+    bot, top = BASE, BASE - h
+    d = vessel(cx, top, bot, wt, wb, r)
+    k = clip(s, d)
+    floor(s, cx, wb)
+    s.add(f'<path d="{d}" fill="#ffffff" fill-opacity="0.1"/>')
+    level = bot - 14 - (h - 20) * fill
+    lw = width_at(wt, wb, top, bot, level)
+    if straw:
+        x1, y1, x2, y2 = cx - wb * 0.12, bot - 30, cx + wt * 0.34, top - 96
+        s.add(f'<g opacity="0.55" clip-path="{k}"><line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{straw}" stroke-width="13" stroke-linecap="round"/></g>')
+    s.add(f'<g clip-path="{k}"><rect x="{cx - wt:.1f}" y="{level:.1f}" width="{wt * 2:.1f}" height="{bot - level + 2:.1f}" fill="{s.linear([(0, tone(col, 0.12)), (1, tone(col, -0.22))], 0, 0, 0, 1)}"/>'
+          f'<rect x="{cx - wt:.1f}" y="{level:.1f}" width="{wt * 2:.1f}" height="{bot - level + 2:.1f}" fill="{side(s, [(0, "#000", 0.28), (0.25, "#000", 0), (0.7, "#fff", 0.08), (1, "#000", 0.32)])}"/></g>')
     if foam:
-        s.specks(cx, C, ir * 0.85, 40, tone(col, 0.45), 3, 1, 0.5)
-        s.add(f'<circle cx="{cx}" cy="{C}" r="{ir * 0.98:.1f}" fill="none" stroke="{tone(col, 0.4)}" stroke-width="6" opacity="0.6" filter="url(#blur)"/>')
-    s.specks(cx + ir * 0.1, C - ir * 0.1, ir * 0.3, 6, '#6b4a2a', 1.6, 1.4, 0.7)
+        fh = h * 0.12
+        s.add(f'<g clip-path="{k}"><g filter="{s.fx("soft")}"><rect x="{cx - wt:.1f}" y="{level - fh:.1f}" width="{wt * 2:.1f}" height="{fh + 4:.1f}" fill="{s.linear([(0, tone(foam, 0.2)), (1, tone(foam, -0.08))], 0, 0, 0, 1)}"/></g></g>')
+        level -= fh
+        lw = width_at(wt, wb, top, bot, level)
+        s.add(f'<ellipse cx="{cx}" cy="{level:.1f}" rx="{lw / 2 - 2:.1f}" ry="9" fill="{tone(foam, 0.3)}"/>')
+    else:
+        s.add(f'<ellipse cx="{cx}" cy="{level:.1f}" rx="{lw / 2 - 2:.1f}" ry="8" fill="{tone(col, 0.28)}" opacity="0.9"/>')
+    for i in range(ice):
+        sz = wb * (0.34 if shape != 'rocks' else 0.5)
+        x = cx - wb * 0.22 + i * wb * 0.26 + s.r.uniform(-6, 6)
+        y = level + 6 + (i % 2) * sz * 0.55
+        s.add(f'<g clip-path="{k}" transform="rotate({s.r.uniform(-18, 18):.0f} {x:.1f} {y:.1f})"><rect x="{x - sz / 2:.1f}" y="{y - sz * 0.35:.1f}" width="{sz:.1f}" height="{sz:.1f}" rx="{sz * 0.18:.1f}" fill="#ffffff" fill-opacity="0.2" stroke="#ffffff" stroke-opacity="0.6" stroke-width="2"/>'
+              f'<rect x="{x - sz / 2 + 6:.1f}" y="{y - sz * 0.35 + 6:.1f}" width="{sz * 0.3:.1f}" height="{sz * 0.1:.1f}" rx="3" fill="#fff" opacity="0.55"/></g>')
+    if bubbles:
+        out = ''
+        for _ in range(bubbles):
+            y = s.r.uniform(level + 10, bot - 12)
+            w = width_at(wt, wb, top, bot, y)
+            out += f'<circle cx="{cx + s.r.uniform(-w / 2 + 12, w / 2 - 12):.1f}" cy="{y:.1f}" r="{s.r.uniform(1.4, 3.4):.1f}" fill="#fff" fill-opacity="0.15" stroke="#fff" stroke-opacity="0.55" stroke-width="1"/>'
+        s.add(out)
+    for i in range(mint):
+        s.leaf(cx - lw * 0.18 + i * 22, level + 4 - i * 6, 22, -60 + i * 50, '#3f8f3a')
+    if extra:
+        extra(cx, level, lw)
+    if straw:
+        x1, y1, x2, y2 = cx - wb * 0.12, level, cx + wt * 0.34, top - 96
+        s.add(f'<g filter="url(#contact)"><line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{tone(straw, -0.25)}" stroke-width="15" stroke-linecap="round"/><line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{straw}" stroke-width="11" stroke-linecap="round"/></g>'
+              f'<line x1="{x1 - 3:.1f}" y1="{y1:.1f}" x2="{x2 - 3:.1f}" y2="{y2:.1f}" stroke="#fff" stroke-opacity="0.5" stroke-width="2.5" stroke-linecap="round"/>')
+    s.add(f'<ellipse cx="{cx}" cy="{bot - 8}" rx="{wb / 2 - 8:.1f}" ry="7" fill="#ffffff" opacity="0.22"/>')
+    s.add(f'<path d="{d}" fill="none" stroke="#1a1a1a" stroke-opacity="0.22" stroke-width="5"/><path d="{d}" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="2.5"/>')
+    hx = cx - wt / 2 + 16
+    s.add(f'<path d="M{hx:.1f},{top + 22:.1f} L{cx - wb / 2 + 14:.1f},{bot - 30:.1f}" stroke="#fff" stroke-opacity="0.55" stroke-width="9" stroke-linecap="round" filter="url(#blur)"/>'
+          f'<path d="M{cx + wt / 2 - 14:.1f},{top + 30:.1f} L{cx + wb / 2 - 12:.1f},{bot - 46:.1f}" stroke="#fff" stroke-opacity="0.3" stroke-width="4" stroke-linecap="round" filter="url(#blur)"/>')
+    s.add(f'<ellipse cx="{cx}" cy="{top}" rx="{wt / 2:.1f}" ry="11" fill="none" stroke="#1a1a1a" stroke-opacity="0.2" stroke-width="5"/><ellipse cx="{cx}" cy="{top}" rx="{wt / 2:.1f}" ry="11" fill="none" stroke="#ffffff" stroke-opacity="0.8" stroke-width="2.5"/>')
+    if lemon:
+        lx, ly, lr = cx + wt / 2 - 8, top + 4, 40
+        s.add(f'<g filter="url(#contact)" transform="rotate(-18 {lx:.1f} {ly:.1f})"><ellipse cx="{lx:.1f}" cy="{ly:.1f}" rx="{lr * 0.32:.1f}" ry="{lr:.1f}" fill="#e9c23a"/><ellipse cx="{lx:.1f}" cy="{ly:.1f}" rx="{lr * 0.22:.1f}" ry="{lr * 0.88:.1f}" fill="#f6eaa0"/>'
+              f'<path d="M{lx:.1f},{ly - lr * 0.8:.1f} V{ly + lr * 0.8:.1f}" stroke="#e7d47a" stroke-width="2"/></g>')
+
+
+def opaque(s, cx, top, bot, wt, wb, r, body, rim, fx=None):
+    d = vessel(cx, top, bot, wt, wb, r)
+    floor(s, cx, wb)
+    s.add(f'<path d="{d}" fill="{s.linear([(0, tone(body, -0.25)), (0.3, tone(body, 0.12)), (0.55, body), (1, tone(body, -0.35))], 0, 0, 1, 0)}"/>')
+    if fx:
+        s.add(f'<g filter="{s.fx(fx)}"><path d="{d}" fill="{body}" opacity="0.5"/></g>')
+    s.add(f'<path d="M{cx - wt / 2 + 18:.1f},{top + 24:.1f} L{cx - wb / 2 + 16:.1f},{bot - 30:.1f}" stroke="#fff" stroke-opacity="0.3" stroke-width="8" stroke-linecap="round" filter="url(#blur)"/>')
+    s.add(f'<ellipse cx="{cx}" cy="{top}" rx="{wt / 2:.1f}" ry="14" fill="{rim}"/>')
+    return d
+
+
+def cupped(s, col, shape, body, rim, fx=None, cx=C, foam=True, base=None):
+    wt, wb, h, r = SHAPES[shape]
+    bot = base or BASE
+    top = bot - h
+    opaque(s, cx, top, bot, wt, wb, r, body, rim, fx)
+    s.add(f'<ellipse cx="{cx}" cy="{top + 2}" rx="{wt / 2 - 9:.1f}" ry="9" fill="{s.radial(col, 0.25, -0.15, 0.5, 0.5, 0.6)}"/>')
+    if foam:
+        s.specks(cx, top + 2, wt / 2 - 24, 18, tone(col, 0.4), 2.4, 1, 0.5)
+    return top
+
+
+def drink(s, n):
+    if 'chiya' in n:
+        cupped(s, '#b8854f', 'kulhad', '#b0603a', '#8c4526', 'clay')
+    elif 'aila' in n:
+        cupped(s, '#ece6d6', 'cup', '#a9572f', '#874122', 'clay', foam=False)
+    elif 'chhyang' in n:
+        top = cupped(s, '#ece6d4', 'brass', '#d4a84a', '#9e7424', 'metal', foam=False)
+        s.specks(C, top + 2, 110, 30, '#f8f4ea', 2.5, 1.8, 0.7)
+    elif 'filter coffee' in n:
+        opaque(s, C, BASE - 70, BASE, 290, 230, 18, '#c3c8cd', '#8d939a', 'metal')
+        s.add(f'<ellipse cx="{C}" cy="{BASE - 70}" rx="132" ry="11" fill="#6f757b"/>')
+        cupped(s, '#c08a58', 'steel', '#cfd3d7', '#9aa0a6', 'metal', base=BASE - 62)
+    elif 'tongba' in n:
+        top = BASE - 250
+        opaque(s, C, top, BASE, 168, 168, 14, '#7a4622', '#5a3015', 'wood')
+        for y in (top + 18, BASE - 22, (top + BASE) / 2):
+            s.add(f'<rect x="{C - 86}" y="{y - 7:.1f}" width="172" height="14" rx="5" fill="{s.linear([(0, "#8a6a22"), (0.35, "#f2d27a"), (1, "#7a5a18")], 0, 0, 1, 0)}"/>')
+        s.add(f'<ellipse cx="{C}" cy="{top}" rx="78" ry="12" fill="#c9a46a"/>')
+        s.add(f'<g filter="url(#contact)"><line x1="{C + 18}" y1="{top + 4}" x2="{C + 58}" y2="{top - 110}" stroke="#b58e4a" stroke-width="14" stroke-linecap="round"/><line x1="{C + 15}" y1="{top + 4}" x2="{C + 55}" y2="{top - 110}" stroke="#e5c787" stroke-width="4" stroke-linecap="round"/></g>')
+    elif 'coke' in n:
+        top, w = BASE - 270, 150
+        floor(s, C, w)
+        d = f'M{C - w / 2},{top + 26} Q{C - w / 2},{top + 8} {C - w / 2 + 14},{top} H{C + w / 2 - 14} Q{C + w / 2},{top + 8} {C + w / 2},{top + 26} V{BASE - 18} Q{C + w / 2},{BASE} {C + w / 2 - 14},{BASE} H{C - w / 2 + 14} Q{C - w / 2},{BASE} {C - w / 2},{BASE - 18}Z'
+        s.add(f'<path d="{d}" fill="{s.linear([(0, "#7a0a1a"), (0.28, "#e01b37"), (0.5, "#c8102e"), (1, "#6a0816")], 0, 0, 1, 0)}"/>')
+        s.add(f'<path d="M{C - w / 2},{top + 140} C{C - 20},{top + 100} {C + 20},{top + 190} {C + w / 2},{top + 150} V{top + 168} C{C + 20},{top + 208} {C - 20},{top + 118} {C - w / 2},{top + 158}Z" fill="#fff" opacity="0.92"/>')
+        for y, hh in ((top, 26), (BASE - 22, 22)):
+            s.add(f'<rect x="{C - w / 2}" y="{y}" width="{w}" height="{hh}" rx="10" fill="{s.linear([(0, "#7d8287"), (0.3, "#f3f4f5"), (0.55, "#b9bdc2"), (1, "#6d7277")], 0, 0, 1, 0)}"/>')
+        s.add(f'<path d="M{C - w / 2 + 18},{top + 40} V{BASE - 40}" stroke="#fff" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round" filter="url(#blur)"/>')
+    elif 'beer' in n:
+        stand(s, '#d99a1e', 'pint', 0.86, foam='#f8f1df', bubbles=50)
+    elif 'rum' in n or 'whisky' in n:
+        stand(s, '#8a4210' if 'rum' in n else '#c47a1c', 'rocks', 0.5, ice=2)
+    elif 'black tea' in n or 'lemon tea' in n:
+        stand(s, '#9a4a16', 'tea', 0.82, lemon='lemon' in n)
+    elif 'hot lemon' in n:
+        stand(s, '#e9b84a', 'tea', 0.82, lemon=True)
+    elif 'lassi' in n or 'shake' in n:
+        col = '#f2a83a' if 'mango' in n else '#f6f1e6'
+        stand(s, col, 'highball', 0.8, foam=tone(col, 0.3), straw='#2d2f33' if 'mango' not in n else '#f4f1ea')
+    elif 'cold coffee' in n:
+        stand(s, '#7a4a2a', 'highball', 0.78, ice=3, foam='#f1e4cc', straw='#2d2f33')
+    elif 'soda' in n or 'lemonade' in n:
+        stand(s, '#e6efb8' if 'masala' not in n else '#d8c48a', 'highball', 0.8, ice=3, lemon=True, mint=3 if 'mint' in n else 0, bubbles=40, straw='#3f8f3a')
+    elif 'water' in n:
+        stand(s, '#cfe6ee', 'tumbler', 0.78, ice=2, bubbles=14)
+    else:
+        return False
+    return True
 
 
 def momo_plate(s, col='#efe4cf', edge=None, n=7, plate='#f1ede5', sauce=None):
@@ -592,6 +745,8 @@ def momo_plate(s, col='#efe4cf', edge=None, n=7, plate='#f1ede5', sauce=None):
 
 def build(name, cat, s):
     n = name.lower()
+    if cat in ('drinks', 'bar') and drink(s, n):
+        return
     if 'momo' in n and 'jhol' not in n and 'c momo' not in n and 'sadeko' not in n and 'kothey' not in n:
         momo_plate(s, '#f1e8d6' if 'veg' in n or 'paneer' in n else '#ede2cc')
         if 'veg' in n:
@@ -945,54 +1100,6 @@ def build(name, cat, s):
         s.add(''.join(f'<path d="M{x:.1f},{y:.1f} l6,3" stroke="#d6461a" stroke-width="1.4"/>' for x, y in s.scatter(C, C, 110, 14, 10)))
     elif 'falooda' in n:
         glass_drink(s, '#ec8fa4', cream=False, extra=lambda x, y, r: (s.noodles(x, y, r * 0.75, '#f6f0e8', 30, 2.5, '#ec8fa4'), s.balls(x, y, 1, 1, '#f8efe0', 46, 0.5, gap=1), s.specks(x, y, r * 0.8, 40, '#1a1a1a', 2, 1, 0.8)), straw='#e04a6a')
-    elif 'chiya' in n:
-        tea_cup(s, '#b58050', kulhad=True)
-    elif 'black tea' in n or 'lemon tea' in n:
-        glass_drink(s, '#9a4a16', lemon='lemon' in n, r=130, fx='glaze')
-    elif 'filter coffee' in n:
-        ir = s.bowl(C, C, 220, 'steel')
-        ir2 = s.bowl(C, C, 140, 'steel')
-        s.liquid(C, C, ir2, '#b98252')
-        s.specks(C, C, ir2 * 0.85, 60, '#dcb58a', 3, 1, 0.6)
-    elif 'hot lemon' in n:
-        glass_drink(s, '#e9b84a', lemon=True, r=140, extra=lambda x, y, r: s.add(''.join(f'<g filter="url(#contact)"><rect x="{x2 - 9:.1f}" y="{y2 - 4:.1f}" width="18" height="8" rx="3" fill="#e7cf9a"/></g>' for x2, y2 in s.scatter(x, y, r * 0.6, 5, 20))))
-    elif 'lassi' in n or 'shake' in n:
-        col = '#f2a83a' if 'mango' in n else '#f6f1e6'
-        glass_drink(s, col, foam=tone(col, 0.3), straw='#2d2f33' if 'mango' not in n else '#f4f1ea', extra=(lambda x, y, r: s.nuts(x, y, r * 0.4, 10, ('pista', 'almond'))) if 'sweet' in n else None)
-    elif 'cold coffee' in n:
-        glass_drink(s, '#7a4a2a', ice=3, cream=True, straw='#2d2f33')
-    elif 'soda' in n or 'lemonade' in n:
-        glass_drink(s, '#e6efb8' if 'masala' not in n else '#d8c48a', ice=3, lemon=True, mint=3 if 'mint' in n else 0, bubbles=40, straw='#3f8f3a')
-    elif 'water' in n:
-        glass_drink(s, '#cfe6ee', ice=2, bubbles=14)
-    elif 'coke' in n:
-        r = 140
-        s.add(f'<circle cx="{C}" cy="{C}" r="{r}" fill="#c8102e" filter="url(#shadow)"/>')
-        s.add(f'<circle cx="{C}" cy="{C}" r="{r * 0.94:.1f}" fill="{s.linear([(0, "#f3f4f5"), (0.4, "#9ba0a5"), (0.7, "#e6e8ea"), (1, "#7d8287")])}"/>')
-        s.add(f'<g filter="{s.fx("metal")}"><circle cx="{C}" cy="{C}" r="{r * 0.8:.1f}" fill="{s.radial("#cdd1d5", 0.2, -0.15)}"/></g>')
-        s.add(f'<circle cx="{C}" cy="{C}" r="{r * 0.8:.1f}" fill="none" stroke="#7b8086" stroke-width="3"/><circle cx="{C}" cy="{C}" r="{r * 0.72:.1f}" fill="none" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2"/>')
-        s.add(f'<g filter="url(#contact)"><path d="M{C - 30},{C - 70} h60 a26,26 0 0 1 0,52 h-60 a26,26 0 0 1 0,-52z" fill="{s.radial("#d9dcdf", 0.3, -0.2)}" stroke="#8a8f95" stroke-width="2"/><ellipse cx="{C}" cy="{C - 44}" rx="22" ry="12" fill="#5a5e63"/></g>')
-        s.add(f'<path d="M{C - 34},{C + 22} C{C - 30},{C + 6} {C + 30},{C + 6} {C + 34},{C + 22} C{C + 30},{C + 62} {C - 30},{C + 62} {C - 34},{C + 22}Z" fill="#232326"/>')
-        s.arc(C, C, r * 0.97, 200, 280, '#ffffff', 4, 0.6)
-    elif 'beer' in n:
-        glass_drink(s, '#d99a1e', foam='#f8f1df', r=150 if 'gorkha' in n else 140, fx='glaze')
-    elif 'tongba' in n:
-        r = 150
-        s.add(f'<circle cx="{C}" cy="{C}" r="{r}" fill="#6a3a1a" filter="url(#shadow)"/>')
-        s.add(f'<g filter="{s.fx("wood")}"><circle cx="{C}" cy="{C}" r="{r}" fill="{s.radial("#7a4622", 0.15, -0.2)}"/></g>')
-        s.add(f'<circle cx="{C}" cy="{C}" r="{r * 0.97:.1f}" fill="none" stroke="#c9a04a" stroke-width="7"/>')
-        s.balls(C, C, r * 0.78, 200, '#c9a46a', 4.5, 0.25, gap=7)
-        s.add(f'<circle cx="{C + 30}" cy="{C - 20}" r="14" fill="#c9b07a" filter="url(#contact)"/><circle cx="{C + 30}" cy="{C - 20}" r="8" fill="#5a3a1a"/>')
-    elif 'rum' in n or 'whisky' in n:
-        glass_drink(s, '#8a4210' if 'rum' in n else '#c47a1c', ice=1, r=130, fx='glaze')
-    elif 'aila' in n:
-        ir = s.bowl(C, C, 140, 'clay')
-        s.liquid(C, C, ir, '#e8e4d8', 'glaze')
-        s.arc(C, C, ir * 0.8, 200, 260, '#ffffff', 4, 0.5)
-    elif 'chhyang' in n:
-        ir = s.bowl(C, C, 175, 'brass')
-        s.liquid(C, C, ir, '#ece6d4', 'soft')
-        s.specks(C, C, ir * 0.85, 60, '#f8f4ea', 2.5, 1.8, 0.7)
     else:
         ir = s.plate(C, C, 210)
         s.chunks(C, C, ir * 0.7, 9, '#c8823e', 24)

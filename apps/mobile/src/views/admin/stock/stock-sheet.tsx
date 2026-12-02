@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { Trash2 } from '@/components/icons'
 import { symbolFor, toPaisa, toRupees, upsertStock, useStore, type StockItem } from '@resto/core'
 import { Button, Chip, Field, Input, MoneyInput, Select, Sheet, toast } from '@/components'
-import { haptic, useChanged } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 
 const num = (v: string) => Math.max(0, Number(v) || 0)
 const dec = (v: string) => v.replace(/[^0-9.]/g, '')
@@ -44,7 +44,6 @@ export function StockSheet({ item, onClose, onDelete }: { item: StockItem | null
                 onPress={() => {
                   if (!f) return
                   upsertStock({ ...f, name: f.name.trim(), group: f.group.trim(), unit: f.unit.trim(), onHand: num(on), min: num(min), par: num(par), cost: toPaisa(cost || 0) })
-                  haptic.commit()
                   toast(`${f.name.trim()} saved.`)
                   onClose()
                 }}

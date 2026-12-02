@@ -11,7 +11,8 @@ export type TabGlyph = (p: { size?: number; color?: string; strokeWidth?: number
 const out = Easing.bezier(0.23, 1, 0.32, 1)
 
 export function tabIcon(I: TabGlyph) {
-  return ({ focused, color }: { focused: boolean; color: unknown }) => <I size={24} color={String(color)} strokeWidth={focused ? 2.1 : 1.7} fill={focused ? alpha(String(color), 0.2) : 'none'} />
+  const TabIcon = ({ focused, color }: { focused: boolean; color: unknown }) => <I size={24} color={String(color)} strokeWidth={focused ? 2.1 : 1.7} fill={focused ? alpha(String(color), 0.2) : 'none'} />
+  return TabIcon
 }
 
 function Badge({ value, urgent }: { value: number | string; urgent: boolean }) {

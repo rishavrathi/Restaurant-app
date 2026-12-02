@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { applyDiscount, isOwner, tabTotals, toPaisa, useStore } from '@resto/core'
 import type { Tab } from '@resto/core'
 import { Button, Chip, Field, Input, MoneyInput, Segmented, Sheet, T, toast } from '@/components'
-import { haptic, useChanged } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 import { useMoney } from '@/lib/money'
 
 const REASONS = ['Regular guest', 'Birthday', 'Staff meal', 'Slow service', 'Complaint']
@@ -42,7 +42,6 @@ export function DiscountSheet({ open, onClose, t }: { open: boolean; onClose: ()
             disabled={!reason || !(Number(val) > 0) || big}
             onPress={() => {
               const r = applyDiscount(t.id, kind === 'percent' ? { kind, bps: Math.round(Number(val) * 100) } : { kind, amount: toPaisa(val) }, reason)
-              haptic.commit()
               toast(r.msg, { tone: r.ok || r.requested ? 'success' : 'danger' })
               onClose()
             }}

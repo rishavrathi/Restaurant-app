@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native'
+import { useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native'
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg'
 

@@ -8,11 +8,11 @@ import { ALLERGENS, AVOIDS, DIETS, finishOnboarding, SEATING, updateUser, userna
 import { fonts, radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Art, Button, IconButton, Logo, Press, Switch, T, toast } from '@/components'
-import { haptic, useKeyboard, useLayout } from '@/lib/hooks'
+import { useKeyboard, useLayout } from '@/lib/hooks'
 import { useUser } from '@/lib/session'
 import { askPermission } from '@/lib/notify'
 import { easeOut } from '@/views/intro/stage'
-import { BigText, Bubbles, Carousel, ChoiceCard, Dial, Heat, Wheel } from '@/views/user/kit'
+import { BigText, Bubbles, Carousel, ChoiceCard, Dial, Heat, Quad, QuadTile, Wheel } from '@/views/user/kit'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -42,7 +42,6 @@ const PARTS: Part[] = [
   { from: 'diet', title: 'Your taste', body: 'Swipe through the menu. We learn what to put in front of you.' },
   { from: 'party', title: 'Your table', body: 'How you like to sit, and the dates worth a treat.' },
 ]
-const grow = LinearTransition.duration(300).easing(easeOut)
 
 const rise = (x: number, y: number, delay = 0, ms = 320) => () => {
   'worklet'
@@ -98,6 +97,7 @@ export default function Onboarding() {
   }
   const cats = [...s.categories].sort((a, b) => a.order - b.order)
   const dishOf = (catId: string) => s.menu.find((m) => m.categoryId === catId)?.name ?? ''
+  const pages = Math.ceil(cats.length / 4)
   const drinks = s.menu.filter((m) => m.categoryId === 'drinks' || m.categoryId === 'bar').slice(0, 10)
   const age = v.birthYear ? YEAR - v.birthYear : 25
   const month = v.birthday ? Number(v.birthday.slice(0, 2)) : new Date().getMonth() + 1
@@ -147,11 +147,9 @@ export default function Onboarding() {
     {
       key: 'likes',
       title: 'What do you love?',
-      sub: `${likeAt + 1} of ${cats.length}`,
-      primary: 'I love these',
-      secondary: 'Not for me',
-      onSecondary: () => swipe(cats.map((x) => x.id), 'likes', likeAt, setLikeAt, false),
-      body: <Carousel label="Dishes you like" items={cats} index={likeAt} onIndex={setLikeAt} render={(cat, i, on) => <ChoiceCard name={dishOf(cat.id)} title={cat.name} active={on} picked={v.likes.includes(cat.id)} onPress={() => { setLikeAt(i); toggle('likes', cat.id) }} />} />,
+      sub: pages > 1 ? `Tap all you like. ${likeAt + 1} of ${pages}` : 'Tap all you like.',
+      primary: likeAt < pages - 1 ? 'More' : 'Done',
+      body: <Quad key={likeAt} label="Dishes you like" items={cats.slice(likeAt * 4, likeAt * 4 + 4)} render={(cat) => <QuadTile name={dishOf(cat.id)} title={cat.name} picked={v.likes.includes(cat.id)} onPress={() => toggle('likes', cat.id)} />} />,
     },
     {
       key: 'spice',
@@ -234,8 +232,8 @@ export default function Onboarding() {
           ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
             {OCCASIONS.map((o) => (
-              <Press key={o} onPress={() => { haptic.light(); setOcc(occ === o ? '' : o) }} scale={0.96} accessibilityRole="radio" accessibilityState={{ selected: occ === o }} accessibilityLabel={o} style={{ height: 44, paddingHorizontal: 16, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: occ === o ? c.accent : c.surface, borderWidth: 1, borderColor: occ === o ? c.accent : c.line }}>
-                <T v="bodySM" color={occ === o ? c['on-accent'] : c.ink}>{o}</T>
+              <Press key={o} onPress={() => { setOcc(occ === o ? '' : o) }} scale={0.96} accessibilityRole="radio" accessibilityState={{ selected: occ === o }} accessibilityLabel={o} style={{ height: 44, paddingHorizontal: 16, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: occ === o ? c['accent-soft'] : c['surface-2'] }}>
+                <T v="bodySM" color={occ === o ? c['accent-ink'] : c.ink}>{o}</T>
               </Press>
             ))}
           </View>
@@ -262,7 +260,7 @@ export default function Onboarding() {
       onSecondary: () => { set({ emailOffers: false }); finish({ emailOffers: false }) },
       body: (
         <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 28 }}>
-          <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, minHeight: 64, borderRadius: radius.md, backgroundColor: c.surface }}>
+          <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, minHeight: 64, borderRadius: radius.md, backgroundColor: c['surface-2'] }}>
             <T v="bodySM" style={{ flex: 1 }}>Remind me before bookings</T>
             <Switch label="Booking reminders" value={v.push.bookings} onChange={(on) => set({ push: { ...v.push, bookings: on } })} />
           </View>
@@ -276,7 +274,6 @@ export default function Onboarding() {
   }
 
   function toggle(field: 'likes' | 'drinks', id: string) {
-    haptic.light()
     put(field, v[field].includes(id) ? v[field].filter((x) => x !== id) : [...v[field], id])
   }
 
@@ -287,7 +284,6 @@ export default function Onboarding() {
       if (love && !has) put(field, [...v[field], id])
       if (!love && has) put(field, v[field].filter((x) => x !== id))
     }
-    if (love) haptic.commit()
     if (at < ids.length - 1) setAt(at + 1)
     else go()
   }
@@ -311,7 +307,6 @@ export default function Onboarding() {
       setStep(steps.findIndex((x) => x.key === 'ref'))
       return setError(r.msg)
     }
-    haptic.success()
     if (v.push.bookings || extra.emailOffers) askPermission().catch(() => false)
     setDone(true)
   }
@@ -330,18 +325,16 @@ export default function Onboarding() {
     const fill = { ...(key === 'age' && !v.birthYear ? { birthYear: YEAR - age } : {}), ...(key === 'birthday' && !v.birthday ? { birthday: `${pad(month)}-${pad(day)}` } : {}) }
     if (edit) {
       updateUser({ ...draft, ...fill, ...occasion, name: v.name.trim(), username: v.username.trim().toLowerCase() })
-      haptic.success()
       toast('Saved.')
       return router.back()
     }
     if (occ) setOcc('')
-    if (key === 'likes') return swipe(cats.map((x) => x.id), 'likes', likeAt, setLikeAt, true)
+    if (key === 'likes' && likeAt < pages - 1) return setLikeAt(likeAt + 1)
     if (key === 'drinks' && drinks.length) return swipe(drinks.map((x) => x.id), 'drinks', drinkAt, setDrinkAt, true)
     if (key === 'offers') return finish({ emailOffers: true })
     if (key === 'age' && !v.birthYear) updateUser({ birthYear: YEAR - age })
     if (key === 'birthday' && !v.birthday) updateUser({ birthday: `${pad(month)}-${pad(day)}` })
     updateUser({ ...draft, ...occasion, name: v.name.trim(), username: v.username.trim().toLowerCase() })
-    haptic.light()
     go()
   }
 
@@ -357,17 +350,16 @@ export default function Onboarding() {
   const from = starts[part]!
   const to = starts[part + 1] ?? steps.length
   const optional = !edit && !intro && step >= 2 && !cur.secondary
-  const dx = reduced ? 0 : 18 * dir
+  const dy = reduced ? 0 : -28 * dir
   const view = intro ? `intro-${part}` : cur.key
-  const px = gutter - 10
   const back = () => {
     setError('')
     setCurtain(null)
     setStep(step - 1)
   }
   return (
-    <View style={{ flex: 1, backgroundColor: c.canvas, paddingTop: insets.top + 8, paddingBottom: kb ? kb + 10 : insets.bottom + 10, paddingHorizontal: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 48, paddingHorizontal: px }}>
+    <View style={{ flex: 1, backgroundColor: c.canvas, paddingTop: insets.top + 8, paddingBottom: kb ? kb + 12 : insets.bottom + 16, paddingHorizontal: gutter }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 48 }}>
         <View style={{ width: 48 }}>{edit ? <IconButton icon={(p) => <X {...p} />} label="Close" onPress={() => router.back()} /> : step > 0 ? <IconButton icon={(p) => <ArrowLeft {...p} />} label="Back" onPress={back} /> : <Logo size={36} />}</View>
         <View style={{ flex: 1, alignItems: 'center' }} accessible accessibilityLabel={edit ? undefined : `${P.title}, question ${step - from + 1} of ${to - from}`}>
           {!edit ? <Dots at={step} count={steps.length} part={partAt} /> : null}
@@ -377,40 +369,32 @@ export default function Onboarding() {
         </View>
       </View>
 
-      <View style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: px, paddingBottom: 20, overflow: 'hidden' }}>
-        <Animated.View key={view} entering={rise(dx, 0)} exiting={FadeOut.duration(120)} style={{ gap: 10 }}>
-          <T v="headline" accessibilityRole="header" style={intro ? { fontSize: 44, lineHeight: 48, letterSpacing: -1 } : { fontSize: 34, lineHeight: 40, letterSpacing: -0.7 }}>{intro ? P.title : cur.title}</T>
-          {intro || cur.sub ? <T v="body" c="ink-muted">{intro ? P.body : cur.sub}</T> : null}
-        </Animated.View>
-      </View>
-
-      <Animated.View layout={grow} style={{ borderRadius: 28, borderCurve: 'continuous', backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 46, paddingHorizontal: px, borderBottomWidth: 1, borderBottomColor: c.line }}>
-          <T v="statLabel" c="ink-muted">{intro ? `Part ${part + 1} of ${PARTS.length}` : P.title}</T>
-          {!edit ? <T v="statLabel" c="ink-faint" tabular>{intro ? `${to - from} questions` : `${step - from + 1} of ${to - from}`}</T> : null}
-        </View>
-        <Animated.View key={view} entering={rise(dx, 0, 60)} exiting={FadeOut.duration(120)} style={{ paddingHorizontal: px, paddingVertical: intro ? 6 : 24, alignItems: 'center' }}>
+      <View style={{ flex: 1, justifyContent: 'center', paddingVertical: 24, overflow: 'hidden' }}>
+        <Animated.View key={view} entering={rise(0, dy)} exiting={FadeOut.duration(120)} style={{ alignItems: 'center', gap: 36 }}>
+          <View style={{ alignItems: 'center', gap: 10, maxWidth: 340 }}>
+            <T v="statLabel" c="ink-muted" tabular>{intro ? `Part ${part + 1} of ${PARTS.length}` : edit ? P.title : `${P.title} · ${step - from + 1} of ${to - from}`}</T>
+            <T v="headline" align="center" accessibilityRole="header" style={intro ? { fontSize: 44, lineHeight: 48, letterSpacing: -1 } : { fontSize: 34, lineHeight: 40, letterSpacing: -0.7 }}>{intro ? P.title : cur.title}</T>
+            {intro || cur.sub ? <T v="body" c="ink-muted" align="center">{intro ? P.body : cur.sub}</T> : null}
+          </View>
           {intro ? (
-            <View style={{ alignSelf: 'stretch' }}>
+            <View style={{ alignItems: 'center', gap: 14 }}>
               {steps.slice(from, to).map((x, i) => (
-                <Animated.View key={x.key} entering={rise(0, reduced ? 0 : 10, 100 + i * 50)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, height: 50, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c['surface-2'], alignItems: 'center', justifyContent: 'center' }}>
-                    <T v="statLabel" tabular>{i + 1}</T>
-                  </View>
-                  <T v="body" numberOfLines={1} style={{ flex: 1 }}>{x.title}</T>
+                <Animated.View key={x.key} entering={rise(0, reduced ? 0 : -10, 100 + i * 50)}>
+                  <T v="body" c="ink-muted" align="center" numberOfLines={1}>{x.title}</T>
                 </Animated.View>
               ))}
             </View>
           ) : (
-            cur.body
+            <View style={{ alignSelf: 'stretch', alignItems: 'center' }}>{cur.body}</View>
           )}
-          {error ? <Animated.View entering={FadeIn.duration(160)} style={{ marginTop: 16 }}><T v="bodySM" c="danger" align="center" accessibilityRole="alert">{error}</T></Animated.View> : null}
+          {error ? <Animated.View entering={FadeIn.duration(160)}><T v="bodySM" c="danger" align="center" accessibilityRole="alert">{error}</T></Animated.View> : null}
         </Animated.View>
-        <View style={{ flexDirection: 'row', gap: 10, padding: 12, borderTopWidth: 1, borderTopColor: c.line }}>
-          {!intro && !edit && cur.secondary ? <Button size="xl" variant="secondary" label={cur.secondary} onPress={cur.onSecondary} style={{ flex: 1, paddingHorizontal: 12 }} /> : null}
-          <Button size="xl" variant="primary" label={intro ? 'Let’s go' : edit ? 'Save' : cur.primary ?? 'Next'} onPress={intro ? () => setCurtain(null) : next} style={{ flex: 1.3, paddingHorizontal: 12 }} />
-        </View>
-      </Animated.View>
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        {!intro && !edit && cur.secondary ? <Button size="xl" variant="secondary" label={cur.secondary} onPress={cur.onSecondary} style={{ flex: 1, paddingHorizontal: 12 }} /> : null}
+        <Button size="xl" variant="primary" label={intro ? 'Let’s go' : edit ? 'Save' : cur.primary ?? 'Next'} onPress={intro ? () => setCurtain(null) : next} style={{ flex: 1.3, paddingHorizontal: 12 }} />
+      </View>
     </View>
   )
 }
@@ -469,12 +453,12 @@ function Done({ name, points }: { name: string; points: number }) {
           </Animated.View>
         </View>
       </View>
-      <Animated.View entering={rise(0, reduced ? 0 : 28, 220, 420)} style={{ borderRadius: 28, borderCurve: 'continuous', backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
-        <View style={{ alignItems: 'center', gap: 8, paddingHorizontal: gutter - 10, paddingVertical: 24 }}>
+      <Animated.View entering={rise(0, reduced ? 0 : 28, 220, 420)} style={{ paddingHorizontal: gutter - 10, gap: 28 }}>
+        <View style={{ alignItems: 'center', gap: 8 }}>
           <T v="headline" align="center" accessibilityRole="header" style={{ fontSize: 34, lineHeight: 40, letterSpacing: -0.6 }}>Welcome, {name}.</T>
           <T v="body" c="ink-muted" align="center">Your welcome points are on your card, and a masala chiya is waiting in your offers.</T>
         </View>
-        <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: c.line }}>
+        <View>
           <Button block size="xl" variant="primary" label="Open my card" onPress={() => router.replace('/user')} />
         </View>
       </Animated.View>

@@ -8,11 +8,11 @@ import { useTheme } from '@/theme'
 import { Empty, Food, Press, Section, Status, T, toast } from '@/components'
 import { useUser } from '@/lib/session'
 import { useMoney } from '@/lib/money'
-import { haptic, useTick } from '@/lib/hooks'
+import { useTick } from '@/lib/hooks'
 import { UserScreen } from '@/views/user/head'
 import { Ring } from '@/views/user/kit'
 
-const WORD: Record<LineState, [string, string]> = { held: ['Waiting to fire', 'status-reserved'], sent: ['Sent', 'status-seated'], preparing: ['Cooking', 'status-ordered'], ready: ['Ready', 'success'], served: ['Served', 'status-free'], voided: ['Cancelled', 'danger'] }
+const WORD: Record<LineState, [string, string]> = { held: ['On hold', 'status-reserved'], sent: ['Sent', 'status-seated'], preparing: ['Cooking', 'status-ordered'], ready: ['Ready', 'success'], served: ['Served', 'status-free'], voided: ['Cancelled', 'danger'] }
 const STAGES: LineState[] = ['sent', 'preparing', 'ready', 'served']
 const STAGE_LABEL = ['Sent', 'Cooking', 'Ready', 'Served']
 const ASK: { kind: GuestRequestKind; label: string; icon: typeof BellRing }[] = [
@@ -140,7 +140,6 @@ function LiveOrder({ tab }: { tab: Tab }) {
                 accessibilityLabel={on ? `${a.label}, on the way` : `Ask for ${a.label.toLowerCase()}`}
                 onPress={() => {
                   guestAsk(table.id, a.kind)
-                  haptic.commit()
                   toast(a.kind === 'bill' ? 'Your server is bringing the bill.' : 'Your server is on the way.')
                 }}
                 style={{ alignItems: 'center', gap: 8 }}

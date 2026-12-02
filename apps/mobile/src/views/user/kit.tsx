@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Pressable, TextInput, View, type LayoutChangeEvent, type TextInputProps } from 'react-native'
-import Animated, { Easing, Extrapolation, FadeIn, FadeOut, interpolate, useAnimatedProps, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
+import { TextInput, View, type LayoutChangeEvent, type TextInputProps } from 'react-native'
+import Animated, { Easing, Extrapolation, FadeIn, FadeInDown, ZoomIn, interpolate, withDelay, withRepeat, withSequence, withSpring, useAnimatedProps, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
 import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop } from 'react-native-svg'
-import { Check, Flame } from '@/components/icons'
+import { Check, Flame, Leaf } from '@/components/icons'
 import { fonts, radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Food, Press, T } from '@/components'
@@ -154,69 +154,110 @@ export function Dial({ value, min, max, onChange, label, unit }: { value: number
   )
 }
 
+function Flicker({ i, size, color, reduced }: { i: number; size: number; color: string; reduced: boolean }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    if (reduced) return
+    t.value = withDelay(i * 130, withRepeat(withSequence(withTiming(1, { duration: 260 + i * 40, easing: Easing.inOut(Easing.quad) }), withTiming(-1, { duration: 300 + i * 30, easing: Easing.inOut(Easing.quad) })), -1, true))
+  }, [t, i, reduced])
+  const a = useAnimatedStyle(() => ({ transformOrigin: 'bottom', transform: [{ scaleY: 1 + t.value * 0.08 }, { scaleX: 1 - t.value * 0.04 }, { rotate: `${t.value * 4}deg` }] }))
+  return (
+    <Animated.View entering={reduced ? undefined : ZoomIn.duration(260)} style={a}>
+      <Flame size={size} color={color} fill={color} strokeWidth={1.4} />
+    </Animated.View>
+  )
+}
+
 export function Heat({ value, onChange, levels, label }: { value: number; onChange: (v: number) => void; levels: { title: string; sub: string }[]; label: string }) {
   const { c } = useTheme()
-  const W = 300
-  const H = 190
-  const R = 112
-  const cx = W / 2
-  const cy = 150
-  const SW = 100
+  const reduced = useReducedMotion()
   const n = levels.length
-  const span = (SW * 2) / n
-  const tone = [c['ink-faint'], c.accent, mix(c.danger, c.accent, 0.55), c.danger][value] ?? c.danger
+  const tones = [c['pop-mint'], c['pop-butter'], mix(c.danger, c['pop-butter'], 0.55), c.danger]
+  const tone = tones[value] ?? c.danger
+  const [w, setW] = useState(0)
+  const R = 16
+  const gap = Math.max(1, (w - R * 2) / (n - 1))
+  const x = useSharedValue(R + value * gap)
+  const glow = useSharedValue(0)
+  useEffect(() => {
+    x.value = reduced ? R + value * gap : withSpring(R + value * gap, { damping: 18, stiffness: 260 })
+  }, [value, gap, x, reduced])
+  useEffect(() => {
+    if (reduced || value === 0) return
+    glow.value = withRepeat(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }), -1, true)
+  }, [glow, value, reduced])
   const pick = (i: number) => {
-    if (i === value || i < 0 || i >= n) return
+    const k = Math.min(n - 1, Math.max(0, i))
+    if (k === value) return
     haptic.select()
-    onChange(i)
+    onChange(k)
   }
-  const tap = (x: number, y: number) => {
-    const d = angleAt(x, y, cx, cy)
-    if (Math.abs(d) <= SW) pick(Math.min(n - 1, Math.floor((d + SW) / span)))
-  }
+  const pan = usePanGesture({
+    minDistance: 0,
+    onUpdate: (e) => {
+      'worklet'
+      scheduleOnRN(pick, Math.round((e.x - R) / gap))
+    },
+  })
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - R }] }))
+  const fill = useAnimatedStyle(() => ({ width: x.value }))
+  const halo = useAnimatedStyle(() => ({ opacity: 0.35 + glow.value * 0.3, transform: [{ scale: 0.9 + glow.value * 0.12 }] }))
   const lv = levels[value]
+  const sizes = [56, 72, 56]
   return (
-    <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 20 }}>
-      <Pressable
-        onPress={(e) => tap(e.nativeEvent.locationX, e.nativeEvent.locationY)}
-        style={{ width: W, height: H }}
-        accessibilityRole="adjustable"
-        accessibilityLabel={label}
-        accessibilityValue={{ text: lv?.title }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(e) => pick(value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
-      >
-        <Animated.View key={`glow-${value}`} entering={FadeIn.duration(240)} exiting={FadeOut.duration(240)} pointerEvents="none" style={{ position: 'absolute', left: cx - 130, top: cy - 150, width: 260, height: 260 }}>
-          <Svg width={260} height={260}>
+    <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 28 }}>
+      <View style={{ height: 150, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end' }}>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', bottom: -40, width: 240, height: 240 }, halo]}>
+          <Svg width={240} height={240}>
             <Defs>
-              <RadialGradient id={`heat-${value}`} cx="50%" cy="50%" r="50%">
-                <Stop offset="0" stopColor={tone} stopOpacity={0.3} />
+              <RadialGradient id="heat" cx="50%" cy="50%" r="50%">
+                <Stop offset="0" stopColor={tone} stopOpacity={0.45} />
                 <Stop offset="1" stopColor={tone} stopOpacity={0} />
               </RadialGradient>
             </Defs>
-            <Circle cx={130} cy={130} r={130} fill={`url(#heat-${value})`} />
+            <Circle cx={120} cy={120} r={120} fill="url(#heat)" />
           </Svg>
         </Animated.View>
-        <Svg width={W} height={H} style={{ position: 'absolute' }} pointerEvents="none">
-          {levels.map((_, i) => <Path key={i} d={arcPath(cx, cy, R, -SW + i * span + 2, -SW + (i + 1) * span - 2)} stroke={i <= value ? tone : c['surface-3']} strokeWidth={28} fill="none" />)}
-        </Svg>
-        <Animated.View key={value} entering={FadeIn.duration(200)} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: cy - 96, alignItems: 'center', gap: 4 }}>
-          <View style={{ flexDirection: 'row', gap: 2, height: 24 }}>
-            {value === 0 ? <Flame size={22} color={tone} strokeWidth={1.8} /> : Array.from({ length: value }, (_, i) => <Flame key={i} size={22} color={tone} fill={tone} strokeWidth={1.8} />)}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+          {value === 0 ? (
+            <Animated.View key="leaf" entering={reduced ? undefined : ZoomIn.duration(260)}>
+              <Leaf size={72} color={tone} fill={mix(tone, c.canvas, 0.35)} strokeWidth={1.4} />
+            </Animated.View>
+          ) : (
+            Array.from({ length: value }, (_, i) => <Flicker key={i} i={i} size={value === 1 ? 88 : sizes[value === 2 ? i * 2 : i]! + 8} color={mix(tone, c['pop-butter'], 1 - i * 0.12)} reduced={!!reduced} />)
+          )}
+        </View>
+      </View>
+      <Animated.View key={value} entering={reduced ? undefined : FadeIn.duration(200)} style={{ alignItems: 'center', gap: 4 }}>
+        <T v="displayM" align="center">{lv?.title}</T>
+        <T v="body" c="ink-muted" align="center">{lv?.sub}</T>
+      </Animated.View>
+      <View style={{ alignSelf: 'stretch', gap: 10 }}>
+        <GestureDetector gesture={pan}>
+          <View
+            onLayout={(e) => setW(e.nativeEvent.layout.width)}
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={label}
+            accessibilityValue={{ text: lv?.title }}
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={(e) => pick(value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
+            style={{ height: 44, justifyContent: 'center' }}
+          >
+            <View style={{ height: 8, borderRadius: 4, backgroundColor: c['surface-3'], overflow: 'hidden' }}>
+              <Animated.View style={[{ height: 8, borderRadius: 4, backgroundColor: tone }, fill]} />
+            </View>
+            {w > 0 && levels.map((_, i) => <View key={i} pointerEvents="none" style={{ position: 'absolute', left: R + i * gap - 3, width: 6, height: 6, borderRadius: 3, backgroundColor: i <= value ? c['on-accent'] : c['line-strong'] }} />)}
+            {w > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, width: R * 2, height: R * 2, borderRadius: R, backgroundColor: '#ffffff', borderWidth: 3, borderColor: tone, boxShadow: '0 2px 6px -2px #00000040' }, thumb]} />}
           </View>
-          <T v="displayM" align="center">{lv?.title}</T>
-          <T v="bodyS" c="ink-muted" align="center">{lv?.sub}</T>
-        </Animated.View>
-      </Pressable>
-      <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
-        {levels.map((l, i) => {
-          const on = i === value
-          return (
-            <Press key={l.title} onPress={() => pick(i)} scale={0.96} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l.title} style={{ flex: 1, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? mix(tone, c.surface, 0.14) : c['surface-2'], borderWidth: 1, borderColor: on ? tone : 'transparent' }}>
-              <T v="bodySM" color={on ? c.ink : c['ink-muted']} numberOfLines={1}>{l.title}</T>
+        </GestureDetector>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {levels.map((l, i) => (
+            <Press key={l.title} onPress={() => pick(i)} hitSlop={8} accessibilityRole="radio" accessibilityState={{ selected: i === value }} accessibilityLabel={l.title} style={{ minWidth: 56, alignItems: i === 0 ? 'flex-start' : i === n - 1 ? 'flex-end' : 'center' }}>
+              <T v="caption" color={i === value ? c.ink : c['ink-muted']} numberOfLines={1}>{l.title}</T>
             </Press>
-          )
-        })}
+          ))}
+        </View>
       </View>
     </View>
   )
@@ -266,7 +307,6 @@ export function Carousel<V>({ items, index, onIndex, render, label, card = 0.62 
   const ref = useRef<Animated.ScrollView>(null)
   const settle = (i: number) => {
     here.current = i
-    haptic.select()
     onIndex(i)
   }
   useEffect(() => {
@@ -316,23 +356,56 @@ export function Carousel<V>({ items, index, onIndex, render, label, card = 0.62 
   )
 }
 
-export function ChoiceCard({ art, name, icon, title, sub, picked, active, onPress }: { art?: string; name?: string; icon?: ReactNode; title: string; sub?: string; picked?: boolean; active?: boolean; onPress?: () => void }) {
+export function ChoiceCard({ art, name, icon, title, sub, picked, onPress }: { art?: string; name?: string; icon?: ReactNode; title: string; sub?: string; picked?: boolean; active?: boolean; onPress?: () => void }) {
   const { c } = useTheme()
   const pop = useSharedValue(picked ? 1 : 0)
   useEffect(() => {
     pop.value = withTiming(picked ? 1 : 0, { duration: picked ? 220 : 140, easing: Easing.bezier(0.23, 1, 0.32, 1) })
   }, [picked, pop])
-  const badge = useAnimatedStyle(() => ({ opacity: pop.value }))
+  const badge = useAnimatedStyle(() => ({ opacity: pop.value, transform: [{ scale: 0.6 + pop.value * 0.4 }] }))
+  const halo = useAnimatedStyle(() => ({ opacity: pop.value }))
   return (
-    <Press onPress={onPress} scale={0.97} accessibilityLabel={title} accessibilityState={{ selected: !!picked }} style={{ width: '100%', minHeight: 268, borderRadius: radius.lg, backgroundColor: active ? c['surface-2'] : c.surface, borderWidth: 2, borderColor: picked ? c.accent : 'transparent', paddingVertical: 24, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-      {art || name ? <Food art={art} name={name} size={180} /> : icon}
+    <Press onPress={onPress} scale={0.96} accessibilityLabel={title} accessibilityState={{ selected: !!picked }} style={{ width: '100%', paddingVertical: 12, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+      <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: 210, height: 210, borderRadius: 105, backgroundColor: c['accent-soft'] }, halo]} />
+        {art || name ? <Food art={art} name={name} size={200} /> : icon}
+        <Animated.View style={[{ position: 'absolute', top: 4, right: 4, width: 32, height: 32, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }, badge]}>
+          <Check size={18} color={c['on-accent']} strokeWidth={3} />
+        </Animated.View>
+      </View>
       <View style={{ alignItems: 'center', gap: 4 }}>
-        <T v="title" align="center">{title}</T>
+        <T v="title" align="center" color={picked ? c['accent-ink'] : c.ink}>{title}</T>
         {sub ? <T v="bodyS" c="ink-muted" align="center">{sub}</T> : null}
       </View>
-      <Animated.View style={[{ position: 'absolute', top: 14, right: 14, width: 30, height: 30, borderRadius: 15, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }, badge]}>
-        <Check size={18} color={c['on-accent']} strokeWidth={3} />
+    </Press>
+  )
+}
+
+export function Quad<V>({ items, render, label }: { items: V[]; render: (v: V, i: number) => ReactNode; label: string }) {
+  return (
+    <View accessibilityLabel={label} style={{ alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', rowGap: 24 }}>
+      {items.map((v, i) => (
+        <Animated.View key={i} entering={FadeInDown.delay(i * 50).duration(260)} style={{ width: '50%', alignItems: 'center' }}>
+          {render(v, i)}
+        </Animated.View>
+      ))}
+    </View>
+  )
+}
+
+export function QuadTile({ art, name, icon, title, picked, onPress }: { art?: string; name?: string; icon?: ReactNode; title: string; picked?: boolean; onPress: () => void }) {
+  const { c } = useTheme()
+  return (
+    <Press onPress={onPress} scale={0.94} accessibilityRole="checkbox" accessibilityState={{ checked: !!picked }} accessibilityLabel={title} style={{ alignItems: 'center', gap: 10, width: 140 }}>
+      <Animated.View style={{ width: 116, height: 116, borderRadius: 58, alignItems: 'center', justifyContent: 'center', backgroundColor: picked ? c['accent-soft'] : 'transparent', transitionProperty: 'backgroundColor', transitionDuration: 200 }}>
+        {art || name ? <Food art={art} name={name} size={108} /> : icon}
+        {picked ? (
+          <Animated.View entering={ZoomIn.duration(200)} style={{ position: 'absolute', top: 2, right: 2, width: 28, height: 28, borderRadius: 14, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <Check size={16} color={c['on-accent']} strokeWidth={3} />
+          </Animated.View>
+        ) : null}
       </Animated.View>
+      <T v="bodySM" align="center" numberOfLines={2} color={picked ? c['accent-ink'] : c.ink}>{title}</T>
     </Press>
   )
 }
@@ -350,16 +423,15 @@ function Bubble({ label, on, onPress }: { label: string; on: boolean; onPress: (
   return (
     <Press
       onPress={() => {
-        haptic.light()
         onPress()
       }}
       scale={0.96}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
       accessibilityLabel={label}
-      style={{ width: 100, height: 100, borderRadius: 50, alignItems: 'center', justifyContent: 'center', padding: 10, backgroundColor: on ? c.ink : c.surface, borderWidth: 1, borderColor: on ? c.ink : c.line }}
+      style={{ width: 100, height: 100, borderRadius: 50, alignItems: 'center', justifyContent: 'center', padding: 10, backgroundColor: on ? c['accent-soft'] : c['surface-2'], transitionProperty: 'backgroundColor', transitionDuration: 200 }}
     >
-      <T v="bodySM" align="center" color={on ? c.canvas : c.ink}>{label}</T>
+      <T v="bodySM" align="center" color={on ? c['accent-ink'] : c.ink}>{label}</T>
     </Press>
   )
 }

@@ -4,7 +4,7 @@ import { Check, Flag } from '@/components/icons'
 import { addDeposit, methodLabel, money, setClearance, symbolFor, toPaisa, toRupees, useStore, type ClearanceLine } from '@resto/core'
 import { space } from '@resto/tokens'
 import { Button, Card, Field, Input, MoneyInput, Sheet, Status, T, toast } from '@/components'
-import { haptic, useChanged } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 import { Actions, KV, Split } from './common'
 
 const ST: Record<ClearanceLine['status'], [string, string]> = { pending: ['To check', 'pop-butter'], cleared: ['Cleared', 'success'], flagged: ['Flagged', 'danger'] }
@@ -43,7 +43,6 @@ export function MethodCard({ date, l, locked }: { date: string; l: ClearanceLine
               const a = toPaisa(actual)
               if (a !== l.recorded) return setFlag(true)
               setClearance(date, l.method, a, false)
-              haptic.success()
               toast(`${label} cleared.`)
             }}
           />
@@ -103,7 +102,6 @@ export function DepositSheet({ open, onClose, date }: { open: boolean; onClose: 
           disabled={!(amt > 0 && ref.trim() && bank.trim())}
           onPress={() => {
             addDeposit(date, amt, bank.trim(), ref.trim())
-            haptic.success()
             toast(`Deposit of ${money(s, amt)} recorded.`)
             onClose()
           }}

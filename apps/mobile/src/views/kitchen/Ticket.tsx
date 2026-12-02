@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import Animated, { FadeOutUp, useReducedMotion } from 'react-native-reanimated'
-import { ChevronDown, ChevronUp } from '@/components/icons'
+import { CheckCheck, ChefHat, ChevronDown, ChevronUp, Flame } from '@/components/icons'
 import { duration, radius, space } from '@resto/tokens'
 import { bumpLine, bumpTicket, ackKitchenAlert, channelLabel, fireCourse, moveTicket, startTicket, type Station, type Ticket as TicketData } from '@resto/core'
 import { Button, IconButton, Press, T } from '@/components'
 import { useTheme } from '@/theme'
-import { ageMmSs, haptic, onColor, useNow } from '@/lib/hooks'
+import { ageMmSs, onColor, useNow } from '@/lib/hooks'
 import { CancelOverlay } from './CancelOverlay'
 
 export function Ticket({ ticket, station, width, first, last }: { ticket: TicketData; station: Station; width: number; first: boolean; last: boolean }) {
@@ -24,18 +24,16 @@ export function Ticket({ ticket, station, width, first, last }: { ticket: Ticket
   const fg = onColor(tone)
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  const meta = [`${tab.guests} ${tab.guests === 1 ? 'guest' : 'guests'}`, Number.isFinite(course) ? `Course ${course}` : '', held > 0 ? `${held} held` : ''].filter(Boolean).join(' · ')
+  const meta = [`${tab.guests} ${tab.guests === 1 ? 'guest' : 'guests'}`, Number.isFinite(course) ? `Round ${course}` : '', held > 0 ? `${held} waiting` : ''].filter(Boolean).join(' · ')
 
   const bump = (id: string) => {
     const t = timers.current.get(id)
     if (t) {
       clearTimeout(t)
       timers.current.delete(id)
-      haptic.select()
       setStruck((x) => x.filter((y) => y !== id))
       return
     }
-    haptic.light()
     setStruck((x) => [...x, id])
     timers.current.set(id, setTimeout(() => {
       timers.current.delete(id)
@@ -68,7 +66,7 @@ export function Ticket({ ticket, station, width, first, last }: { ticket: Ticket
           {lines.map((l) => {
             const done = struck.includes(l.id)
             return (
-              <Press key={l.id} onPress={() => bump(l.id)} accessibilityLabel={done ? `Undo bump, ${l.qty} × ${l.name}` : `Bump ${l.qty} × ${l.name}`} style={{ minHeight: 56, justifyContent: 'center', gap: space[1] }}>
+              <Press key={l.id} onPress={() => bump(l.id)} accessibilityLabel={done ? `Undo, ${l.qty} × ${l.name}` : `Done, ${l.qty} × ${l.name}`} style={{ minHeight: 56, justifyContent: 'center', gap: space[1] }}>
                 <T v="kitchen" maxScale={1.3} strike={done} c={done ? 'ink-faint' : 'ink'}>{l.qty} × {l.name}</T>
                 {(l.mods || l.note) && (
                   <T v="body" maxScale={1.3} c="ink-muted" strike={done}>{[l.mods, l.note].filter(Boolean).join(' · ')}</T>
@@ -79,11 +77,11 @@ export function Ticket({ ticket, station, width, first, last }: { ticket: Ticket
           })}
           {lines.length > 0 &&
             (started ? (
-              <Button label="Bump ticket" variant="primary" size="xl" block onPress={() => { haptic.commit(); bumpTicket(tab.id, station.id) }} accessibilityLabel={`Bump ticket, ${label}`} />
+              <Button label="Done" icon={(p) => <CheckCheck {...p} />} variant="primary" size="xl" block onPress={() => { bumpTicket(tab.id, station.id) }} accessibilityLabel={`Done, ${label}`} />
             ) : (
-              <Button label="Start ticket" variant="primary" size="xl" block onPress={() => { haptic.commit(); startTicket(tab.id, station.id) }} accessibilityLabel={`Start ticket, ${label}`} />
+              <Button label="Start" icon={(p) => <Flame {...p} />} variant="primary" size="xl" block onPress={() => { startTicket(tab.id, station.id) }} accessibilityLabel={`Start, ${label}`} />
             ))}
-          {lowHeld !== undefined && <Button label={`Fire course ${lowHeld}`} variant="secondary" size="lg" block onPress={() => { haptic.commit(); fireCourse(tab.id) }} accessibilityLabel={`Fire course ${lowHeld}, ${label}`} />}
+          {lowHeld !== undefined && <Button label="Cook next" icon={(p) => <ChefHat {...p} />} variant="secondary" size="lg" block onPress={() => { fireCourse(tab.id) }} accessibilityLabel={`Cook next round, ${label}`} />}
           <View style={{ flexDirection: 'row', gap: space[2], justifyContent: 'flex-end' }}>
             <IconButton icon={(p) => <ChevronUp {...p} />} label={`Move ${label} up`} size={56} onPress={first ? undefined : () => moveTicket(station.id, tab.id, -1)} tone={first ? c['ink-faint'] : undefined} />
             <IconButton icon={(p) => <ChevronDown {...p} />} label={`Move ${label} down`} size={56} onPress={last ? undefined : () => moveTicket(station.id, tab.id, 1)} tone={last ? c['ink-faint'] : undefined} />

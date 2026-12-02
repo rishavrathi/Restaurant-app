@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { router } from 'expo-router'
-import { ArrowRight, ArrowUpRight, UtensilsCrossed } from '@/components/icons'
+import { ArrowUpRight, UtensilsCrossed } from '@/components/icons'
 import { cancelBooking, dietOk, fmtDateLong, fmtTime, joinWait, leaveWait, setPreorder, userBookings, userWait, waitPosition, type Booking } from '@resto/core'
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Button, ConfirmSheet, Field, Food, Press, Row, SearchInput, Section, Sheet, Status, Stepper, T, toast } from '@/components'
 import { useUser } from '@/lib/session'
-import { haptic, useTick } from '@/lib/hooks'
+import { useTick } from '@/lib/hooks'
 import { UserScreen } from '@/views/user/head'
 import { Carousel, Ring, Wheel } from '@/views/user/kit'
+import { BookForm } from '@/views/user/book-form'
 
 const STATUS: Record<Booking['status'], [string, string]> = { requested: ['Waiting to confirm', 'status-reserved'], confirmed: ['Confirmed', 'success'], arrived: ['Arrived', 'status-seated'], seated: ['Seated', 'status-seated'], cancelled: ['Cancelled', 'danger'], no_show: ['Missed', 'danger'] }
 
@@ -22,6 +23,7 @@ export default function Visit() {
   const [cancel, setCancel] = useState<Booking>()
   const [pre, setPre] = useState<Booking>()
   const [event, setEvent] = useState(0)
+  const [booked, setBooked] = useState(0)
   useTick(15_000)
   if (!user) return null
   const now = new Date().toISOString()
@@ -36,15 +38,9 @@ export default function Visit() {
   const call = () => Linking.openURL(`tel:${s.settings.phone.replace(/[^\d+]/g, '')}`).catch(() => toast(`This device cannot call. The number is ${s.settings.phone}.`, { tone: 'danger' }))
   return (
     <UserScreen title="Visit">
-      <Press onPress={() => router.push('/user/book')} scale={0.98} accessibilityLabel="Book a table. No deposit, pay at the table as usual." style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, paddingLeft: 20, borderRadius: radius.lg, backgroundColor: c.surface }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <T v="headlineS">Book a table</T>
-          <T v="bodyS" c="ink-muted">Pick a day, a time and how many. No deposit.</T>
-        </View>
-        <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
-          <ArrowRight size={22} color={c.canvas} />
-        </View>
-      </Press>
+      <Section title="Book a table">
+        <BookForm key={booked} onBooked={() => setBooked((n) => n + 1)} />
+      </Section>
 
       {upcoming.length ? (
         <Section title="Your bookings">
@@ -96,7 +92,7 @@ export default function Visit() {
             <T v="bodyS" c="ink-muted" align="center">{waiting ? `${waiting} ${waiting === 1 ? 'party is' : 'parties are'} waiting now. How many of you?` : 'No queue right now. How many of you?'}</T>
             <Wheel horizontal size={64} label="Party size" values={Array.from({ length: 20 }, (_, i) => i + 1)} value={party} onChange={setParty} render={(p, on) => <T v={on ? 'displayM' : 'title'} c={on ? 'ink' : 'ink-muted'} tabular style={{ height: 72, lineHeight: 72 }}>{p}</T>} />
             <View style={{ paddingHorizontal: 16 }}>
-              <Button block size="lg" variant="primary" label={`Join the waitlist for ${party}`} style={{ borderRadius: radius.pill }} onPress={() => { const r = joinWait(party); if (r.ok) haptic.success(); toast(r.msg, { tone: r.ok ? 'success' : 'danger' }) }} />
+              <Button block size="lg" variant="primary" label={`Join the waitlist for ${party}`} style={{ borderRadius: radius.pill }} onPress={() => { const r = joinWait(party); toast(r.msg, { tone: r.ok ? 'success' : 'danger' }) }} />
             </View>
           </View>
         )}

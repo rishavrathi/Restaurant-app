@@ -1,20 +1,18 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useStore, mins, stateWord, stateToken, tableAllergy } from '@resto/core'
-import { TriangleAlert } from '@/components/icons'
-import { useTheme } from '@/theme'
-import { Grid, Screen, Segmented, Status, TableTile, T } from '@/components'
+import { Screen, Segmented, Status, T } from '@/components'
 import { AdminActions } from '@/components/admin'
 import { useTick } from '@/lib/hooks'
 import { ManageTables } from '@/views/admin/floor/manage'
 import { REQ_LABEL, TableSheet } from '@/views/admin/floor/detail'
+import { IsoFloor } from '@/views/admin/floor/iso'
 
 const LIVE = ['seated', 'ordered', 'served', 'bill_requested']
 
 export default function Floor() {
   useTick()
   const s = useStore()
-  const { c } = useTheme()
   const [area, setArea] = useState(s.areas[0]?.id ?? '')
   const [sel, setSel] = useState<string | null>(null)
   const cur = s.areas.find((a) => a.id === area) ?? s.areas[0]
@@ -42,27 +40,13 @@ export default function Floor() {
         <T v="caption" c="ink-muted" tabular>{`${seated} of ${seats} seats taken · ${tables.length} tables`}</T>
       </View>
 
-      <Grid min={150}>
-        {tables.map((t) => (
-          <TableTile
-            key={t.id}
-            table={t}
-            selected={sel === t.id}
-            timer={LIVE.includes(t.state) && t.seatedAt ? mins(t.seatedAt) : undefined}
-            requestLabel={t.request && !t.request.acked ? REQ_LABEL[t.request.kind] : undefined}
-            onPress={() => setSel(t.id)}
-            foot={(() => {
-              const allergy = tableAllergy(s, t.id)
-              return allergy ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }} accessibilityLabel={allergy}>
-                  <TriangleAlert size={14} color={c.danger} />
-                  <T v="bodyS" c="danger" numberOfLines={1} style={{ flexShrink: 1 }}>{allergy.replace('Allergy: ', '')}</T>
-                </View>
-              ) : undefined
-            })()}
-          />
-        ))}
-      </Grid>
+      <IsoFloor
+        tables={tables}
+        selected={sel}
+        onPick={setSel}
+        badge={(t) => (t.request && !t.request.acked ? REQ_LABEL[t.request.kind] : undefined)}
+        label={(t) => [t.guests ? `${t.guests} guests` : `${t.seats} seats`, LIVE.includes(t.state) && t.seatedAt ? mins(t.seatedAt) : '', tableAllergy(s, t.id) ?? ''].filter(Boolean).join(', ')}
+      />
 
       <ManageTables />
 

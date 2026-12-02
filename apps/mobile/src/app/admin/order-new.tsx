@@ -7,7 +7,6 @@ import { channelLabel, placeOrder, useStore } from '@resto/core'
 import type { Channel, MenuItem } from '@resto/core'
 import { Button, Chip, Diet, Empty, IconButton, Input, Press, Screen, SearchInput, Segmented, Select, Sheet, Spice, Stepper, T, toast } from '@/components'
 import { useTheme } from '@/theme'
-import { haptic } from '@/lib/hooks'
 import { useMoney } from '@/lib/money'
 import { ItemSheet, type Picked } from '@/views/admin/orders/item-sheet'
 
@@ -53,7 +52,6 @@ export default function OrderNew() {
       guests: channel === 'dine_in' ? guests : undefined,
       lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty, mods: l.mods, extra: l.extra, note: l.note, course: l.course })),
     })
-    haptic.success()
     toast(`Order #${no} sent to the kitchen.`)
     router.back()
   }

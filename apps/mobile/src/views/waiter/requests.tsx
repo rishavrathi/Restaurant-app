@@ -4,7 +4,7 @@ import { IconTile, REQUEST } from '@/components/admin'
 import { ackRequest, since as ago, useStore, type GuestRequestKind } from '@resto/core'
 import { Button, Card, Empty, T } from '@/components'
 import { toast } from '@/components/overlay'
-import { haptic, useTick } from '@/lib/hooks'
+import { useTick } from '@/lib/hooks'
 import { WaiterScreen } from './head'
 
 
@@ -31,9 +31,9 @@ export function Requests() {
                     </View>
                   </View>
                   {r.acked ? (
-                    <Button size="lg" variant="secondary" block label="Close" icon={(p) => <Check {...p} />} accessibilityLabel={`Close request at Table ${t.label}`} onPress={() => { ackRequest(t.id, true); haptic.success(); toast(`Request at Table ${t.label} closed.`) }} />
+                    <Button size="lg" variant="secondary" block label="Close" icon={(p) => <Check {...p} />} accessibilityLabel={`Close request at Table ${t.label}`} onPress={() => { ackRequest(t.id, true); toast(`Request at Table ${t.label} closed.`) }} />
                   ) : (
-                    <Button size="lg" variant="primary" block label="Acknowledge" accessibilityLabel={`Acknowledge request at Table ${t.label}`} onPress={() => { ackRequest(t.id); haptic.light(); toast(`Request at Table ${t.label} acknowledged.`) }} />
+                    <Button size="lg" variant="primary" block label="Acknowledge" accessibilityLabel={`Acknowledge request at Table ${t.label}`} onPress={() => { ackRequest(t.id); toast(`Request at Table ${t.label} acknowledged.`) }} />
                   )}
                 </View>
               </Card>

@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { router } from 'expo-router'
 import { Plus, SlidersHorizontal, X } from '@/components/icons'
 import { channelLabel, useStore } from '@resto/core'
 import type { Channel } from '@resto/core'
 import { AdminActions, Fab } from '@/components/admin'
-import { Card, Chip, Empty, Row, Screen, SearchInput, Sheet, T } from '@/components'
+import { Card, Chip, Empty, Row, Rail, Screen, SearchInput, Sheet, T } from '@/components'
 import { useTheme } from '@/theme'
-import { useLayout, useTick } from '@/lib/hooks'
+import { useTick } from '@/lib/hooks'
 import { OrderCard } from '@/views/admin/orders/order-card'
 import { Requests } from '@/views/admin/orders/requests'
 import { stage, type Stage } from '@/views/admin/orders/shared'
@@ -27,7 +27,6 @@ export default function Orders() {
   useTick()
   const s = useStore()
   const { c } = useTheme()
-  const { gutter } = useLayout()
   const [view, setView] = useState<View_>('all')
   const [channel, setChannel] = useState<'all' | Channel>('all')
   const [q, setQ] = useState('')
@@ -47,7 +46,7 @@ export default function Orders() {
   return (
     <Screen title="Orders" actions={<AdminActions />} fab={<Fab label="New order" icon={Plus} onPress={() => router.push('/admin/order-new')} />} swipe={{ prev: () => move(-1), next: () => move(1) }}>
       {view !== 'requests' ? <SearchInput value={q} onChange={setQ} placeholder="Search table, order number or dish" /> : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: gutter }}>
+      <Rail bleed>
         {VIEWS.map((v) => (
           <Chip key={v.value} radio label={v.label} count={count(v.value)} selected={view === v.value} onPress={() => setView(v.value)} />
         ))}
@@ -58,7 +57,7 @@ export default function Orders() {
           icon={channel === 'all' ? <SlidersHorizontal size={16} color={c.ink} /> : <X size={16} color={c.canvas} />}
           onPress={() => (channel === 'all' ? setFilters(true) : setChannel('all'))}
         />
-      </ScrollView>
+      </Rail>
       {view === 'requests' ? (
         <Requests />
       ) : open.length === 0 ? (

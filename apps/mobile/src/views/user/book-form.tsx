@@ -1,13 +1,14 @@
-import { useMemo, useState } from 'react'
-import { ScrollView, View } from 'react-native'
-import { AppWindow, Moon, Shuffle, Sun, Trees } from '@/components/icons'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AccessibilityInfo, Modal, View } from 'react-native'
+import Animated, { Easing, FadeIn, FadeInDown, ZoomIn, useReducedMotion } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { AppWindow, Check, Moon, Shuffle, Sun, Trees } from '@/components/icons'
 import { bookTable, fmtDateLong, fmtTime, fmtWeekday, SEATING, type Seating } from '@resto/core'
 import { radius, touch } from '@resto/tokens'
 import { useTheme } from '@/theme'
-import { Banner, Chip, Field, Food, Input, Press, SlideAction, Stepper, T, toast } from '@/components'
+import { Banner, Button, Chip, Field, Food, Input, Press, Rail, Segmented, SlideAction, Stepper, T, toast } from '@/components'
 import { useUser } from '@/lib/session'
-import { useLayout } from '@/lib/hooks'
-import { monthDayLabel } from '@/views/user/kit'
+import { monthDayLabel, Wheel } from '@/views/user/kit'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const SEAT_ICON: Record<Seating, typeof Sun> = { any: Shuffle, window: AppWindow, outdoor: Trees, rooftop: Sun, quiet: Moon }
@@ -40,8 +41,6 @@ function Label({ children, aside }: { children: string; aside?: string }) {
 export function BookForm({ special, onBooked }: { special?: string; onBooked: () => void }) {
   const { s, user } = useUser()
   const { c } = useTheme()
-  const { width, gutter } = useLayout()
-  const cell = (width - gutter * 2 - 24) / 4
   const sp = s.specials.find((x) => x.id === special)
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => {
     const d = new Date()
@@ -56,36 +55,24 @@ export function BookForm({ special, onBooked }: { special?: string; onBooked: ()
   const [seating, setSeating] = useState<Seating>(user?.seating ?? 'any')
   const [occasion, setOccasion] = useState('')
   const [note, setNote] = useState('')
+  const [period, setPeriod] = useState<'lunch' | 'dinner'>('dinner')
+  const [done, setDone] = useState<string>()
   if (!user) return null
   const picked = days[day]!
   const remember = user.occasions.filter((o) => o.date === `${pad(picked.getMonth() + 1)}-${pad(picked.getDate())}`)
-  const when = sp ? sp.at : at
   const lunch = times.filter((x) => new Date(x).getHours() < 16)
   const dinner = times.filter((x) => new Date(x).getHours() >= 16)
+  const part = period === 'lunch' ? (lunch.length ? 'lunch' : 'dinner') : dinner.length ? 'dinner' : 'lunch'
+  const list = part === 'lunch' ? lunch : dinner
+  const slot = at && list.includes(at) ? at : list[0]
+  const when = sp ? sp.at : slot
   const summary = when ? `${fmtWeekday(when)} ${fmtTime(when)} · ${party}` : ''
 
   const submit = () => {
     const r = bookTable({ at: when!, party, seating, occasion: occasion || undefined, note: note.trim() || undefined, specialId: sp?.id })
     if (!r.ok) return toast(r.msg, { tone: 'danger' })
-    toast(r.msg)
-    setTimeout(onBooked, 700)
+    setDone(`${fmtDateLong(when!)}, ${fmtTime(when!)} · ${party} ${party === 1 ? 'guest' : 'guests'}`)
   }
-
-  const slot = (x: string) => {
-    const on = at === x
-    return (
-      <Press key={x} onPress={() => { setAt(x) }} scale={0.97} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={fmtTime(x)} style={{ width: cell, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.surface, borderWidth: 1, borderColor: on ? c.accent : c.line }}>
-        <T v="bodySM" color={on ? c['on-accent'] : c.ink} tabular>{fmtTime(x)}</T>
-      </Press>
-    )
-  }
-  const row = (label: string, list: string[]) =>
-    list.length ? (
-      <View style={{ gap: 8 }}>
-        <T v="caption" c="ink-muted">{label}</T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map(slot)}</View>
-      </View>
-    ) : null
 
   return (
     <View style={{ gap: 28 }}>
@@ -97,7 +84,7 @@ export function BookForm({ special, onBooked }: { special?: string; onBooked: ()
       ) : (
         <View style={{ gap: 16 }}>
           <Label aside={MON[picked.getMonth()]}>When</Label>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ gap: 8, paddingHorizontal: gutter }}>
+          <Rail bleed label="Day">
             {days.map((d, i) => {
               const on = day === i
               return (
@@ -107,12 +94,25 @@ export function BookForm({ special, onBooked }: { special?: string; onBooked: ()
                 </Press>
               )
             })}
-          </ScrollView>
+          </Rail>
           {times.length ? (
-            <>
-              {row('Lunch', lunch)}
-              {row('Dinner', dinner)}
-            </>
+            <View style={{ gap: 12 }}>
+              {lunch.length && dinner.length ? <Segmented block label="Meal" value={part} onChange={setPeriod} items={[{ value: 'lunch', label: 'Lunch', count: lunch.length }, { value: 'dinner', label: 'Dinner', count: dinner.length }]} /> : null}
+              <Wheel
+                key={`${day}-${part}`}
+                horizontal
+                size={84}
+                label="Time"
+                values={list}
+                value={slot!}
+                onChange={setAt}
+                render={(v, on) => (
+                  <View style={{ height: 56, justifyContent: 'center' }}>
+                    <T v={on ? 'title' : 'bodySM'} c={on ? 'ink' : 'ink-muted'} tabular numberOfLines={1}>{fmtTime(v)}</T>
+                  </View>
+                )}
+              />
+            </View>
           ) : (
             <Banner body="No times left that day. Pick another." />
           )}
@@ -151,7 +151,49 @@ export function BookForm({ special, onBooked }: { special?: string; onBooked: ()
       <Field label="Note">
         <Input value={note} onChangeText={setNote} placeholder="High chair, wheelchair access, a cake" accessibilityLabel="Note" />
       </Field>
+      <Booked summary={done} onDone={onBooked} />
       <SlideAction height={64} label={`Slide to book · ${summary}`} doneLabel="Table booked" disabled={!when} disabledLabel="Pick a time first" onCommit={submit} />
     </View>
+  )
+}
+
+function Booked({ summary, onDone }: { summary?: string; onDone: () => void }) {
+  const { c } = useTheme()
+  const insets = useSafeAreaInsets()
+  const reduced = useReducedMotion()
+  const ease = Easing.bezier(0.23, 1, 0.32, 1)
+  const fired = useRef(false)
+  const doneRef = useRef(onDone)
+  useEffect(() => {
+    doneRef.current = onDone
+  })
+  const finish = () => {
+    if (fired.current) return
+    fired.current = true
+    doneRef.current()
+  }
+  useEffect(() => {
+    if (!summary) return
+    fired.current = false
+    AccessibilityInfo.announceForAccessibility(`Table booked. ${summary}`)
+    const t = setTimeout(finish, 2400)
+    return () => clearTimeout(t)
+  }, [summary])
+  return (
+    <Modal visible={!!summary} transparent={false} animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={finish}>
+      <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: c.canvas, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, paddingTop: insets.top, paddingBottom: insets.bottom + 24, gap: 20 }}>
+        <Animated.View entering={reduced ? undefined : ZoomIn.springify().damping(14).stiffness(180)} style={{ width: 112, height: 112, borderRadius: 56, backgroundColor: c.success, alignItems: 'center', justifyContent: 'center' }}>
+          <Check size={56} color={c.canvas} strokeWidth={3} />
+        </Animated.View>
+        <Animated.View entering={reduced ? undefined : FadeInDown.delay(120).duration(260).easing(ease)} style={{ alignItems: 'center', gap: 8 }}>
+          <T v="headline" align="center" accessibilityRole="header">Table booked</T>
+          {summary ? <T v="body" align="center" tabular>{summary}</T> : null}
+          <T v="bodyS" c="ink-muted" align="center">Puzzles confirms it by email.</T>
+        </Animated.View>
+        <Animated.View entering={reduced ? undefined : FadeIn.delay(260).duration(200)} style={{ alignSelf: 'stretch' }}>
+          <Button block variant="primary" label="See your booking" onPress={finish} />
+        </Animated.View>
+      </View>
+    </Modal>
   )
 }

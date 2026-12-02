@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { channelLabel, fmtTime, isToday, tabTotals, useStore } from '@resto/core'
 import { AdminActions } from '@/components/admin'
-import { Card, Chip, Empty, ListCard, Row, Screen, SearchInput, Status, T } from '@/components'
-import { useLayout } from '@/lib/hooks'
+import { Card, Chip, Empty, ListCard, Row, Rail, Screen, SearchInput, Status, T } from '@/components'
 import { useMoney } from '@/lib/money'
 import { STATUS } from '@/views/admin/bills/shared'
 
@@ -16,7 +15,6 @@ const VIEWS = [
 
 export default function Bills() {
   const s = useStore()
-  const { gutter } = useLayout()
   const { m } = useMoney()
   const [view, setView] = useState<'open' | 'paid' | 'credit'>('open')
   const [q, setQ] = useState('')
@@ -41,11 +39,11 @@ export default function Bills() {
   return (
     <Screen title="Bills" actions={<AdminActions />} swipe={{ prev: () => move(-1), next: () => move(1) }}>
       <SearchInput value={q} onChange={setQ} placeholder="Bill number, table or name" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: gutter }}>
+      <Rail bleed>
         {VIEWS.map((v) => (
           <Chip key={v.value} radio label={v.label} count={lists[v.value].length} selected={view === v.value} onPress={() => setView(v.value)} />
         ))}
-      </ScrollView>
+      </Rail>
       {view === 'paid' && lists.paid.length > 0 ? <T v="caption" c="ink-muted">{`${m(paidSum)} taken today. A paid bill never changes; corrections become credit notes.`}</T> : null}
       {list.length === 0 ? (
         <Card>

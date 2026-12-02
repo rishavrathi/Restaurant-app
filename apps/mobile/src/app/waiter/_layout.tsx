@@ -12,7 +12,7 @@ export default function WaiterLayout() {
   const ready = readyToDeliver(s).length
   const asks = s.tables.filter((t) => t.request && !t.request.acked).length
   return (
-    <Tabs tabBar={(p) => <BottomBar {...p} urgent={['requests']} />} screenOptions={{ headerShown: false, animation: 'fade', sceneStyle: { backgroundColor: c.canvas } }}>
+    <Tabs tabBar={(p) => <BottomBar {...p} urgent={['requests']} />} screenOptions={{ headerShown: false, animation: 'fade', freezeOnBlur: true, sceneStyle: { backgroundColor: c.canvas } }}>
       <Tabs.Screen name="index" options={{ title: 'Deliver', tabBarBadge: ready || undefined, tabBarAccessibilityLabel: ready ? `Deliver, ${ready} ready` : 'Deliver', tabBarIcon: tabIcon(HandPlatter) }} />
       <Tabs.Screen name="requests" options={{ title: 'Requests', tabBarBadge: asks || undefined, tabBarAccessibilityLabel: asks ? `Requests, ${asks} waiting` : 'Requests', tabBarIcon: tabIcon(ConciergeBell) }} />
       <Tabs.Screen name="tables" options={{ title: 'Tables', tabBarIcon: tabIcon(LayoutGrid) }} />

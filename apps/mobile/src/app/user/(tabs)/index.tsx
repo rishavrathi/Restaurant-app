@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View, ScrollView } from 'react-native'
 import Animated, { Easing, FadeInDown } from 'react-native-reanimated'
 import { router } from 'expo-router'
@@ -24,6 +24,10 @@ export default function UserHome() {
   const { s, user } = useUser()
   const { c } = useTheme()
   useTick()
+  useEffect(() => {
+    const t = setTimeout(() => router.prefetch('/user/menu'), 2600)
+    return () => clearTimeout(t)
+  }, [])
   if (!user) return null
   const first = user.name.split(' ')[0]
   const orders = activeOrders(s, user)
@@ -221,9 +225,9 @@ function QuickTile({ icon, label, sub, onPress }: { icon: React.ReactNode; label
   return (
     <Press onPress={onPress} accessibilityLabel={`${label}, ${sub}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, padding: 14, gap: 12 }}>
       {icon}
-      <View>
-        <T v="bodySM">{label}</T>
-        <T v="caption" c="ink-muted">{sub}</T>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T v="bodySM" numberOfLines={1}>{label}</T>
+        <T v="caption" c="ink-muted" numberOfLines={1}>{sub}</T>
       </View>
     </Press>
   )

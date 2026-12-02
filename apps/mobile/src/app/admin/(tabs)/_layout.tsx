@@ -14,7 +14,7 @@ export default function AdminTabs() {
   const bills = s.tables.filter((t) => t.state === 'bill_requested').length
   const approvals = s.approvals.filter((a) => a.status === 'pending').length
   return (
-    <Tabs tabBar={(p) => <BottomBar {...p} urgent={['floor']} />} screenOptions={{ headerShown: false, animation: 'fade', sceneStyle: { backgroundColor: c.canvas } }}>
+    <Tabs tabBar={(p) => <BottomBar {...p} urgent={['floor']} />} screenOptions={{ headerShown: false, animation: 'fade', freezeOnBlur: true, sceneStyle: { backgroundColor: c.canvas } }}>
       <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: tabIcon(Home) }} />
       <Tabs.Screen name="floor" options={{ title: 'Floor', tabBarBadge: some(requests), tabBarAccessibilityLabel: requests ? `Floor, ${requests} guest ${requests === 1 ? 'request' : 'requests'}` : 'Floor', tabBarIcon: tabIcon(Armchair) }} />
       <Tabs.Screen name="orders" options={{ title: 'Orders', tabBarBadge: some(ready), tabBarAccessibilityLabel: ready ? `Orders, ${ready} ready to serve` : 'Orders', tabBarIcon: tabIcon(ClipboardList) }} />

@@ -15,7 +15,7 @@ export default function UserTabs() {
   const live = user ? activeOrders(s, user).length : 0
   const offers = user ? unseenOffers(user) : 0
   return (
-    <Tabs tabBar={(p) => <BottomBar {...p} />} screenOptions={{ headerShown: false, animation: 'fade', sceneStyle: { backgroundColor: c.canvas } }}>
+    <Tabs tabBar={(p) => <BottomBar {...p} />} screenOptions={{ headerShown: false, animation: 'fade', freezeOnBlur: true, sceneStyle: { backgroundColor: c.canvas } }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarBadge: some(offers), tabBarAccessibilityLabel: offers ? `Home, ${offers} new offers` : 'Home', tabBarIcon: tabIcon(Home) }} />
       <Tabs.Screen name="menu" options={{ title: 'Menu', tabBarBadge: some(cart), tabBarAccessibilityLabel: cart ? `Menu, ${cart} in your order` : 'Menu', tabBarIcon: tabIcon(UtensilsCrossed) }} />
       <Tabs.Screen name="orders" options={{ title: 'Orders', tabBarBadge: some(live), tabBarAccessibilityLabel: live ? `Orders, ${live} live` : 'Orders', tabBarIcon: tabIcon(Receipt) }} />

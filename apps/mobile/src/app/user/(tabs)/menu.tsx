@@ -6,12 +6,11 @@ import { Check, Clock, Heart, Minus, Plus, ShoppingBag, TriangleAlert } from '@/
 import { allergensIn, ALLERGENS, avoidsIn, dietOk, DIETS, draftTotal, saveCustom, toggleFavourite, type MenuItem, type ModGroup } from '@resto/core'
 import { radius, touch } from '@resto/tokens'
 import { useTheme } from '@/theme'
-import { Banner, Chip, Diet, Empty, Food, Input, Press, SearchInput, Sheet, Spice, Switch, T } from '@/components'
-import Svg, { Circle } from 'react-native-svg'
+import { Banner, Chip, Diet, Empty, Food, Input, Press, Rail, SearchInput, Sheet, Spice, Switch, T } from '@/components'
 import { useUser } from '@/lib/session'
 import { cart, useCart } from '@/lib/cart'
 import { useMoney } from '@/lib/money'
-import { haptic, useLayout } from '@/lib/hooks'
+import { haptic, mix } from '@/lib/hooks'
 import { UserScreen } from '@/views/user/head'
 
 const ease = Easing.bezier(0.23, 1, 0.32, 1)
@@ -41,6 +40,13 @@ export default function UserMenu() {
     const liked = user?.likes ?? []
     return [...s.categories].sort((a, b) => Number(liked.includes(b.id)) - Number(liked.includes(a.id)) || a.order - b.order)
   }, [s.categories, user?.likes])
+  const total = s.menu.length
+  const [limit, setLimit] = useState(8)
+  useEffect(() => {
+    if (limit >= total) return
+    const t = setTimeout(() => setLimit((l) => l + 16), 32)
+    return () => clearTimeout(t)
+  }, [limit, total])
   const required = useMemo(() => new Set(s.modGroups.filter((g: ModGroup) => g.min > 0).map((g) => g.id)), [s.modGroups])
   if (!user) return null
 
@@ -54,7 +60,9 @@ export default function UserMenu() {
     return true
   })
   const groups = cats.map((x) => ({ cat: x, items: list.filter((it) => it.categoryId === x.id) })).filter((g) => g.items.length)
-  const shown = cat ? groups.filter((g) => g.cat.id === cat) : groups
+  const all = cat ? groups.filter((g) => g.cat.id === cat) : groups
+  let room = limit
+  const shown = all.map((g) => { const items = g.items.slice(0, Math.max(0, room)); room -= items.length; return { ...g, items } }).filter((g) => g.items.length)
   const count = lines.reduce((a, l) => a + l.qty, 0)
   const needs = (it: MenuItem) => it.modGroupIds.some((g) => required.has(g)) || allergensIn(it, user).length > 0
   const dish = (it: MenuItem, i: number) => <DishRow key={it.id} item={it} index={i} fav={user.favourites.includes(it.id)} allergic={allergensIn(it, user).length > 0} sheet={needs(it)} onOpen={setOpen} />
@@ -85,7 +93,7 @@ export default function UserMenu() {
 
       {user.allergies.length ? <Banner body={`Dishes with ${user.allergies.map((a) => ALLERGENS[a].toLowerCase()).join(', ')} show a warning. Tell your server about a serious allergy too.`} /> : null}
 
-      {!shown.length ? (
+      {!all.length ? (
         <Empty art="plate" title="Nothing matches" body="Clear the search or pick another filter to see more dishes." />
       ) : (
         shown.map((g) => (
@@ -110,11 +118,10 @@ function Heading({ title, n }: { title: string; n: number }) {
 }
 
 function Chips<V extends string>({ items, value, onChange, label }: { items: { value: V; label: string }[]; value: V; onChange: (v: V) => void; label: string }) {
-  const { gutter } = useLayout()
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ paddingHorizontal: gutter, gap: 8 }} accessibilityRole="tablist" accessibilityLabel={label}>
+    <Rail bleed role="tablist" label={label}>
       {items.map((x) => <Chip key={x.value} radio label={x.label} selected={value === x.value} onPress={() => onChange(x.value)} />)}
-    </ScrollView>
+    </Rail>
   )
 }
 
@@ -127,10 +134,7 @@ const DishRow = memo(function DishRow({ item, index, fav, allergic, sheet, onOpe
   const out = !item.available
   const media = (
     <View style={{ width: 120, alignItems: 'center', opacity: out ? 0.4 : 1 }}>
-      <View style={{ width: 120, height: 120, borderRadius: 60, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
-        <Svg width={120} height={120} style={{ position: 'absolute' }}>
-          <Circle cx={60} cy={60} r={60} fill={pop} fillOpacity={0.16} />
-        </Svg>
+      <View style={{ width: 120, height: 120, borderRadius: 60, overflow: 'hidden', backgroundColor: mix(pop, c.surface, 0.16), borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
         <Food name={item.name} art={item.art} size={116} />
       </View>
       {fav ? <View style={{ position: 'absolute', top: 2, right: 2, width: 26, height: 26, borderRadius: 13, backgroundColor: c.canvas, alignItems: 'center', justifyContent: 'center' }}><Heart size={13} color={c.accent} fill={c.accent} /></View> : null}

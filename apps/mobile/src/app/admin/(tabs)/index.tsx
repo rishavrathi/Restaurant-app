@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { useStore, tabTotals, me, isOwner, expectedCash, methodLabel, stateWord, stateToken, payTone, todayClearance, fmtDateLong, fmtTime, mins, dueText, since, daysFrom, hourLabel, dashboard, pctChange, PAY_METHODS } from '@resto/core'
@@ -22,12 +22,22 @@ function Disc({ tone, children }: { tone?: string; children: ReactNode }) {
   return <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: col, alignItems: 'center', justifyContent: 'center' }}>{children}</View>
 }
 
+function Sales({ value }: { value: number }) {
+  const { m } = useMoney()
+  const v = useCountUp(value)
+  return <T v="displayL" numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`Sales today ${m(value)}`}>{m(v)}</T>
+}
+
 function Pair({ children }: { children: ReactNode[] }) {
   return <View style={{ flexDirection: 'row', gap: 12 }}>{children}</View>
 }
 
 export default function Dashboard() {
   const now = useNow()
+  useEffect(() => {
+    const t = setTimeout(() => router.prefetch('/admin/floor'), 2600)
+    return () => clearTimeout(t)
+  }, [])
   const s = useStore()
   const { c } = useTheme()
   const toneOf = useTone()
@@ -37,7 +47,6 @@ export default function Dashboard() {
   const owner = isOwner(s)
   const d = dashboard(s, now)
   const { t, lastWeek, lastDay, openHours, avgBill, lastAvg, chart, prevChart, labels, sum30, sumPrev, nowH, live, guestsIn, pending, attention, shift, dueSoon, dueTotal, overdue, recvTotal, low, top } = d
-  const animated = useCountUp(t.sales)
   const pace = (v: number) => v * d.pace
   const buckets = [
     { label: 'Under 30 days', value: d.aging[0], color: c['pop-mint'] },
@@ -75,7 +84,7 @@ export default function Dashboard() {
             <IconDisc icon={Banknote} token="accent" size={34} />
             <T v="statLabel" c="ink-muted">Sales today</T>
           </View>
-          <T v="displayL" numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`Sales today ${m(t.sales)}`}>{m(animated)}</T>
+          <Sales value={t.sales} />
           <View style={{ gap: 6 }}>
             {lastWeek ? <Delta value={pctChange(t.sales, pace(lastWeek.sales))} vs={`vs last ${lastDay} at this hour`} /> : null}
             <Delta value={pctChange(sum30, sumPrev)} vs="vs the 30 days before" />

@@ -1,11 +1,12 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, View, type PressableProps, type StyleProp, type ViewStyle, type LayoutChangeEvent } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type PressableProps, type StyleProp, type ViewStyle, type LayoutChangeEvent } from 'react-native'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import Animated, { FadeIn, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, Easing } from 'react-native-reanimated'
 import { Check, Minus, Plus } from '@/components/icons'
 import { duration, ease, pressScale, radius, touch, size as fs } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { T } from './text'
-import { alpha, mix } from '@/lib/hooks'
+import { alpha, mix, useLayout } from '@/lib/hooks'
 
 const crisp = { damping: 40, stiffness: 400, mass: 1 }
 
@@ -139,6 +140,57 @@ export function Switch({ value, onChange, label, disabled }: { value: boolean; o
   )
 }
 
+function Fade({ side, color }: { side: 'left' | 'right'; color: string }) {
+  const id = `fade-${side}`
+  return (
+    <Svg pointerEvents="none" width={32} height="100%" style={{ position: 'absolute', top: 0, bottom: 0, [side]: 0 }}>
+      <Defs>
+        <LinearGradient id={id} x1={side === 'left' ? 0 : 1} y1={0} x2={side === 'left' ? 1 : 0} y2={0}>
+          <Stop offset={0} stopColor={color} stopOpacity={1} />
+          <Stop offset={1} stopColor={color} stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  )
+}
+
+export function Rail({ children, label, bleed, fade, gap = 8, role }: { children: ReactNode; label?: string; bleed?: boolean; fade?: string; gap?: number; role?: 'tablist' }) {
+  const { c } = useTheme()
+  const { gutter } = useLayout()
+  const [edge, setEdge] = useState({ l: false, r: false })
+  const [box, setBox] = useState(0)
+  const [inner, setInner] = useState(0)
+  const pad = bleed ? gutter : 0
+  const update = (x: number, w = box, cw = inner) => {
+    const l = x > 2
+    const r = cw - w - x > 2
+    if (l !== edge.l || r !== edge.r) setEdge({ l, r })
+  }
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => update(e.nativeEvent.contentOffset.x)
+  const color = fade ?? c.canvas
+  return (
+    <View style={{ marginHorizontal: -pad }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={48}
+        onLayout={(e) => { const w = e.nativeEvent.layout.width; setBox(w); update(0, w, inner) }}
+        onContentSizeChange={(cw) => { setInner(cw); update(0, box, cw) }}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ gap, paddingHorizontal: pad }}
+        accessibilityRole={role}
+        accessibilityLabel={label}
+      >
+        {children}
+      </ScrollView>
+      {edge.l ? <Fade side="left" color={color} /> : null}
+      {edge.r ? <Fade side="right" color={color} /> : null}
+    </View>
+  )
+}
+
 export type SegItem<V extends string> = { value: V; label: string; count?: number }
 
 export function Segmented<V extends string>({ value, onChange, items, label, block, height = 48 }: { value: V; onChange: (v: V) => void; items: SegItem<V>[]; label: string; block?: boolean; height?: number }) {
@@ -166,7 +218,7 @@ export function Segmented<V extends string>({ value, onChange, items, label, blo
     })
   }
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEnabled={!block} contentContainerStyle={block ? { flexGrow: 1 } : undefined} style={{ flexGrow: 0 }}>
+    <SegWrap block={block}>
       <View accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: 'row', padding: 4, borderRadius: radius.pill, backgroundColor: c['surface-2'], borderWidth: 1, borderColor: c.line, flexGrow: block ? 1 : 0 }}>
         <Animated.View style={[{ position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: radius.pill, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }, thumb]} />
         {items.map((it, i) => {
@@ -187,8 +239,12 @@ export function Segmented<V extends string>({ value, onChange, items, label, blo
           )
         })}
       </View>
-    </ScrollView>
+    </SegWrap>
   )
+}
+
+function SegWrap({ block, children }: { block?: boolean; children: ReactNode }) {
+  return block ? <View>{children}</View> : <Rail>{children}</Rail>
 }
 
 export const Tabs = Segmented

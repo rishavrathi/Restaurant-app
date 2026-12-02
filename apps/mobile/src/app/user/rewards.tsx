@@ -93,13 +93,14 @@ export default function Rewards() {
         <Section title="This month">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {challenges.map((ch) => (
-              <View key={ch.id} accessible accessibilityLabel={`${ch.title}, ${ch.have} of ${ch.target}, ${ch.bonus} bonus points`} style={{ width: '30%', flexGrow: 1 }}>
-                <Ticket tone={ch.done ? 'pop-mint' : 'pop-butter'} style={{ flex: 1 }} stub={<T v="bodySM" align="center" c={ch.done ? 'success' : 'ink'} tabular>{ch.done ? 'Done' : `+${ch.bonus}`}</T>}>
-                  <View style={{ alignItems: 'center', gap: 8, marginHorizontal: -8 }}>
-                    <Ring value={ch.have / ch.target} size={64} stroke={7}>
-                      <T v="bodySM" tabular>{ch.have}/{ch.target}</T>
+              <View key={ch.id} accessible accessibilityLabel={`${ch.title}, ${ch.have} of ${ch.target}, ${ch.bonus} bonus points`} style={{ width: '100%' }}>
+                <Ticket tone={ch.done ? 'pop-mint' : 'pop-butter'}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+                    <Ring value={ch.have / ch.target} size={56} stroke={6}>
+                      <T v="caption" tabular>{ch.have}/{ch.target}</T>
                     </Ring>
-                    <T v="caption" align="center" numberOfLines={2}>{ch.title}</T>
+                    <T v="bodySM" numberOfLines={2} style={{ flex: 1, minWidth: 0 }}>{ch.title}</T>
+                    <T v="bodySM" c={ch.done ? 'success' : 'ink'} tabular numberOfLines={1}>{ch.done ? 'Done' : `+${ch.bonus}`}</T>
                   </View>
                 </Ticket>
               </View>

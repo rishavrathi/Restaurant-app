@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { ChevronUp, ShoppingBag, Trash2 } from '@/components/icons'
 import { computeBill } from '@resto/domain'
 import { channelLabel, placeOrder, useStore } from '@resto/core'
 import type { Channel, MenuItem } from '@resto/core'
-import { Button, Chip, Diet, Empty, IconButton, Input, Press, Screen, SearchInput, Segmented, Select, Sheet, Spice, Stepper, T, toast } from '@/components'
+import { Button, Chip, Diet, Empty, IconButton, Input, Press, Rail, Screen, SearchInput, Segmented, Select, Sheet, Spice, Stepper, T, toast } from '@/components'
 import { useTheme } from '@/theme'
 import { useMoney } from '@/lib/money'
 import { ItemSheet, type Picked } from '@/views/admin/orders/item-sheet'
@@ -83,10 +83,10 @@ export default function OrderNew() {
         <Input value={name} onChangeText={setName} placeholder={channel === 'phone' ? 'Caller name' : 'Guest name (optional)'} accessibilityLabel="Guest name" />
       )}
       <SearchInput value={q} onChange={setQ} placeholder="Search the menu" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 16 }} accessibilityLabel="Category">
+      <Rail bleed label="Category">
         <Chip label="All" selected={cat === 'all'} onPress={() => setCat('all')} />
         {[...s.categories].sort((a, b) => a.order - b.order).map((x) => <Chip key={x.id} label={x.name} selected={cat === x.id} onPress={() => setCat(x.id)} />)}
-      </ScrollView>
+      </Rail>
       <View>
         {items.map((x, i) => (
           <Press key={x.id} disabled={!x.available} scale={0.99} onPress={() => setPick(x)} accessibilityLabel={`Add ${x.name}, ${m(x.price)}${x.available ? '' : ', unavailable'}`} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i === items.length - 1 ? 0 : 1, borderBottomColor: c.line, opacity: x.available ? 1 : 0.45 }}>

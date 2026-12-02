@@ -133,7 +133,7 @@ export default function SignIn() {
       <Scribble />
       <View style={{ flex: 1, paddingBottom: kb }}>
         <ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={32} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 16, paddingBottom: kb ? 16 : insets.bottom + 24, paddingHorizontal: 24 }}>
-          <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 48 }, head]}>
+          <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, marginBottom: 32 }, head]}>
             {step === 'code' ? (
               <IconButton icon={(p) => <ArrowLeft {...p} />} label="Use a different email" onPress={back} />
             ) : (
@@ -141,20 +141,6 @@ export default function SignIn() {
                 <BrandMark size={28} />
                 <T v="cardTitle">{s.settings.restaurant}</T>
               </>
-            )}
-          </Animated.View>
-
-          <Animated.View style={[{ flex: 1, minHeight: kb ? 24 : 200, alignItems: 'center', justifyContent: 'center' }, hero]}>
-            {kb ? null : step === 'email' ? (
-              <Animated.View key="trio" entering={FadeIn.duration(400)} exiting={FadeOut.duration(160)} style={{ width: 260, height: 180, alignItems: 'center', justifyContent: 'center' }}>
-                <View style={{ position: 'absolute', left: 0, top: 44 }}><View style={{ transform: [{ rotate: '-12deg' }] }}><Food name="Chicken steam momo" size={112} /></View></View>
-                <View style={{ position: 'absolute', right: 0, top: 52 }}><View style={{ transform: [{ rotate: '10deg' }] }}><Food name="Thakali khana set, veg" size={108} /></View></View>
-                <View style={{ zIndex: 2 }}><Food name="Masala chiya" size={148} /></View>
-              </Animated.View>
-            ) : (
-              <Animated.View key="mail" entering={FadeIn.duration(240)} exiting={FadeOut.duration(160)} style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: c['accent-soft'], alignItems: 'center', justifyContent: 'center' }}>
-                <MailOpen size={52} color={c['accent-ink']} strokeWidth={1.6} />
-              </Animated.View>
             )}
           </Animated.View>
 
@@ -240,6 +226,20 @@ export default function SignIn() {
               </View>
             </Animated.View>
           )}
+          <Animated.View style={[{ flex: 1, minHeight: kb ? 0 : 200, alignItems: 'center', justifyContent: 'center' }, hero]}>
+            {kb ? null : step === 'email' ? (
+              <Animated.View key="trio" entering={FadeIn.duration(400)} exiting={FadeOut.duration(160)} style={{ width: 260, height: 180, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ position: 'absolute', left: 0, top: 44 }}><View style={{ transform: [{ rotate: '-12deg' }] }}><Food name="Chicken steam momo" size={112} /></View></View>
+                <View style={{ position: 'absolute', right: 0, top: 52 }}><View style={{ transform: [{ rotate: '10deg' }] }}><Food name="Thakali khana set, veg" size={108} /></View></View>
+                <View style={{ zIndex: 2 }}><Food name="Masala chiya" size={148} /></View>
+              </Animated.View>
+            ) : (
+              <Animated.View key="mail" entering={FadeIn.duration(240)} exiting={FadeOut.duration(160)} style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: c['accent-soft'], alignItems: 'center', justifyContent: 'center' }}>
+                <MailOpen size={52} color={c['accent-ink']} strokeWidth={1.6} />
+              </Animated.View>
+            )}
+          </Animated.View>
+
         </ScrollView>
       </View>
     </View>

@@ -232,7 +232,6 @@ export function HBars({ data, format, chunks = 24 }: { data: { label: string; va
 }
 
 export function Mix({ data, format }: { data: { label: string; value: number; color?: string }[]; format: (n: number) => string }) {
-  const { c } = useTheme()
   const palette = useMixColors()
   const total = Math.max(1, data.reduce((a, d) => a + d.value, 0))
   const color = (i: number) => data[i]?.color ?? palette[i % palette.length]!

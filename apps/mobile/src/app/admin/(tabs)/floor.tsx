@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { useStore, mins, stateWord, stateToken } from '@resto/core'
+import { useStore, mins, stateWord, stateToken, tableAllergy } from '@resto/core'
+import { TriangleAlert } from '@/components/icons'
+import { useTheme } from '@/theme'
 import { Grid, Screen, Segmented, Status, TableTile, T } from '@/components'
 import { AdminActions } from '@/components/admin'
 import { useTick } from '@/lib/hooks'
@@ -12,16 +14,23 @@ const LIVE = ['seated', 'ordered', 'served', 'bill_requested']
 export default function Floor() {
   useTick()
   const s = useStore()
+  const { c } = useTheme()
   const [area, setArea] = useState(s.areas[0]?.id ?? '')
   const [sel, setSel] = useState<string | null>(null)
-  const count = (st: string[]) => s.tables.filter((t) => st.includes(t.state)).length
   const cur = s.areas.find((a) => a.id === area) ?? s.areas[0]
   const tables = s.tables.filter((t) => t.areaId === cur?.id)
   const seated = tables.reduce((x, t) => x + (LIVE.includes(t.state) ? t.guests ?? 0 : 0), 0)
   const seats = tables.reduce((x, t) => x + t.seats, 0)
+  const moveArea = (d: number) => {
+    const n = s.areas[s.areas.findIndex((x) => x.id === cur?.id) + d]
+    if (n) {
+      setArea(n.id)
+      setSel(null)
+    }
+  }
 
   return (
-    <Screen title="Floor" sub={`${count(LIVE)} tables in use, ${count(['free'])} free, ${count(['reserved'])} held and ${count(['cleaning'])} being reset.`} actions={<AdminActions />}>
+    <Screen title="Floor" actions={<AdminActions />} swipe={{ prev: () => moveArea(-1), next: () => moveArea(1) }}>
       <Segmented label="Area" block value={cur?.id ?? ''} onChange={(v) => { setArea(v); setSel(null) }} items={s.areas.map((a) => ({ value: a.id, label: a.name, count: s.tables.filter((t) => t.areaId === a.id && t.state === 'free').length }))} />
 
       <View style={{ gap: 12 }}>
@@ -42,6 +51,15 @@ export default function Floor() {
             timer={LIVE.includes(t.state) && t.seatedAt ? mins(t.seatedAt) : undefined}
             requestLabel={t.request && !t.request.acked ? REQ_LABEL[t.request.kind] : undefined}
             onPress={() => setSel(t.id)}
+            foot={(() => {
+              const allergy = tableAllergy(s, t.id)
+              return allergy ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }} accessibilityLabel={allergy}>
+                  <TriangleAlert size={14} color={c.danger} />
+                  <T v="bodyS" c="danger" numberOfLines={1} style={{ flexShrink: 1 }}>{allergy.replace('Allergy: ', '')}</T>
+                </View>
+              ) : undefined
+            })()}
           />
         ))}
       </Grid>

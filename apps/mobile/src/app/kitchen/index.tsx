@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Droplets, ListChecks } from 'lucide-react-native'
+import { Droplets, ListChecks } from '@/components/icons'
 import { space, touch } from '@resto/tokens'
 import { ticketsFor } from '@resto/core'
 import { Button, Empty, Sheet, T } from '@/components'

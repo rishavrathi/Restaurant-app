@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { Check, Download, Gift, Star, Users } from 'lucide-react-native'
-import { fmtDate, giveBonus, resolveFeedback, since, useStore, type Guest } from '@resto/core'
+import { Check, Download, Gift, Star, Users } from '@/components/icons'
+import { fmtDate, giveBonus, resolveFeedback, since, type Guest } from '@resto/core'
 import { Avatar, Button, Empty, Field, Input, ListCard, Pill, Row, Screen, SearchInput, Segmented, Sheet, Stat, Status, T, toast } from '@/components'
 import { useTheme } from '@/theme'
 import { useMe } from '@/lib/session'
@@ -38,7 +38,7 @@ export default function Guests() {
   }
 
   return (
-    <Screen back="More" title="Guests" sub="Guests who signed in with their email on Puzzles' guest pages, their visits, loyalty points and what they told you.">
+    <Screen back="More" title="Guests" sub="Members, visits, points and reviews.">
       {owner ? <Button label="Export guests" icon={(p) => <Download {...p} />} onPress={exportGuests} block /> : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}>

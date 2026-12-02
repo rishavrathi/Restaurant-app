@@ -1,6 +1,6 @@
-import { forwardRef, useState, type ReactNode } from 'react'
-import { TextInput, View, type TextInputProps } from 'react-native'
-import { Search } from 'lucide-react-native'
+import { forwardRef, useState, type ComponentRef, type ReactNode } from 'react'
+import { Pressable, TextInput, View, type TextInputProps } from 'react-native'
+import { Search, X } from '@/components/icons'
 import { radius, touch, type, size } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { T } from './text'
@@ -18,7 +18,7 @@ export function Field({ label, help, error, children }: { label: string; help?: 
 
 export type InputProps = TextInputProps & { invalid?: boolean; prefix?: string; tall?: boolean }
 
-export const Input = forwardRef<TextInput, InputProps>(function Input({ invalid, prefix, tall, style, onFocus, onBlur, multiline, ...rest }, ref) {
+export const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(function Input({ invalid, prefix, tall, style, onFocus, onBlur, multiline, ...rest }, ref) {
   const { c } = useTheme()
   const [focus, setFocus] = useState(false)
   return (
@@ -51,9 +51,14 @@ export function MoneyInput({ value, onChange, symbol, autoFocus, label }: { valu
 export function SearchInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   const { c } = useTheme()
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', height: touch.admin, borderRadius: radius.pill, backgroundColor: c['surface-2'], borderWidth: 1, borderColor: c.line, paddingHorizontal: 16, gap: 10 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: touch.admin, borderRadius: radius.pill, backgroundColor: c['surface-2'], borderWidth: 1, borderColor: c.line, paddingLeft: 16, paddingRight: value ? 6 : 16, gap: 10 }}>
       <Search size={18} color={c['ink-muted']} />
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c['ink-faint']} selectionColor={c.accent} accessibilityLabel={placeholder} returnKeyType="search" style={{ flex: 1, color: c.ink, fontFamily: type.body.fontFamily, fontSize: size.base }} />
+      {value ? (
+        <Pressable onPress={() => onChange('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={6} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}>
+          <X size={18} color={c['ink-muted']} />
+        </Pressable>
+      ) : null}
     </View>
   )
 }

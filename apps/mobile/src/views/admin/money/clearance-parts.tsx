@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { View } from 'react-native'
-import { Check, Flag } from 'lucide-react-native'
+import { Check, Flag } from '@/components/icons'
 import { addDeposit, methodLabel, money, setClearance, symbolFor, toPaisa, toRupees, useStore, type ClearanceLine } from '@resto/core'
 import { space } from '@resto/tokens'
 import { Button, Card, Field, Input, MoneyInput, Sheet, Status, T, toast } from '@/components'
-import { haptic } from '@/lib/hooks'
+import { haptic, useChanged } from '@/lib/hooks'
 import { Actions, KV, Split } from './common'
 
 const ST: Record<ClearanceLine['status'], [string, string]> = { pending: ['To check', 'pop-butter'], cleared: ['Cleared', 'success'], flagged: ['Flagged', 'danger'] }
@@ -14,7 +14,8 @@ export function MethodCard({ date, l, locked }: { date: string; l: ClearanceLine
   const [actual, setActual] = useState('')
   const [flag, setFlag] = useState(false)
   const [note, setNote] = useState('')
-  useEffect(() => setActual(l.actual !== undefined ? String(toRupees(l.actual)) : String(toRupees(l.recorded))), [l.actual, l.recorded])
+  const fresh = useChanged(`${l.actual}|${l.recorded}`)
+  if (fresh) setActual(l.actual !== undefined ? String(toRupees(l.actual)) : String(toRupees(l.recorded)))
   const diff = l.actual !== undefined ? l.actual - l.recorded : undefined
   const label = methodLabel(l.method)
   const editable = !locked && l.status === 'pending'
@@ -81,12 +82,13 @@ export function DepositSheet({ open, onClose, date }: { open: boolean; onClose: 
   const [amount, setAmount] = useState('')
   const [bank, setBank] = useState('Nabil Bank, Jhamsikhel')
   const [ref, setRef] = useState('')
-  useEffect(() => {
+  const fresh = useChanged(open)
+  if (fresh) {
     if (open) {
       setAmount('')
       setRef('')
     }
-  }, [open])
+  }
   const amt = toPaisa(amount || 0)
   return (
     <Sheet

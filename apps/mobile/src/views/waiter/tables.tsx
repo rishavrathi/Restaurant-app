@@ -1,7 +1,7 @@
 import { touch } from '@resto/tokens'
-import { useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
-import { closeEmptyTable, markClean, mins, openTable, stateToken, stateWord, useStore, type DiningTable, type State } from '@resto/core'
+import { closeEmptyTable, markClean, mins, openTable, stateToken, stateWord, tableAllergy, useStore, type DiningTable, type State } from '@resto/core'
 import { Button, ConfirmSheet, Grid, ListCard, Row, Segmented, Sheet, Stepper, T, TableStatus, TableTile, useTone } from '@/components'
 import { toast } from '@/components/overlay'
 import { haptic, useLayout, useTick } from '@/lib/hooks'
@@ -13,6 +13,8 @@ function nextFact(s: State, t: DiningTable) {
   if (t.request && !t.request.acked) return `Asks for ${t.request.kind === 'waiter' ? 'a waiter' : t.request.kind === 'bill' ? 'the bill' : 'water'}`
   if (t.state === 'reserved') return t.reservedFor ?? 'Held'
   const tab = s.tabs.find((x) => x.id === t.tabId)
+  const allergy = tableAllergy(s, t.id)
+  if (allergy) return allergy
   const held = new Set(tab?.lines.filter((l) => l.state === 'held').map((l) => l.course ?? 0))
   if (held.size) return `${held.size} ${held.size === 1 ? 'course' : 'courses'} held`
   if (t.state === 'free') return `${t.seats} seats`
@@ -64,9 +66,9 @@ function TableSheet({ table: t, onClose }: { table?: DiningTable; onClose: () =>
   const [guests, setGuests] = useState(2)
   const [opened, setOpened] = useState<string>()
   const [confirm, setConfirm] = useState(false)
-  const last = useRef(t)
-  if (t) last.current = t
-  const shown = t ?? last.current
+  const [last, setLast] = useState(t)
+  if (t && t !== last) setLast(t)
+  const shown = t ?? last
   if (!shown) return null
   const tab = s.tabs.find((x) => x.id === shown.tabId)
   const live = LIVE.includes(shown.state)

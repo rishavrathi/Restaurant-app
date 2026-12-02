@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 import Animated, { FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated'
-import { HandPlatter } from 'lucide-react-native'
+import { HandPlatter } from '@/components/icons'
 import { channelLabel, deliverLine, readyToDeliver, since as ago, stateToken, stateWord, useStore, type Line, type Tab } from '@resto/core'
 import { duration } from '@resto/tokens'
 import { Button, Card, Empty, T, useTone } from '@/components'

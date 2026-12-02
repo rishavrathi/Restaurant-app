@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import { Smartphone, User } from 'lucide-react-native'
+import { Smartphone, User } from '@/components/icons'
 import type { Line } from '@resto/core'
 import { T } from '@/components'
 import { useTheme } from '@/theme'

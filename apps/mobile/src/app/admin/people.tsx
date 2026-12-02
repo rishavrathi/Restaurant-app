@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { Ban, Crown, Mail, RotateCcw, UserPlus } from 'lucide-react-native'
+import { Ban, Crown, Mail, RotateCcw, UserPlus } from '@/components/icons'
 import { invitePerson, resendInvite, roleLabel, setPersonStatus, setRoles, since, transferOwnership, type Person, type Role } from '@resto/core'
 import { Avatar, Button, Card, Chip, ConfirmSheet, Field, Input, ListCard, Row, Screen, Sheet, Status, T, toast } from '@/components'
 import { OwnerOnly } from '@/components/admin'
@@ -109,7 +109,7 @@ export default function People() {
               <Button
                 variant="primary"
                 label="Send invite"
-                disabled={!invRoles.length || taken || !name.trim() || !email.trim()}
+                disabled={!invRoles.length || taken || !name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())}
                 block
                 onPress={() => {
                   invitePerson(name.trim(), email.trim(), invRoles)
@@ -151,7 +151,7 @@ export default function People() {
                   onPress={() => {
                     setRoles(live.id, roles)
                     haptic.success()
-                    toast(`Roles for ${live.name} updated. They get an email.`)
+                    toast(`Roles for ${live.name} updated.`)
                     setOpen(null)
                   }}
                 />

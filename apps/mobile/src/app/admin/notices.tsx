@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 import { router, type Href } from 'expo-router'
-import { Bell } from 'lucide-react-native'
+import { Bell } from '@/components/icons'
 import { useStore, markNotice, markAllNotices, since } from '@resto/core'
 import { Button, Card, Empty, Press, Screen, T } from '@/components'
 import { radius } from '@resto/tokens'

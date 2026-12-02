@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 import { Redirect, router } from 'expo-router'
-import { ChefHat, HandPlatter, LayoutDashboard } from 'lucide-react-native'
+import { ChefHat, HandPlatter, LayoutDashboard } from '@/components/icons'
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Card, Screen, T } from '@/components'

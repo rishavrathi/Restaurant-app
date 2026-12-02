@@ -19,6 +19,7 @@ export function CountScreen({ onClose }: { onClose: () => void }) {
     <Screen
       title="Count stock"
       back="Stock"
+      onBack={onClose}
       sub="Enter what is actually on the shelf. The count replaces the expected amount and records the difference."
       footer={
         <View style={{ gap: 10 }}>

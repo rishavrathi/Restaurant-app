@@ -1,19 +1,20 @@
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { router } from 'expo-router'
-import { ClipboardCheck, Package, PackageMinus, Plus, Scale, ShoppingCart, TriangleAlert } from 'lucide-react-native'
+import { ClipboardCheck, Package, PackageMinus, Plus, Scale, ShoppingCart, TriangleAlert } from '@/components/icons'
 import { newId } from '@resto/domain'
-import { createPO, deleteStock, fmtDate, fmtDateTime, lowStock, since, useStore, type StockItem } from '@resto/core'
+import { createPO, deleteStock, fmtDate, fmtDateTime, lowStock, since, toOrder, useStore, type StockItem } from '@resto/core'
 import { Button, Card, ConfirmSheet, Empty, Grid, ListCard, Pill, Press, Row, Screen, SearchInput, Segmented, Stat, T, toast } from '@/components'
 import { useTheme } from '@/theme'
 import { useMoney } from '@/lib/money'
-import { haptic } from '@/lib/hooks'
+import { haptic, useNow } from '@/lib/hooks'
 import { StockSheet } from '@/views/admin/stock/stock-sheet'
 import { WasteSheet } from '@/views/admin/stock/waste-sheet'
 import { CountScreen } from '@/views/admin/stock/count-screen'
 
 export default function Stock() {
   const s = useStore()
+  const now = useNow()
   const { c } = useTheme()
   const { m } = useMoney()
   const [view, setView] = useState<'levels' | 'low' | 'waste' | 'counts'>('levels')
@@ -26,7 +27,7 @@ export default function Stock() {
   const groups = [...new Set(s.stock.map((i) => i.group))]
   const low = lowStock(s)
   const value = s.stock.reduce((a, i) => a + Math.round(i.onHand * i.cost), 0)
-  const weekAgo = Date.now() - 7 * 86_400_000
+  const weekAgo = now - 7 * 86_400_000
   const wasteWeek = s.waste.filter((w) => new Date(w.at).getTime() > weekAgo)
   const wasteWeekCost = wasteWeek.reduce((a, w) => a + Math.round(w.qty * (s.stock.find((i) => i.id === w.stockId)?.cost ?? 0)), 0)
   const list = useMemo(() => {
@@ -39,7 +40,8 @@ export default function Stock() {
 
   const orderLow = () => {
     const bySupplier = new Map<string, StockItem[]>()
-    low.forEach((i) => bySupplier.set(i.supplierId, [...(bySupplier.get(i.supplierId) ?? []), i]))
+    toOrder(s).forEach((i) => bySupplier.set(i.supplierId, [...(bySupplier.get(i.supplierId) ?? []), i]))
+    if (!bySupplier.size) return toast('Everything here is already on an open purchase order.')
     bySupplier.forEach((items, sup) => createPO(sup, items.map((i) => ({ stockId: i.id, qty: +(i.par - i.onHand).toFixed(2), cost: i.cost })), false))
     haptic.commit()
     toast(`${bySupplier.size} draft purchase orders made. Review and send them from Purchasing.`)
@@ -48,7 +50,7 @@ export default function Stock() {
   if (counting) return <CountScreen onClose={() => setCounting(false)} />
 
   return (
-    <Screen title="Stock" back="More" sub="What's on the shelves, what's running low, what was thrown away and what the last count found.">
+    <Screen title="Stock" back="More" sub="Shelves, low items, waste and counts.">
       <View style={{ gap: 10 }}>
         <Button label="Add stock item" variant="primary" icon={(p) => <Plus {...p} />} block onPress={() => setEdit({ id: newId(), name: '', unit: 'kg', group: groups[0] ?? 'Dry goods', onHand: 0, min: 0, par: 0, cost: 0, supplierId: s.suppliers[0]?.id ?? '' })} />
         <View style={{ flexDirection: 'row', gap: 10 }}>

@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ChevronUp, ShoppingBag, Trash2 } from 'lucide-react-native'
+import { ChevronUp, ShoppingBag, Trash2 } from '@/components/icons'
 import { computeBill } from '@resto/domain'
 import { channelLabel, placeOrder, useStore } from '@resto/core'
 import type { Channel, MenuItem } from '@resto/core'
-import { Button, Chip, Diet, Empty, Field, IconButton, Input, Press, Screen, SearchInput, Segmented, Select, Sheet, Spice, Stepper, T, toast } from '@/components'
+import { Button, Chip, Diet, Empty, IconButton, Input, Press, Screen, SearchInput, Segmented, Select, Sheet, Spice, Stepper, T, toast } from '@/components'
 import { useTheme } from '@/theme'
 import { haptic } from '@/lib/hooks'
 import { useMoney } from '@/lib/money'
@@ -30,7 +30,7 @@ export default function OrderNew() {
 
   const items = useMemo(() => s.menu.filter((x) => (cat === 'all' || x.categoryId === cat) && x.name.toLowerCase().includes(q.toLowerCase())), [s.menu, cat, q])
   const tables = s.tables.filter((t) => ['free', 'seated', 'ordered', 'served', 'bill_requested'].includes(t.state))
-  const totals = computeBill(cart.map((l) => ({ unitPrice: l.price, qty: l.qty })), { serviceChargeBps: channel === 'dine_in' ? s.settings.serviceChargeBps : 0, taxBps: 0, taxOnServiceCharge: false, roundTo: s.settings.roundTo })
+  const totals = computeBill(cart.map((l) => ({ unitPrice: l.price, qty: l.qty })), { serviceChargeBps: channel === 'dine_in' ? s.settings.serviceChargeBps : 0, taxBps: s.settings.taxBps, taxOnServiceCharge: false, roundTo: s.settings.roundTo })
   const count = cart.reduce((a, l) => a + l.qty, 0)
   const valid = cart.length > 0 && (channel !== 'dine_in' || !!tableId)
 

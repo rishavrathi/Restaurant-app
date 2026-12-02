@@ -1,24 +1,29 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native'
-import Animated, { Easing, FadeOutDown, LinearTransition, SlideInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, interpolate, Extrapolation } from 'react-native-reanimated'
+import { Modal, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native'
+import Animated, { Easing, FadeInDown, FadeOutDown, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, interpolate, Extrapolation } from 'react-native-reanimated'
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Check, ChevronRight, ChevronsRight, CircleAlert, Lock, X } from 'lucide-react-native'
-import { duration, ease, radius, spring, touch, size } from '@resto/tokens'
+import { Check, ChevronRight, ChevronsRight, CircleAlert, Lock, X } from '@/components/icons'
+import { duration, ease, radius, touch, size } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { T } from './text'
 import { Button, Chip, Press } from './controls'
 import { Field, Input } from './fields'
-import { alpha, haptic } from '@/lib/hooks'
+import { alpha, haptic, useKeyboardScroll } from '@/lib/hooks'
+import { onMail } from '@resto/core'
 
 type ToastItem = { id: number; msg: string; tone: 'success' | 'danger'; action?: string; onAction?: () => void }
 const hosts: ((t: ToastItem) => void)[] = []
 let seq = 0
 
+const sheetSpring = { damping: 40, stiffness: 400, mass: 1 }
+
 export function toast(msg: string, opts: { tone?: 'success' | 'danger'; action?: string; onAction?: () => void } = {}) {
   hosts[hosts.length - 1]?.({ id: ++seq, msg, tone: opts.tone ?? 'success', action: opts.action, onAction: opts.onAction })
 }
+
+onMail((msg, ok) => toast(msg, { tone: ok ? 'success' : 'danger' }))
 
 export function ToastHost() {
   const { c } = useTheme()
@@ -26,19 +31,26 @@ export function ToastHost() {
   const [items, setItems] = useState<ToastItem[]>([])
   const reduced = useReducedMotion()
   useEffect(() => {
+    const live = new Map<number, ToastItem>()
     const push = (t: ToastItem) => {
+      live.set(t.id, t)
       setItems((x) => [...x.slice(-2), t])
-      setTimeout(() => setItems((x) => x.filter((y) => y.id !== t.id)), duration.toast)
+      setTimeout(() => {
+        live.delete(t.id)
+        setItems((x) => x.filter((y) => y.id !== t.id))
+      }, t.action ? 6000 : duration.toast)
     }
     hosts.push(push)
     return () => {
       hosts.splice(hosts.indexOf(push), 1)
+      const next = hosts[hosts.length - 1]
+      if (next) live.forEach(next)
     }
   }, [])
   return (
     <View pointerEvents="box-none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 88, alignItems: 'center', gap: 8 }}>
       {items.map((t) => (
-        <Animated.View key={t.id} entering={reduced ? undefined : SlideInDown.springify().damping(spring.default.damping).stiffness(spring.default.stiffness)} exiting={reduced ? undefined : FadeOutDown.duration(duration.quick).easing(Easing.bezier(...ease.in))} layout={LinearTransition} accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, maxWidth: 440, paddingVertical: 10, paddingLeft: 10, paddingRight: 14, borderRadius: radius.pill, backgroundColor: alpha(c.ink, 0.94), boxShadow: c['shadow-2'] }}>
+        <Animated.View key={t.id} entering={reduced ? undefined : FadeInDown.duration(180).easing(Easing.bezier(...ease.out))} exiting={reduced ? undefined : FadeOutDown.duration(duration.quick).easing(Easing.bezier(...ease.out))} layout={reduced ? undefined : LinearTransition.duration(180)} accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, maxWidth: 440, paddingVertical: 10, paddingLeft: 10, paddingRight: 14, borderRadius: radius.pill, backgroundColor: alpha(c.ink, 0.94), boxShadow: c['shadow-2'] }}>
           <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: t.tone === 'danger' ? c.danger : c.success, alignItems: 'center', justifyContent: 'center' }}>
             {t.tone === 'danger' ? <CircleAlert size={16} color={c.canvas} /> : <Check size={16} color={c.canvas} />}
           </View>
@@ -58,29 +70,30 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const reduced = useReducedMotion()
+  const { kb, ref: bodyRef, onScroll: onBodyScroll } = useKeyboardScroll()
   const [mounted, setMounted] = useState(open)
+  if (open && !mounted) setMounted(true)
   const y = useSharedValue(800)
   const h = useSharedValue(600)
   useEffect(() => {
     if (open) {
-      setMounted(true)
-      y.value = 800
-      y.value = reduced ? 0 : withSpring(0, spring.default)
+      y.set(800)
+      y.set(reduced ? 0 : withSpring(0, sheetSpring))
     } else if (mounted) {
-      y.value = withTiming(h.value + 40, { duration: reduced ? 1 : duration.quick, easing: Easing.bezier(...ease.in) }, (done) => {
+      y.set(withTiming(h.get() + 40, { duration: reduced ? 1 : duration.quick, easing: Easing.bezier(...ease.out) }, (done) => {
         if (done) scheduleOnRN(setMounted, false)
-      })
+      }))
     }
-  }, [open])
+  }, [open, mounted, reduced, y, h])
   const pan = usePanGesture({
     onUpdate: (e) => {
       'worklet'
-      y.value = e.translationY < 0 ? e.translationY * 0.15 : e.translationY
+      y.set(e.translationY < 0 ? e.translationY * 0.15 : e.translationY)
     },
     onDeactivate: (e) => {
       'worklet'
       if (e.translationY > 120 || e.velocityY > 600) scheduleOnRN(onClose)
-      else y.value = withSpring(0, spring.default)
+      else y.set(withSpring(0, sheetSpring))
     },
   })
   const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))
@@ -90,11 +103,11 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <GestureHandlerRootView style={{ flex: 1 }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: alpha(c.canvas, 0.6) }, scrim]}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: kb }}>
+        <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: alpha('#000000', 0.45) }, scrim]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         </Animated.View>
-        <Animated.View onLayout={(e: LayoutChangeEvent) => (h.value = e.nativeEvent.layout.height)} accessibilityViewIsModal style={[{ maxHeight: '92%', backgroundColor: c.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, boxShadow: c['shadow-2'], paddingBottom: footer ? 0 : insets.bottom + 16 }, sheet]}>
+        <Animated.View onLayout={(e: LayoutChangeEvent) => h.set(e.nativeEvent.layout.height)} accessibilityViewIsModal style={[{ maxHeight: '92%', backgroundColor: c.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, boxShadow: c['shadow-2'], paddingBottom: footer ? 0 : insets.bottom + 16 }, sheet]}>
           <GestureDetector gesture={pan}>
             <View style={{ paddingTop: 10, paddingBottom: 6, paddingHorizontal: 24 }}>
               <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c['line-strong'], marginBottom: 14 }} />
@@ -111,13 +124,13 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
               )}
             </View>
           </GestureDetector>
-          <Body keyboardShouldPersistTaps="handled" contentContainerStyle={scroll ? { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24, gap: 20 } : undefined} style={scroll ? undefined : { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24, gap: 20 }}>
+          <Body {...(scroll ? { ref: bodyRef, onScroll: onBodyScroll, scrollEventThrottle: 32 } : {})} keyboardShouldPersistTaps="handled" contentContainerStyle={scroll ? { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24, gap: 20 } : undefined} style={scroll ? undefined : { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24, gap: 20 }}>
             {children}
           </Body>
-          {footer && <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: insets.bottom + 16, borderTopWidth: 1, borderTopColor: c.line, gap: 10 }}>{footer}</View>}
+          {footer && <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: kb ? 12 : insets.bottom + 16, borderTopWidth: 1, borderTopColor: c.line, gap: 10 }}>{footer}</View>}
         </Animated.View>
-      </KeyboardAvoidingView>
-      <ToastHost />
+      </View>
+      {open ? <ToastHost /> : null}
       </GestureHandlerRootView>
     </Modal>
   )
@@ -125,9 +138,11 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
 
 export function ConfirmSheet({ open, onClose, title, body, confirm, danger, onConfirm, reasonLabel, reasons, note = 'This action is written to the audit log.', keepLabel = 'Keep it' }: { open: boolean; onClose: () => void; title: string; body: string; confirm: string; danger?: boolean; onConfirm: (reason: string) => void; reasonLabel?: string; reasons?: string[]; note?: string; keepLabel?: string }) {
   const [reason, setReason] = useState('')
-  useEffect(() => {
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
     if (open) setReason('')
-  }, [open])
+  }
   const needs = !!reasonLabel
   return (
     <Sheet
@@ -236,7 +251,7 @@ export function SlideAction({ label, doneLabel, onCommit, danger, disabled, disa
       if (x.value >= max * 0.88) {
         x.value = withTiming(max, { duration: duration.quick })
         scheduleOnRN(commit)
-      } else x.value = withSpring(0, spring.default)
+      } else x.value = withSpring(0, { damping: 40, stiffness: 400, mass: 1 })
     },
   })
   const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }))

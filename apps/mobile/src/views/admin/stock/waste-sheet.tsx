@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { View } from 'react-native'
 import { logWaste, useStore } from '@resto/core'
 import { Button, Chip, Field, Input, Select, Sheet, T, toast } from '@/components'
-import { haptic } from '@/lib/hooks'
+import { haptic, useChanged } from '@/lib/hooks'
 
 const WASTE = ['Spoiled', 'Past date', 'Dropped', 'Overproduction', 'Burnt', 'Broken bottle', 'Returned by guest']
 
@@ -12,17 +12,18 @@ export function WasteSheet({ stockId, onClose }: { stockId: string | null; onClo
   const [qty, setQty] = useState('')
   const [chip, setChip] = useState('')
   const [text, setText] = useState('')
-  useEffect(() => {
+  const fresh = useChanged(stockId)
+  if (fresh) {
     if (stockId !== null) {
       setId(stockId || s.stock[0]?.id || '')
       setQty('')
       setChip('')
       setText('')
     }
-  }, [stockId])
+  }
   const item = s.stock.find((i) => i.id === id)
   const reason = text.trim() || chip
-  const valid = !!item && !!reason && Number(qty) > 0
+  const valid = !!item && !!reason && Number(qty) > 0 && Number(qty) <= item.onHand
   return (
     <Sheet
       open={stockId !== null}
@@ -50,7 +51,7 @@ export function WasteSheet({ stockId, onClose }: { stockId: string | null; onClo
       }
     >
       <Field label="Item"><Select label="Item" value={id} onChange={setId} options={s.stock.map((i) => ({ value: i.id, label: i.name }))} /></Field>
-      <Field label={`Quantity${item ? `, ${item.unit}` : ''}`} help={item ? `${item.onHand} ${item.unit} on hand.` : undefined}>
+      <Field label={`Quantity${item ? `, ${item.unit}` : ''}`} help={item ? `${item.onHand} ${item.unit} on hand.` : undefined} error={item && Number(qty) > item.onHand ? `Only ${item.onHand} ${item.unit} on hand. Count the shelf if that is wrong.` : undefined}>
         <Input value={qty} onChangeText={(v) => setQty(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" inputMode="decimal" accessibilityLabel="Quantity" />
       </Field>
       <Field label="Reason">

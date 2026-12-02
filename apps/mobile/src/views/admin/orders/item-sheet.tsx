@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { View } from 'react-native'
-import { Check } from 'lucide-react-native'
+import { Check } from '@/components/icons'
 import { useStore } from '@resto/core'
 import type { MenuItem } from '@resto/core'
 import { Art, Button, Field, Input, Press, Segmented, Sheet, Stepper, T } from '@/components'
 import { useTheme } from '@/theme'
-import { alpha } from '@/lib/hooks'
+import { alpha, useChanged } from '@/lib/hooks'
 import { useMoney } from '@/lib/money'
 
 export type Picked = { item: MenuItem; qty: number; mods?: string; extra: number; note?: string; course: number }
@@ -19,12 +19,13 @@ export function ItemSheet({ item, onClose, onAdd }: { item: MenuItem | null; onC
   const [course, setCourse] = useState<'1' | '2' | '3'>('1')
   const [qty, setQty] = useState(1)
   const groups = item ? s.modGroups.filter((g) => item.modGroupIds.includes(g.id)) : []
-  useEffect(() => {
+  const fresh = useChanged(item?.id)
+  if (fresh) {
     setChosen(Object.fromEntries(groups.map((g) => [g.id, g.min === 1 && g.max === 1 ? [g.options[0]!.id] : []])))
     setNote('')
     setCourse('1')
     setQty(1)
-  }, [item?.id])
+  }
   const opts = groups.flatMap((g) => g.options.filter((o) => chosen[g.id]?.includes(o.id)))
   const extra = opts.reduce((a, o) => a + o.price, 0)
   const missing = groups.some((g) => (chosen[g.id]?.length ?? 0) < g.min)

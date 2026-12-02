@@ -1,16 +1,18 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Logo } from './brand'
+import { memo, useEffect, useMemo, useState, type ReactNode, createElement } from 'react'
 import { Image, View, type StyleProp, type ViewStyle } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, Easing, cancelAnimation } from 'react-native-reanimated'
 import { SvgXml } from 'react-native-svg'
 import {
   ArrowDown, ArrowUp, Armchair, CalendarClock, Users, UtensilsCrossed, Soup, Receipt, Wallet, Sparkles, Inbox, CalendarCheck, DoorOpen, Ban, UserX, Hourglass, BellRing, CircleDot, Lock, Flag, MessageSquareWarning, MessageSquareReply, BadgeCheck, CircleX, CircleDashed, TriangleAlert, CircleCheck, Mail, ShieldOff, TimerOff, PenLine, Send, PackageCheck, ListChecks, CheckCheck, Flame, ChefHat, CirclePause, Info, CircleAlert, type LucideIcon,
-} from 'lucide-react-native'
+} from '@/components/icons'
 import { ART, initials, stateToken, stateWord, tagFor, type Art as ArtName, type DiningTable } from '@resto/core'
-import { duration, ease, radius, space, type ColorToken, fonts, size } from '@resto/tokens'
+import { duration, ease, radius, space, type ColorToken, fonts, size as fs } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { T } from './text'
 import { Press } from './controls'
 import { alpha, mix, useLayout } from '@/lib/hooks'
+import { FOOD } from '@/lib/food'
 
 const ICONS: [string, LucideIcon][] = [
   ['free', Armchair], ['reserved', CalendarClock], ['held', CirclePause], ['seated', Users], ['ordered', UtensilsCrossed], ['served', Soup], ['bill', Receipt],
@@ -53,9 +55,9 @@ export function Status({ token, color, live, children, size = 'md' }: { token?: 
   const fg = mix(col, c.ink, 0.7)
   return (
     <View accessible accessibilityLabel={children} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: size === 'sm' ? 24 : 26, paddingLeft: 9, paddingRight: 10, borderRadius: radius.xs, backgroundColor: alpha(col, 0.14), alignSelf: 'flex-start' }}>
-      {Icon ? <Icon size={14} color={fg} /> : <Breathe color={col} on={live} />}
+      {Icon ? createElement(Icon, { size: 14, color: fg }) : <Breathe color={col} on={live} />}
       {Icon && live ? <Breathe color={col} on /> : null}
-      <T v="caption" color={fg} style={{ fontFamily: fonts.medium, fontSize: size.chip, lineHeight: 16 }} numberOfLines={1}>
+      <T v="caption" color={fg} style={{ fontFamily: fonts.medium, fontSize: fs.chip, lineHeight: 16 }} numberOfLines={1}>
         {children}
       </T>
     </View>
@@ -138,6 +140,15 @@ export function Art({ name, size = 72, color, fills = true }: { name: ArtName | 
   return <SvgXml xml={xml} width={size} height={size} accessibilityElementsHidden importantForAccessibility="no" />
 }
 
+const ART_FOOD: Record<string, string> = { momo: 'chicken-steam-momo', chiya: 'masala-chiya', thali: 'thakali-khana-set-veg', lassi: 'sweet-lassi', sekuwa: 'chicken-sekuwa', sel: 'sel-roti-with-aloo', thukpa: 'chicken-thukpa', plate: 'samay-baji' }
+const foodSlug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+export const Food = memo(function Food({ name, art, size }: { name?: string; art?: string; size: number }) {
+  const src = (name && FOOD[foodSlug(name)]) || (art && FOOD[ART_FOOD[art] ?? ''])
+  if (!src) return <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}><Art name={art ?? 'plate'} size={size * 0.62} /></View>
+  return <Image source={src} style={{ width: size, height: size }} accessibilityIgnoresInvertColors />
+})
+
 export function Empty({ art, icon, title, body, action }: { art?: ArtName; icon?: (p: { color: string; size: number }) => ReactNode; title: string; body?: string; action?: ReactNode }) {
   const { c } = useTheme()
   return (
@@ -159,7 +170,7 @@ export function Pill({ children, icon }: { children: ReactNode; icon?: ReactNode
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 26, paddingHorizontal: 10, borderRadius: radius.xs, backgroundColor: c['surface-2'], alignSelf: 'flex-start' }}>
       {icon}
-      <T v="caption" c="ink-muted" tabular style={{ fontSize: size.chip }} numberOfLines={1}>{children}</T>
+      <T v="caption" c="ink-muted" tabular style={{ fontSize: fs.chip }} numberOfLines={1}>{children}</T>
     </View>
   )
 }
@@ -171,7 +182,7 @@ export function Tag({ label, token = 'accent', min }: { label: string; token?: s
   const plain = token === 'surface-3'
   return (
     <View style={{ height: 24, paddingHorizontal: 10, minWidth: min, borderRadius: radius.xs, alignItems: 'center', justifyContent: 'center', backgroundColor: ink ? c.ink : plain ? c['surface-3'] : alpha(col, 0.16), alignSelf: 'flex-start' }}>
-      <T v="caption" style={{ fontFamily: fonts.medium, fontSize: size.sm, lineHeight: 16 }} color={ink ? c.canvas : plain ? c.ink : mix(col, c.ink, 0.7)} numberOfLines={1}>{label}</T>
+      <T v="caption" style={{ fontFamily: fonts.medium, fontSize: fs.sm, lineHeight: 16 }} color={ink ? c.canvas : plain ? c.ink : mix(col, c.ink, 0.7)} numberOfLines={1}>{label}</T>
     </View>
   )
 }
@@ -247,7 +258,11 @@ const grain = require('../../assets/images/grain.png')
 
 export function Grain() {
   const { c } = useTheme()
-  return <Image source={grain} resizeMode="repeat" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%', opacity: c['grain-opacity'], mixBlendMode: 'overlay' }} />
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: c['grain-opacity'], mixBlendMode: 'overlay' }}>
+      <Image source={grain} resizeMode="repeat" style={{ width: '100%', height: '100%' }} />
+    </View>
+  )
 }
 
 const PLACES: [string, number, number, number][] = [
@@ -272,11 +287,11 @@ export function Pattern() {
   )
 }
 
-export function BrandMark({ name, size = 32 }: { name: string; size?: number }) {
+export function BrandMark({ size = 32 }: { name?: string; size?: number }) {
   const { c } = useTheme()
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no" style={{ width: size, height: size, borderRadius: size * 0.31, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-      <T v="title" color={c['on-accent']} style={{ fontFamily: fonts.serif, fontSize: size * 0.6, lineHeight: size * 0.75 }}>{(name || 'P').trim().charAt(0).toUpperCase()}</T>
+    <View accessibilityElementsHidden importantForAccessibility="no">
+      <Logo size={size * 1.2} color={c.accent} ink={c['on-accent']} />
     </View>
   )
 }
@@ -312,7 +327,7 @@ export function TableTile({ table, onPress, selected, timer, foot, requestLabel,
         {requestLabel ? (
           <View style={{ height: 26, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: c['pop-sky'], flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <BellRing size={13} color={c['on-pop']} />
-            <T v="caption" color={c['on-pop']} style={{ fontFamily: fonts.medium, fontSize: size.sm }}>{requestLabel}</T>
+            <T v="caption" color={c['on-pop']} style={{ fontFamily: fonts.medium, fontSize: fs.sm }}>{requestLabel}</T>
           </View>
         ) : null}
       </View>
@@ -324,9 +339,3 @@ export function TableTile({ table, onPress, selected, timer, foot, requestLabel,
   )
 }
 
-export function Divider() {
-  const { c } = useTheme()
-  return <View style={{ height: 1, backgroundColor: c.line }} />
-}
-
-export const dur = duration

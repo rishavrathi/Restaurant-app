@@ -3,7 +3,7 @@ import { AccessibilityInfo, Modal, View } from 'react-native'
 import Animated, { Easing, FadeIn, FadeInDown, ZoomIn, useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppWindow, Check, Moon, Shuffle, Sun, Trees } from '@/components/icons'
-import { bookTable, fmtDateLong, fmtTime, fmtWeekday, SEATING, type Seating } from '@resto/core'
+import { depositFor, fmtDateLong, fmtTime, fmtWeekday, maxParty, money, remote, SEATING, slotsFor, type BookResult, type Seating } from '@resto/core'
 import { radius, touch } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Banner, Button, Chip, Field, Food, Input, Press, Rail, Segmented, SlideAction, Stepper, T, toast } from '@/components'
@@ -14,21 +14,6 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const SEAT_ICON: Record<Seating, typeof Sun> = { any: Shuffle, window: AppWindow, outdoor: Trees, rooftop: Sun, quiet: Moon }
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-function timesFor(day: Date, opens: string, closes: string) {
-  const [oh, om] = opens.split(':').map(Number)
-  const [ch, cm] = closes.split(':').map(Number)
-  const t = new Date(day)
-  t.setHours(oh!, om!, 0, 0)
-  const end = new Date(day)
-  end.setHours(ch! - 1, cm!, 0, 0)
-  const out: string[] = []
-  while (t <= end) {
-    if (t.getTime() > Date.now() + 30 * 60_000) out.push(t.toISOString())
-    t.setMinutes(t.getMinutes() + 30)
-  }
-  return out
-}
-
 function Label({ children, aside }: { children: string; aside?: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
@@ -38,7 +23,7 @@ function Label({ children, aside }: { children: string; aside?: string }) {
   )
 }
 
-export function BookForm({ special, onBooked }: { special?: string; onBooked: () => void }) {
+export function BookForm({ special, onBooked }: { special?: string; onBooked: (id: string, pay?: boolean) => void }) {
   const { s, user } = useUser()
   const { c } = useTheme()
   const sp = s.specials.find((x) => x.id === special)
@@ -49,10 +34,14 @@ export function BookForm({ special, onBooked }: { special?: string; onBooked: ()
     return d
   }), [])
   const [day, setDay] = useState(0)
-  const times = timesFor(days[day]!, s.settings.opensAt, s.settings.closesAt)
   const [at, setAt] = useState<string>()
   const [party, setParty] = useState(user?.party ?? 2)
   const [seating, setSeating] = useState<Seating>(user?.seating ?? 'any')
+  const all = useMemo(() => slotsFor(s, days[day]!, party, seating), [s.bookings, s.tables, s.settings, days, day, party, seating])
+  const times = all.filter((x) => x.free).map((x) => x.at)
+  const full = all.length - times.length
+  const [slide, setSlide] = useState(0)
+  const [bookedId, setBookedId] = useState('')
   const [occasion, setOccasion] = useState('')
   const [note, setNote] = useState('')
   const [period, setPeriod] = useState<'lunch' | 'dinner'>('dinner')
@@ -67,10 +56,17 @@ export function BookForm({ special, onBooked }: { special?: string; onBooked: ()
   const slot = at && list.includes(at) ? at : list[0]
   const when = sp ? sp.at : slot
   const summary = when ? `${fmtWeekday(when)} ${fmtTime(when)} · ${party}` : ''
+  const deposit = depositFor(s, party)
 
-  const submit = () => {
-    const r = bookTable({ at: when!, party, seating, occasion: occasion || undefined, note: note.trim() || undefined, specialId: sp?.id })
-    if (!r.ok) return toast(r.msg, { tone: 'danger' })
+  const submit = async () => {
+    const r = await remote<BookResult>('bookTable', { at: when!, party, seating, occasion: occasion || undefined, note: note.trim() || undefined, specialId: sp?.id })
+    if (!r.ok || !r.id) {
+      toast(r.msg, { tone: 'danger' })
+      setSlide((n) => n + 1)
+      return
+    }
+    if (r.deposit) return onBooked(r.id, true)
+    setBookedId(r.id)
     setDone(`${fmtDateLong(when!)}, ${fmtTime(when!)} · ${party} ${party === 1 ? 'guest' : 'guests'}`)
   }
 
@@ -114,17 +110,18 @@ export function BookForm({ special, onBooked }: { special?: string; onBooked: ()
               />
             </View>
           ) : (
-            <Banner body="No times left that day. Pick another." />
+            <Banner body={full ? `Every table for ${party} is taken that day. Try another day, or walk in and join the waitlist.` : 'No times left that day. Pick another.'} />
           )}
+          {times.length && full ? <T v="caption" c="ink-muted">{full} {full === 1 ? 'time is' : 'times are'} full for {party} and hidden.</T> : null}
         </View>
       )}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: touch.staff }}>
         <View style={{ flex: 1 }}>
           <T v="cardTitle">Guests</T>
-          <T v="caption" c="ink-muted">Over 12? Call us and we set up the long table.</T>
+          <T v="caption" c="ink-muted">{deposit ? `${money(s, deposit)} deposit, taken off your bill. Free to cancel up to ${s.settings.freeCancelHours} hours before.` : `Over ${maxParty(s)}? Call us and we set up the long table.`}</T>
         </View>
-        <Stepper label="Guests" value={party} min={1} max={30} onChange={(n) => { setParty(n) }} />
+        <Stepper label="Guests" value={party} min={1} max={sp ? 30 : maxParty(s)} onChange={(n) => { setParty(n) }} />
       </View>
 
       <View style={{ gap: 10 }}>
@@ -151,8 +148,8 @@ export function BookForm({ special, onBooked }: { special?: string; onBooked: ()
       <Field label="Note">
         <Input value={note} onChangeText={setNote} placeholder="High chair, wheelchair access, a cake" accessibilityLabel="Note" />
       </Field>
-      <Booked summary={done} onDone={onBooked} />
-      <SlideAction height={64} label={`Slide to book · ${summary}`} doneLabel="Table booked" disabled={!when} disabledLabel="Pick a time first" onCommit={submit} />
+      <Booked summary={done} onDone={() => onBooked(bookedId)} />
+      <SlideAction key={slide} height={64} label={deposit ? `Slide to hold · ${summary}` : `Slide to book · ${summary}`} doneLabel={deposit ? 'Holding your table' : 'Booking your table'} disabled={!when} disabledLabel="Pick a time first" onCommit={submit} />
     </View>
   )
 }
@@ -188,7 +185,7 @@ function Booked({ summary, onDone }: { summary?: string; onDone: () => void }) {
         <Animated.View entering={reduced ? undefined : FadeInDown.delay(120).duration(260).easing(ease)} style={{ alignItems: 'center', gap: 8 }}>
           <T v="headline" align="center" accessibilityRole="header">Table booked</T>
           {summary ? <T v="body" align="center" tabular>{summary}</T> : null}
-          <T v="bodyS" c="ink-muted" align="center">Puzzles confirms it by email.</T>
+          <T v="bodyS" c="ink-muted" align="center">A confirmation is on its way to your email.</T>
         </Animated.View>
         <Animated.View entering={reduced ? undefined : FadeIn.delay(260).duration(200)} style={{ alignSelf: 'stretch' }}>
           <Button block variant="primary" label="See your booking" onPress={finish} />

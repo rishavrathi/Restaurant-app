@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
-import { bookTable, cancelBooking, currentUser, fmtDate, fmtDateLong, fmtTime, fmtWeekday, money, nextReward, SEATING, streakOf, tabTotals, tierOf, updateUser, userBookings, userSignIn, userSignOut, useStore, type Offer, type Seating, type User } from '@resto/core'
+import { cancelBooking, currentUser, depositFor, fmtDate, fmtDateLong, fmtTime, fmtWeekday, maxParty, money, nextReward, refundDue, remote, SEATING, slotsFor, streakOf, tabTotals, tierOf, updateUser, userBookings, userSignOut, useStore, type BookResult, type Booking, type Offer, type Seating, type User } from '@resto/core'
 import { useMounted, useParams, BASE } from '@/lib/web'
 import { Art, EmailSignIn, Ring, Shell, Status, toast } from '@/components/ui'
+import { PaySheet } from '@/components/pay'
 
 export default function MePage() {
   const mounted = useMounted()
@@ -21,7 +22,7 @@ export default function MePage() {
           <p>Sign in with your email to see your points, offers and bills, and to book a table.</p>
         </section>
         <section className="g-card">
-          <EmailSignIn onDone={(email) => { userSignIn(email); toast('Signed in.') }} />
+          <EmailSignIn onDone={() => toast('Signed in.')} />
         </section>
       </Shell>
     )
@@ -32,13 +33,14 @@ function Account({ user, special }: { user: User; special?: string }) {
   const s = useStore()
   const [name, setName] = useState('')
   const [arming, setArming] = useState('')
+  const [paying, setPaying] = useState('')
   const { tier, next, toNext } = tierOf(s, user)
   const streak = streakOf(user)
   const reward = nextReward(s, user)
   const now = new Date().toISOString()
   const offers = user.offers.filter((o) => !o.usedAt && o.expiresAt > now)
   const bills = user.bills.filter((b) => b.kind === 'bill')
-  const bookings = userBookings(s, user).filter((b) => b.at > now && b.status !== 'cancelled')
+  const bookings = userBookings(s, user).filter((b) => b.at > now && ['held', 'requested', 'confirmed', 'arrived', 'seated'].includes(b.status))
   return (
     <Shell right={<button type="button" className="m-btn m-btn-sm m-btn-ghost" onClick={() => { userSignOut(); toast('Signed out.') }}>Sign out</button>}>
       {!user.name ? (
@@ -71,25 +73,35 @@ function Account({ user, special }: { user: User; special?: string }) {
         {offers.length ? offers.map((o) => <OfferCard key={o.id} offer={o} />) : <p className="g-muted" style={{ margin: 0 }}>No offers right now. Rewards, gifts and offers from Puzzles show up here.</p>}
       </section>
 
-      <Book user={user} special={special} />
+      <Book user={user} special={special} onHeld={setPaying} />
 
       {bookings.length > 0 && (
         <section className="g-section" aria-labelledby="bookings">
           <h2 id="bookings">Your bookings</h2>
           <div className="g-card">
-            {bookings.map((b) => (
-              <div key={b.id} className="g-row">
-                <div>
-                  <span>{fmtDateLong(b.at)}, {fmtTime(b.at)}</span>
-                  <small>{[s.specials.find((x) => x.id === b.specialId)?.title, `${b.party} guests`, b.occasion].filter(Boolean).join(' · ')}</small>
+            {bookings.map((b) => {
+              const st = WORD[b.status]
+              const back = refundDue(s, b)
+              const kept = (b.deposit?.paid ?? 0) - (b.deposit?.refunded ?? 0) - back
+              return (
+                <div key={b.id} className="g-row">
+                  <div>
+                    <span>{fmtDateLong(b.at)}, {fmtTime(b.at)}</span>
+                    <small>{[s.specials.find((x) => x.id === b.specialId)?.title, `${b.party} guests`, s.tables.find((t) => t.id === b.tableId) ? `table ${s.tables.find((t) => t.id === b.tableId)!.label}` : '', b.deposit?.paid ? `${money(s, b.deposit.paid)} deposit paid` : '', b.occasion].filter(Boolean).join(' · ')}</small>
+                  </div>
+                  <Status token={st[1]}>{st[0]}</Status>
+                  {b.status === 'held' ? <button type="button" className="m-btn m-btn-sm m-btn-primary" onClick={() => setPaying(b.id)}>Pay {money(s, (b.deposit?.amount ?? 0) - (b.deposit?.paid ?? 0))}</button> : null}
+                  {b.status !== 'seated' && b.status !== 'arrived' ? (
+                    <button type="button" className={`m-btn m-btn-sm ${arming === b.id ? 'm-btn-danger' : 'm-btn-ghost'}`} aria-live="polite" onBlur={() => setArming('')} onClick={() => { if (arming !== b.id) return setArming(b.id); const r = cancelBooking(b.id); setArming(''); toast(r.msg, !r.ok) }}>{arming === b.id ? (kept > 0 ? `Cancel, ${money(s, kept)} kept` : 'Tap again to cancel') : 'Cancel'}</button>
+                  ) : null}
                 </div>
-                <Status token={b.status === 'confirmed' ? 'success' : 'status-reserved'}>{b.status === 'confirmed' ? 'Confirmed' : 'Waiting'}</Status>
-                <button type="button" className={`m-btn m-btn-sm ${arming === b.id ? 'm-btn-danger' : 'm-btn-ghost'}`} aria-live="polite" onBlur={() => setArming('')} onClick={() => { if (arming !== b.id) return setArming(b.id); cancelBooking(b.id); setArming(''); toast('Booking cancelled.') }}>{arming === b.id ? 'Tap again to cancel' : 'Cancel'}</button>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </section>
       )}
+
+      <PaySheet open={!!paying} onClose={() => setPaying('')} purpose="deposit" refId={paying} title="Booking deposit" onPaid={() => setTimeout(() => setPaying(''), 1600)} />
 
       <section className="g-section" aria-labelledby="bills">
         <h2 id="bills">Bills</h2>
@@ -138,7 +150,19 @@ function OfferCard({ offer }: { offer: Offer }) {
   )
 }
 
-function Book({ user, special }: { user: User; special?: string }) {
+const WORD: Record<Booking['status'], [string, string]> = {
+  held: ['Pay deposit to confirm', 'status-reserved'],
+  requested: ['Waiting to confirm', 'status-reserved'],
+  confirmed: ['Confirmed', 'success'],
+  arrived: ['Arrived', 'status-seated'],
+  seated: ['Seated', 'status-seated'],
+  completed: ['Visited', 'ink-faint'],
+  cancelled: ['Cancelled', 'danger'],
+  no_show: ['Missed', 'danger'],
+  expired: ['Hold lapsed', 'ink-faint'],
+}
+
+function Book({ user, special, onHeld }: { user: User; special?: string; onHeld: (id: string) => void }) {
   const s = useStore()
   const sp = s.specials.find((x) => x.id === special)
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => {
@@ -152,29 +176,22 @@ function Book({ user, special }: { user: User; special?: string }) {
   const [party, setParty] = useState(user.party)
   const [seating, setSeating] = useState<Seating>(user.seating)
   const [note, setNote] = useState('')
-  const times = useMemo(() => {
-    const [oh, om] = s.settings.opensAt.split(':').map(Number)
-    const [ch, cm] = s.settings.closesAt.split(':').map(Number)
-    const t = new Date(days[day]!)
-    t.setHours(oh!, om!, 0, 0)
-    const end = new Date(days[day]!)
-    end.setHours(ch! - 1, cm!, 0, 0)
-    const out: string[] = []
-    while (t <= end) {
-      if (t.getTime() > Date.now() + 30 * 60_000) out.push(t.toISOString())
-      t.setMinutes(t.getMinutes() + 30)
-    }
-    return out
-  }, [day, days, s.settings.opensAt, s.settings.closesAt])
-  const when = sp?.at ?? at
-  const submit = () => {
+  const [busy, setBusy] = useState(false)
+  const all = useMemo(() => slotsFor(s, days[day]!, party, seating), [s, day, days, party, seating])
+  const times = all.filter((x) => x.free).map((x) => x.at)
+  const full = all.length - times.length
+  const when = sp?.at ?? (times.includes(at) ? at : '')
+  const deposit = depositFor(s, party)
+  const submit = async () => {
     if (!user.name) return toast('Add your name first, at the top of the page.', true)
-    const r = bookTable({ at: when, party, seating, note: note.trim() || undefined, specialId: sp?.id })
+    setBusy(true)
+    const r = await remote<BookResult>('bookTable', { at: when, party, seating, note: note.trim() || undefined, specialId: sp?.id })
+    setBusy(false)
     toast(r.msg, !r.ok)
-    if (r.ok) {
-      setAt('')
-      setNote('')
-    }
+    if (!r.ok || !r.id) return
+    setAt('')
+    setNote('')
+    if (r.deposit) onHeld(r.id)
   }
   return (
     <section id="book" className="g-section" aria-labelledby="book-h" style={{ scrollMarginTop: 80 }}>
@@ -190,7 +207,8 @@ function Book({ user, special }: { user: User; special?: string }) {
             </div>
             <div className="g-field">
               <span>Time</span>
-              {times.length ? <div className="g-inline">{times.map((t) => <button key={t} type="button" className="m-chip" aria-pressed={at === t} onClick={() => setAt(t)}>{fmtTime(t)}</button>)}</div> : <small>No times left that day. Pick another.</small>}
+              {times.length ? <div className="g-inline">{times.map((t) => <button key={t} type="button" className="m-chip" aria-pressed={at === t} onClick={() => setAt(t)}>{fmtTime(t)}</button>)}</div> : <small>{full ? `Every table for ${party} is taken that day. Try another day, or walk in and join the waitlist.` : 'No times left that day. Pick another.'}</small>}
+              {times.length && full ? <small>{full} {full === 1 ? 'time is' : 'times are'} full for {party} and hidden.</small> : null}
             </div>
           </>
         )}
@@ -199,7 +217,7 @@ function Book({ user, special }: { user: User; special?: string }) {
           <div className="m-stepper" role="group" aria-label="Guests">
             <button type="button" aria-label="One fewer" disabled={party <= 1} onClick={() => setParty(party - 1)}><Minus size={18} /></button>
             <output>{party}</output>
-            <button type="button" aria-label="One more" disabled={party >= 30} onClick={() => setParty(party + 1)}><Plus size={18} /></button>
+            <button type="button" aria-label="One more" disabled={party >= (sp ? 30 : maxParty(s))} onClick={() => setParty(party + 1)}><Plus size={18} /></button>
           </div>
         </div>
         <div className="g-field">
@@ -212,8 +230,8 @@ function Book({ user, special }: { user: User; special?: string }) {
           <span>Note</span>
           <input className="m-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Birthday, high chair, wheelchair access" />
         </label>
-        <button type="button" className="m-btn m-btn-primary m-btn-block" disabled={!when} onClick={submit}>Send booking</button>
-        <small className="g-muted">No deposit. Pay at the table as usual.</small>
+        <button type="button" className="m-btn m-btn-primary m-btn-block" disabled={!when || busy} onClick={submit}>{busy ? 'Checking the table' : deposit ? `Hold table, pay ${money(s, deposit)} deposit` : 'Book table'}</button>
+        <small className="g-muted">{deposit ? `The deposit comes off your bill on the night. Free to cancel up to ${s.settings.freeCancelHours} hours before.` : 'No deposit. Pay at the table as usual.'}</small>
       </div>
     </section>
   )

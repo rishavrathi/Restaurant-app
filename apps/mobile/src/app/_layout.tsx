@@ -3,7 +3,7 @@ import '@/lib/storage'
 import { useCallback, useEffect, useState } from 'react'
 import { Platform, Pressable, Text, View } from 'react-native'
 import { Stack, type ErrorBoundaryProps } from 'expo-router'
-import { resetDemo } from '@resto/core'
+import { resetSync } from '@resto/core'
 import { StatusBar } from 'expo-status-bar'
 import * as SystemUI from 'expo-system-ui'
 import { useFonts } from 'expo-font'
@@ -30,12 +30,12 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       <Pressable
         accessibilityRole="button"
         onPress={() => {
-          resetDemo()
+          resetSync()
           retry()
         }}
         style={{ padding: 14, alignItems: 'center' }}
       >
-        <Text style={{ color: ink['ink-muted'], fontSize: 15 }}>Reset demo data</Text>
+        <Text style={{ color: ink['ink-muted'], fontSize: 15 }}>Reload data</Text>
       </Pressable>
     </View>
   )

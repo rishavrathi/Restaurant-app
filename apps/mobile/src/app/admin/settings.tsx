@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { Download, RotateCcw, Save } from '@/components/icons'
-import { getState, resetDemo, updateSettings, type Settings } from '@resto/core'
+import { dayKey, getState, resetDemo, updateSettings, type Settings } from '@resto/core'
 import { Banner, Button, Card, ConfirmSheet, Field, Input, Screen, Segmented, Select, T, toast } from '@/components'
 import { OwnerOnly } from '@/components/admin'
 import { useMe } from '@/lib/session'
@@ -34,7 +34,7 @@ export default function SettingsPage() {
 
   const exportAll = async () => {
     try {
-      const file = new File(Paths.cache, `puzzles-export-${new Date().toISOString().slice(0, 10)}.json`)
+      const file = new File(Paths.cache, `puzzles-export-${dayKey(new Date())}.json`)
       file.create({ overwrite: true })
       file.write(JSON.stringify({ ...getState(), session: undefined }, null, 2))
       if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json' })

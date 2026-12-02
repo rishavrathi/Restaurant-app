@@ -10,7 +10,7 @@ export default function Book() {
   const sp = s.specials.find((x) => x.id === special)
   return (
     <UserScreen back title={sp ? sp.title : 'Book a table'} sub={sp ? `${fmtDateLong(sp.at)}, ${fmtTime(sp.at)}` : undefined}>
-      <BookForm special={special} onBooked={() => router.dismissTo('/user/visit')} />
+      <BookForm special={special} onBooked={(id, pay) => router.replace({ pathname: '/user/booking/[id]', params: pay ? { id, pay: '1' } : { id } })} />
     </UserScreen>
   )
 }

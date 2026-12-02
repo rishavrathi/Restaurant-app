@@ -40,8 +40,8 @@ function Receipt({ tab }: { tab: Tab }) {
     await saveReceipt(s, tab).catch(() => toast('The image could not be made. Try again.', true))
     setBusy(false)
   }
-  const claim = (email: string) => {
-    const r = claimBill(tab.id, email)
+  const claim = () => {
+    const r = claimBill(tab.id)
     if (!r.ok) return toast(r.msg, true)
     setClaimed(r.msg)
     toast(r.msg)
@@ -90,7 +90,7 @@ function Receipt({ tab }: { tab: Tab }) {
             <a className="m-btn m-btn-secondary" href={`${BASE}/me`}>Open my card</a>
           </>
         ) : user ? (
-          <button type="button" className="m-btn m-btn-ink" onClick={() => claim(user.email)}>Collect as {user.name || user.email}</button>
+          <button type="button" className="m-btn m-btn-ink" onClick={claim}>Collect as {user.name || user.email}</button>
         ) : (
           <EmailSignIn cta="Email me a code" intro="Sign in with your email. The points and this bill go to your account, and you can see them in the Puzzles app too." onDone={claim} />
         )}

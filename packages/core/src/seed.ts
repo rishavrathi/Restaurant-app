@@ -1,7 +1,7 @@
 import { newId, computeBill } from '@resto/domain'
 import type { Allergen, Art, AuditEvent, Booking, Category, Channel, Clearance, CreditCustomer, DaySummary, DiningTable, Feedback, Guest, Line, MenuItem, ModGroup, Notice, Payable, PayableCategory, PayMethod, Person, PurchaseOrder, Receivable, Shift, State, StockItem, Supplier, Tab, Waste, Approval, Station, StockCount, WaitParty, User, Special, Offer, PointsEntry, Loyalty } from './types'
 
-export const STATE_VERSION = 11
+export const STATE_VERSION = 12
 
 export const LOYALTY: Loyalty = {
   tiers: [
@@ -307,6 +307,15 @@ export function seed(): State {
     pointsPer100: 1,
     accent: '',
     orderAheadCap: r(3000),
+    bookingMinutes: 90,
+    holdMinutes: 10,
+    depositPerGuest: r(200),
+    depositFromParty: 1,
+    freeCancelHours: 4,
+    autoConfirm: true,
+    noShowGraceMin: 20,
+    pickupLeadMin: 30,
+    waitReadyMin: 10,
   }
 
   const history: DaySummary[] = []
@@ -663,13 +672,13 @@ export function seed(): State {
   const bookings: Booking[] = [
     { id: newId(), name: 'Shrestha party', email: 'bibek.maharjan@example.com', party: 8, at: iso(daysAgo(0, 19, 30)), tableId: 't-8', status: 'confirmed', note: 'Birthday. Bringing a cake.' },
     { id: newId(), name: 'Priya Iyer', email: 'priya.iyer@example.com', party: 2, at: iso(daysAgo(0, 20)), tableId: 't-r5', status: 'confirmed', note: 'Rooftop, near the railing.' },
-    { id: newId(), name: 'Rohan Sharma', email: 'rohan.sharma@example.com', party: 4, at: iso(daysAgo(0, 20, 30)), status: 'requested' },
-    { id: newId(), name: 'Dawa Sherpa', email: 'dawa.sherpa@example.com', party: 3, at: iso(daysAgo(0, 13)), status: 'seated' },
-    { id: newId(), name: 'Neha Singh', email: 'neha.singh@example.com', party: 2, at: iso(daysAgo(0, 12, 30)), status: 'no_show' },
+    { id: newId(), name: 'Rohan Sharma', email: 'rohan.sharma@example.com', party: 4, at: iso(daysAgo(0, 20, 30)), tableId: 't-6', status: 'requested' },
+    { id: newId(), name: 'Dawa Sherpa', email: 'dawa.sherpa@example.com', party: 3, at: iso(daysAgo(0, 13)), tableId: 't-g4', status: 'seated' },
+    { id: newId(), name: 'Neha Singh', email: 'neha.singh@example.com', party: 2, at: iso(daysAgo(0, 12, 30)), tableId: 't-1', status: 'no_show' },
     { id: newId(), name: 'Kathmandu Film Society', email: 'events@ktmfilm.example', party: 18, at: iso(daysAgo(-2, 18)), status: 'confirmed', note: 'Set menu, garden. Advance paid.' },
-    { id: newId(), name: 'Arjun Bista', email: 'arjun.bista@example.com', party: 5, at: iso(daysAgo(-1, 19)), status: 'confirmed' },
-    { id: newId(), name: 'Elina Tuladhar', email: 'elina.tuladhar@example.com', party: 2, at: iso(daysAgo(-1, 20, 15)), status: 'requested' },
-    { id: newId(), name: 'Vikram Rao', email: 'vikram.rao@example.com', party: 6, at: iso(daysAgo(-3, 13)), status: 'confirmed', note: 'Vegetarian group.' },
+    { id: newId(), name: 'Arjun Bista', email: 'arjun.bista@example.com', party: 5, at: iso(daysAgo(-1, 19)), tableId: 't-3', status: 'confirmed' },
+    { id: newId(), name: 'Elina Tuladhar', email: 'elina.tuladhar@example.com', party: 2, at: iso(daysAgo(-1, 20, 15)), tableId: 't-1', status: 'requested' },
+    { id: newId(), name: 'Vikram Rao', email: 'vikram.rao@example.com', party: 6, at: iso(daysAgo(-3, 13)), tableId: 't-5', status: 'confirmed', note: 'Vegetarian group.' },
     { id: newId(), name: 'Sabina Magar', email: 'sabina.magar@example.com', party: 4, at: iso(daysAgo(-1, 12)), status: 'cancelled' },
   ]
   const waitlist: WaitParty[] = [
@@ -808,6 +817,7 @@ export function seed(): State {
     loyalty: structuredClone(LOYALTY),
     campaigns: [],
     guestLinks: [],
+    intents: [],
   }
 }
 

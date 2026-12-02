@@ -36,7 +36,7 @@ export default function People() {
           </Button>
         }
       />
-      <div className="a-grid" style={{ alignItems: 'start' }}>
+      <div className="a-grid">
         <div className="a-span-8">
           <div className="a-card is-flush">
             <div className="a-table-wrap">

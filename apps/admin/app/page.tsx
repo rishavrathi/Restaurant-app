@@ -54,7 +54,7 @@ const GALLERY = [
   { shot: 'orders', title: 'Orders', body: 'Open tickets by table and channel.' },
   { shot: 'bills', title: 'Bills', body: 'Who added what, and how it was paid.' },
   { shot: 'payables', title: 'To pay', body: 'Rent, utilities and salaries with due dates.' },
-  { shot: 'reports', title: 'Reports', body: 'Sales, best sellers and busy hours.' },
+  { shot: 'reports', title: 'Reports', body: 'Sales, best sellers and profit.' },
 ]
 
 const DAY = [

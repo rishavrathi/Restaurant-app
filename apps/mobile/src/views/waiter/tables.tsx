@@ -1,10 +1,11 @@
 import { touch } from '@resto/tokens'
 import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
-import { closeEmptyTable, markClean, mins, openTable, stateToken, stateWord, tableAllergy, useStore, type DiningTable, type State } from '@resto/core'
+import { closeEmptyTable, markClean, mins, stateToken, stateWord, tableAllergy, useStore, type DiningTable, type State } from '@resto/core'
 import { Button, ConfirmSheet, Grid, ListCard, Row, Segmented, Sheet, Stepper, T, TableStatus, TableTile, useTone } from '@/components'
 import { toast } from '@/components/overlay'
 import { useLayout, useTick } from '@/lib/hooks'
+import { heldFor, seatHeld, walkIn } from '@/lib/floor'
 import { WaiterScreen } from './head'
 
 const LIVE = ['seated', 'ordered', 'served', 'bill_requested']
@@ -89,7 +90,7 @@ function TableSheet({ table: t, onClose }: { table?: DiningTable; onClose: () =>
         <Stepper size="lg" label="Guests" value={guests} min={1} max={Math.max(shown.seats, 12)} onChange={setGuests} />
       </View>
     )
-    footer = <Button size="lg" variant="primary" block label="Open table" onPress={() => { openTable(shown.id, guests); setOpened(shown.id); toast(`${name} opened.`) }} />
+    footer = <Button size="lg" variant="primary" block label="Open table" onPress={() => walkIn(shown.id, guests, () => setOpened(shown.id))} />
   } else if (live) {
     body = (
       <View style={{ gap: 16 }}>
@@ -113,6 +114,8 @@ function TableSheet({ table: t, onClose }: { table?: DiningTable; onClose: () =>
     footer = <Button size="lg" variant="primary" block label="Mark table reset" onPress={() => { markClean(shown.id); toast(`${name} reset.`); close() }} />
   } else if (shown.state === 'reserved') {
     body = <T v="body">{shown.reservedFor ? `Held for ${shown.reservedFor}.` : 'Held for a booking.'}</T>
+    const held = heldFor(s, shown)
+    footer = <Button size="lg" variant="primary" block label={held ? `Seat ${held.name}, ${held.party}` : 'Seat at this table'} onPress={() => seatHeld(s, shown, () => setOpened(shown.id))} />
   } else {
     body = <T v="bodyS" c="ink-muted">{name} is {stateWord[shown.state].toLowerCase()}.</T>
   }

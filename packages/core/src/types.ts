@@ -26,6 +26,15 @@ export type Settings = {
   pointsPer100: number
   accent: string
   orderAheadCap: number
+  bookingMinutes: number
+  holdMinutes: number
+  depositPerGuest: number
+  depositFromParty: number
+  freeCancelHours: number
+  autoConfirm: boolean
+  noShowGraceMin: number
+  pickupLeadMin: number
+  waitReadyMin: number
 }
 
 export type Area = { id: string; name: string }
@@ -82,7 +91,7 @@ export type Origin = { kind: 'guest'; device: string } | { kind: 'staff'; name: 
 export type KitchenAlert = { kind: 'cancelled'; by: string; at: string; acked?: boolean }
 export type Line = { id: string; itemId: string; name: string; qty: number; price: number; mods?: string; note?: string; course?: number; state: LineState; origin: Origin; at: string; allergy?: string; voidReason?: string; startedAt?: string; readyAt?: string; alert?: KitchenAlert }
 export type PayMethod = 'cash' | 'card' | 'qr' | 'credit'
-export type Payment = { id: string; method: PayMethod; amount: number; at: string; by: string; ref?: string; customerId?: string }
+export type Payment = { id: string; method: PayMethod; amount: number; at: string; by: string; ref?: string; customerId?: string; tip?: number; intentId?: string }
 export type Channel = 'dine_in' | 'counter' | 'takeaway' | 'phone'
 export type TabStatus = 'open' | 'requested' | 'partially_paid' | 'paid' | 'voided'
 export type Discount = { kind: 'percent'; bps: number; reason: string; by: string } | { kind: 'flat'; amount: number; reason: string; by: string }
@@ -107,6 +116,8 @@ export type Tab = {
   guestId?: string
   userId?: string
   pickupAt?: string
+  paidAhead?: boolean
+  bookingId?: string
   receiptKey?: string
   pointsPosted?: number
   offer?: { userId: string; offerId: string; code: string }
@@ -136,9 +147,9 @@ export type Receivable = { id: string; customerId: string; billNo: number; amoun
 
 export type Guest = { id: string; name: string; email: string; phone?: string; visits: number; spend: number; points: number; lastVisit: string; firstVisit: string; tags: string[]; consent: boolean; notes?: string }
 export type Feedback = { id: string; guest: string; rating: number; comment: string; at: string; table: string; resolved?: boolean; userId?: string; billNo?: number; dishes?: Record<string, number> }
-export type BookingStatus = 'requested' | 'confirmed' | 'arrived' | 'seated' | 'cancelled' | 'no_show'
-export type Booking = { id: string; name: string; email: string; party: number; at: string; tableId?: string; status: BookingStatus; note?: string; userId?: string; seating?: Seating; occasion?: string; preorder?: { itemId: string; qty: number }[]; specialId?: string; reminderId?: string }
-export type WaitParty = { id: string; name: string; party: number; joinedAt: string; quoted: number; status: 'waiting' | 'notified' | 'seated' | 'left'; userId?: string }
+export type BookingStatus = 'held' | 'requested' | 'confirmed' | 'arrived' | 'seated' | 'completed' | 'cancelled' | 'no_show' | 'expired'
+export type Booking = { id: string; name: string; email: string; party: number; at: string; tableId?: string; status: BookingStatus; note?: string; userId?: string; seating?: Seating; occasion?: string; preorder?: { itemId: string; qty: number }[]; specialId?: string; reminderId?: string; createdAt?: string; holdUntil?: string; deposit?: { amount: number; paid: number; refunded: number; intentId?: string; kept?: boolean }; arrivedAt?: string; seatedAt?: string; tabId?: string; cancelledAt?: string; cancelReason?: string }
+export type WaitParty = { id: string; name: string; party: number; joinedAt: string; quoted: number; status: 'waiting' | 'notified' | 'seated' | 'left'; userId?: string; tableId?: string; notifiedAt?: string; seatedAt?: string; phone?: string }
 
 export type Allergen = 'peanuts' | 'tree_nuts' | 'dairy' | 'gluten' | 'egg' | 'soy' | 'sesame' | 'shellfish' | 'fish'
 export type DinerDiet = 'veg' | 'nonveg' | 'eggetarian' | 'vegan' | 'jain' | 'halal' | 'no_onion_garlic'
@@ -146,6 +157,10 @@ export type Seating = 'any' | 'window' | 'outdoor' | 'quiet' | 'rooftop'
 export type PointsEntry = { id: string; at: string; points: number; reason: string; billNo?: number }
 export type OfferKind = 'item' | 'percent' | 'flat'
 export type Offer = { id: string; title: string; body: string; code: string; kind: OfferKind; value: number; itemId?: string; source: 'reward' | 'campaign' | 'gift' | 'birthday' | 'welcome'; at: string; expiresAt: string; usedAt?: string; seen?: boolean }
+export type IntentPurpose = 'deposit' | 'pickup' | 'bill'
+export type IntentStatus = 'pending' | 'processing' | 'succeeded' | 'failed' | 'expired' | 'refunded' | 'cancelled'
+export type IntentMethod = 'upi' | 'card'
+export type Intent = { id: string; purpose: IntentPurpose; ref: string; amount: number; tip: number; method?: IntentMethod; status: IntentStatus; createdAt: string; expiresAt: string; settleAt?: string; settledAt?: string; userId?: string; device?: string; card?: { brand: string; last4: string; outcome: 'ok' | 'declined' | 'otp' }; failure?: string; refunded?: number; payer?: string }
 export type Occasion = { label: string; date: string }
 export type User = {
   id: string
@@ -238,4 +253,6 @@ export type State = {
   loyalty: Loyalty
   campaigns: Campaign[]
   guestLinks: GuestLink[]
+  intents: Intent[]
+  tickAt?: string
 }

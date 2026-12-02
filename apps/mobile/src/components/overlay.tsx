@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Modal, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Modal, Pressable, ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native'
 import Animated, { Easing, FadeInDown, FadeOutDown, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, interpolate, Extrapolation } from 'react-native-reanimated'
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
@@ -74,12 +74,21 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
   const { kb, ref: bodyRef, onScroll: onBodyScroll } = useKeyboardScroll()
   const [mounted, setMounted] = useState(open)
   if (open && !mounted) setMounted(true)
-  const y = useSharedValue(800)
+  const { height: screenH } = useWindowDimensions()
+  const y = useSharedValue(screenH)
   const h = useSharedValue(600)
+  const entering = useRef(false)
+  const enter = () => {
+    if (!entering.current) return
+    entering.current = false
+    y.set(reduced ? 0 : withSpring(0, sheetSpring))
+  }
   useEffect(() => {
     if (open) {
-      y.set(800)
-      y.set(reduced ? 0 : withSpring(0, sheetSpring))
+      y.set(screenH)
+      entering.current = true
+      const t = setTimeout(enter, 120)
+      return () => clearTimeout(t)
     } else if (mounted) {
       y.set(withTiming(h.get() + 40, { duration: reduced ? 1 : duration.quick, easing: Easing.bezier(...ease.out) }, (done) => {
         if (done) scheduleOnRN(setMounted, false)
@@ -108,7 +117,7 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
         <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: alpha('#000000', 0.45) }, scrim]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         </Animated.View>
-        <Animated.View onLayout={(e: LayoutChangeEvent) => h.set(e.nativeEvent.layout.height)} accessibilityViewIsModal style={[{ maxHeight: '92%', backgroundColor: c.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, boxShadow: c['shadow-2'], paddingBottom: footer ? 0 : insets.bottom + 16 }, sheet]}>
+        <Animated.View onLayout={(e: LayoutChangeEvent) => { h.set(e.nativeEvent.layout.height); requestAnimationFrame(enter) }} accessibilityViewIsModal style={[{ maxHeight: '92%', backgroundColor: c.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, boxShadow: c['shadow-2'], paddingBottom: footer ? 0 : insets.bottom + 16 }, sheet]}>
           <GestureDetector gesture={pan}>
             <View style={{ paddingTop: 10, paddingBottom: 6, paddingHorizontal: gutter }}>
               <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c['line-strong'], marginBottom: 14 }} />

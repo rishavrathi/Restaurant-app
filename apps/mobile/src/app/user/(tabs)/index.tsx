@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { View, ScrollView } from 'react-native'
 import Animated, { Easing, FadeInDown } from 'react-native-reanimated'
 import { router } from 'expo-router'
-import { CalendarCheck, ChevronRight, Flame, Gift, HandPlatter, Hourglass, Plus, RotateCcw, Tag as TagIcon } from '@/components/icons'
+import { CalendarCheck, ChevronRight, Flame, HandPlatter, Hourglass, Plus, RotateCcw, Tag as TagIcon } from '@/components/icons'
 import { activeOrders, challengeProgress, dietOk, fmtDateLong, fmtTime, unseenOffers, userBookings, userWait, waitPosition, type DraftLine, type MenuItem, type User } from '@resto/core'
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
@@ -89,7 +89,6 @@ export default function UserHome() {
         <PointsCard s={s} user={user} onPress={() => router.push('/user/rewards')} />
         <View style={{ flex: 1, gap: 12 }}>
           <QuickTile icon={<IconDisc icon={TagIcon} token="pop-rose" />} label="Offers" sub={offers ? `${offers} new` : `${user.offers.filter((o) => !o.usedAt).length} saved`} onPress={() => router.push('/user/offers')} />
-          <QuickTile icon={<IconDisc icon={Gift} token="accent" />} label="Gift" sub="Send points" onPress={() => router.push('/user/gift')} />
         </View>
       </Animated.View>
 

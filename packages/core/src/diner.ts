@@ -1,6 +1,7 @@
 import { newId } from '@resto/domain'
 import { current, isDraft } from 'immer'
 import { act, bookingMail, getState, mail, money, tabTotals, type DraftLine, type Result } from './store'
+import { command, type Who } from './engine'
 import { fmtDateLong } from './format'
 import type { Allergen, Audience, AudienceKind, Booking, DinerDiet, GuestRequestKind, Line, Loyalty, MenuItem, Offer, OfferKind, Reward, Seating, Special, State, Tab, User } from './types'
 
@@ -147,36 +148,41 @@ function blankUser(email: string): User {
   return { id: newId(), email: email.trim().toLowerCase(), name: '', username: handle, diet: 'nonveg', allergies: [], likes: [], spice: 1, drinks: [], avoid: [], party: 2, seating: 'any', occasions: [], emailOffers: false, push: { orders: true, bookings: true, offers: true }, onboarded: false, joinedAt: nowIso(), points: 0, ledger: [], favourites: [], bills: [], offers: [], referralCode: handle.toUpperCase().slice(0, 10), challengesDone: [], rated: [] }
 }
 
-export function userSignIn(email: string) {
-  let isNew = false
-  act((s) => {
-    let u = findUser(s, email)
-    if (!u) {
-      u = blankUser(email)
-      while (s.users.some((x) => x.referralCode === u!.referralCode)) u.referralCode = code(u.referralCode.slice(0, 6))
-      s.users.push(u)
-      isNew = true
-    }
-    s.userSession = { userId: u.id, at: nowIso() }
-  })
-  return { user: currentUser(getState())!, isNew }
+export function newUser(s: State, email: string) {
+  const u = blankUser(email)
+  while (s.users.some((x) => x.referralCode === u.referralCode)) u.referralCode = code(u.referralCode.slice(0, 6))
+  s.users.push(u)
+  return u
 }
-export const userSignOut = () => act((s) => {
-  s.userSession = undefined
-  if (!s.session) s.apiToken = undefined
+
+export const ensureUser = command('ensureUser', 'server', (email: string) => act((s) => {
+  if (!findUser(s, email)) newUser(s, email)
+}))
+
+export const usernameFree = command('usernameFree', 'user', (username: string): Result => {
+  const taken = usernameTaken(getState(), username)
+  return taken ? { ok: false, msg: 'That username is taken. Try another.' } : { ok: true, msg: '' }
 })
 
-export const updateUser = (patch: Partial<User>) => act((s) => {
+const ownDevice = (s: State, who: Who, args: unknown[]) => (who.kind === 'staff' || args[0] === who.device || (who.kind === 'user' && args[0] === `user:${who.user.id}`) ? null : 'That phone is not linked here.')
+const atTable = (s: State, who: Who, args: unknown[]) => {
+  if (who.kind === 'staff') return null
+  const t = s.tables.find((x) => x.id === args[0])
+  const devices = [who.device, who.kind === 'user' ? `user:${who.user.id}` : '']
+  return t?.tabId && s.guestLinks.some((l) => devices.includes(l.device) && l.tableId === t.id && l.tabId === t.tabId) ? null : 'Join the table first.'
+}
+
+export const updateUser = command('updateUser', 'user', (patch: Partial<User>) => act((s) => {
   const u = currentUser(s)
   if (u) Object.assign(u, patch)
-})
+}))
 
 export function usernameTaken(s: State, username: string) {
   const me = currentUser(s)
   return s.users.some((u) => u.id !== me?.id && u.username.toLowerCase() === username.trim().toLowerCase())
 }
 
-export function finishOnboarding(referral?: string): Result {
+export const finishOnboarding = command('finishOnboarding', 'user', (referral?: string): Result => {
   const s = getState()
   const ref = referral?.trim().toUpperCase()
   const me = currentUser(s)
@@ -190,25 +196,25 @@ export function finishOnboarding(referral?: string): Result {
     addOffer(u, { title: 'A masala chiya on us', body: 'Your first chiya is free. Show this code at the counter or the table.', code: code('HI'), kind: 'item', value: 0, itemId: d.menu.find((m) => m.name === 'Masala chiya')?.id, source: 'welcome', expiresAt: new Date(Date.now() + 30 * DAY).toISOString() })
   })
   return { ok: true, msg: `${s.loyalty.welcome} welcome points added.` }
-}
+})
 
-export const toggleFavourite = (itemId: string) => act((s) => {
+export const toggleFavourite = command('toggleFavourite', 'user', (itemId: string) => act((s) => {
   const u = currentUser(s)
   if (!u) return
   u.favourites = u.favourites.includes(itemId) ? u.favourites.filter((x) => x !== itemId) : [itemId, ...u.favourites]
-})
-export const saveCustom = (itemId: string, pick?: { options: string[]; note?: string }) => act((s) => {
+}))
+export const saveCustom = command('saveCustom', 'user', (itemId: string, pick?: { options: string[]; note?: string }) => act((s) => {
   const u = currentUser(s)
   if (!u) return
   const saved = { ...(u.saved ?? {}) }
   if (pick) saved[itemId] = pick
   else delete saved[itemId]
   u.saved = saved
-})
-export const saveUsual = (lines: DraftLine[]) => act((s) => {
+}))
+export const saveUsual = command('saveUsual', 'user', (lines: DraftLine[]) => act((s) => {
   const u = currentUser(s)
   if (u) u.usual = lines.map((l) => ({ itemId: l.itemId, qty: l.qty, mods: l.mods, extra: l.extra }))
-})
+}))
 
 const allergyLine = (u?: User) => (u && (u.allergies.length || u.allergyNote) ? `Allergy: ${[...u.allergies.map((a) => ALLERGENS[a].toLowerCase()), u.allergyNote].filter(Boolean).join(', ')}` : undefined)
 
@@ -229,7 +235,7 @@ export const linkFor = (s: State, device: string, tableId: string) => {
   return { table: t, link: l, joined: !!(t?.tabId && l?.tabId === t.tabId), blocked: !!l?.blocked }
 }
 
-export function joinTable(device: string, tableId: string, entered: string): Result {
+export const joinTable = command('joinTable', 'guest', (device: string, tableId: string, entered: string): Result => {
   const s = getState()
   const t = s.tables.find((x) => x.id === tableId)
   if (!t) return { ok: false, msg: 'This QR code does not match a table. Ask a waiter for help.' }
@@ -261,9 +267,9 @@ export function joinTable(device: string, tableId: string, entered: string): Res
   })
   const left = s.settings.attemptLimit - (l?.attempts ?? 0) - 1
   return blocked ? { ok: false, msg: 'Too many wrong codes. A waiter is on the way to help.' } : { ok: false, msg: `That code does not match. ${left} ${left === 1 ? 'try' : 'tries'} left.` }
-}
+}, ownDevice)
 
-export function tableOrder(device: string, tableId: string, lines: DraftLine[]): Result {
+export const tableOrder = command('tableOrder', 'guest', (device: string, tableId: string, lines: DraftLine[]): Result => {
   const s = getState()
   const { table, joined } = linkFor(s, device, tableId)
   if (!table || !joined) return { ok: false, msg: 'Enter the table code first. Your waiter can show it to you.' }
@@ -282,9 +288,9 @@ export function tableOrder(device: string, tableId: string, lines: DraftLine[]):
   })
   const n = lines.reduce((a, l) => a + l.qty, 0)
   return { ok: true, msg: `${n} ${n === 1 ? 'item' : 'items'} sent to the kitchen.` }
-}
+}, ownDevice)
 
-export function guestAsk(tableId: string, kind: GuestRequestKind) {
+export const guestAsk = command('guestAsk', 'guest', (tableId: string, kind: GuestRequestKind) => {
   act((s) => {
     const t = s.tables.find((x) => x.id === tableId)
     if (!t) return
@@ -295,7 +301,7 @@ export function guestAsk(tableId: string, kind: GuestRequestKind) {
       t.state = 'bill_requested'
     }
   })
-}
+}, atTable)
 
 export const tableAllergy = (s: State, tableId: string) => {
   const t = s.tables.find((x) => x.id === tableId)
@@ -308,24 +314,7 @@ export const receiptFor = (s: State, tabId: string, key: string) => {
   return t && t.receiptKey === key && t.closedAt && Date.now() - new Date(t.closedAt).getTime() < 30 * DAY ? t : undefined
 }
 
-export function pickupOrder(lines: DraftLine[], pickupAt: string): Result {
-  const s = getState()
-  const u = currentUser(s)
-  if (!u) return { ok: false, msg: 'Sign in to order ahead.' }
-  const total = draftTotal(s, lines)
-  if (unpaidAhead(s, u) + total > s.settings.orderAheadCap) return { ok: false, msg: `Unpaid pickup orders are capped at ${money(s, s.settings.orderAheadCap)}. Collect and pay for your current order first.` }
-  const soon = new Date(pickupAt).getTime() - Date.now() < 30 * 60_000
-  let no = 0
-  act((d) => {
-    const me = currentUser(d)!
-    const tab: Tab = { id: newId(), no: d.nextOrderNo++, kind: 'bill', channel: 'takeaway', guests: 1, name: me.name, openedAt: nowIso(), lines: buildLines(d, lines, 'Puzzles app', me, !soon), payments: [], status: 'open', createdBy: 'App', userId: me.id, pickupAt }
-    d.tabs.push(tab)
-    no = tab.no
-  })
-  return { ok: true, msg: `Order #${no} placed. Pay when you collect it.` }
-}
-
-export function redeemReward(id: string): Result {
+export const redeemReward = command('redeemReward', 'user', (id: string): Result => {
   const s = getState()
   const u = currentUser(s)
   const r = s.loyalty.rewards.find((x) => x.id === id)
@@ -337,11 +326,12 @@ export function redeemReward(id: string): Result {
     addOffer(me, { title: r.name, body: 'Show this code when you pay. It works once.', code: code('RW'), kind: r.kind, value: r.value, itemId: rewardItem(d, r)?.id, source: 'reward', expiresAt: new Date(Date.now() + 30 * DAY).toISOString() })
   })
   return { ok: true, msg: `${r.name} is in your offers.` }
-}
+})
 
-export function claimBill(tabId: string, email: string): Result {
-  const { user } = userSignIn(email)
+export const claimBill = command('claimBill', 'user', (tabId: string): Result => {
   const s = getState()
+  const user = currentUser(s)
+  if (!user) return { ok: false, msg: 'Sign in to collect points.' }
   const tab = s.tabs.find((x) => x.id === tabId)
   if (!tab || tab.status !== 'paid') return { ok: false, msg: 'This bill is not paid yet. Points arrive once it is.' }
   if (tab.userId && tab.userId !== user.id) return { ok: false, msg: 'Someone at your table already collected the points for this bill.' }
@@ -355,64 +345,18 @@ export function claimBill(tabId: string, email: string): Result {
     pts = t.pointsPosted ?? 0
   })
   return { ok: true, msg: `${pts} points collected.` }
-}
-
-export function bookTable(input: { at: string; party: number; seating: Seating; occasion?: string; note?: string; specialId?: string }): Result {
-  const s = getState()
-  const u = currentUser(s)
-  if (!u) return { ok: false, msg: 'Sign in to book a table.' }
-  if (new Date(input.at).getTime() < Date.now()) return { ok: false, msg: 'Pick a time later than now.' }
-  if (input.specialId) {
-    const sp = s.specials.find((x) => x.id === input.specialId)
-    const taken = s.bookings.filter((b) => b.specialId === input.specialId && b.status !== 'cancelled').reduce((a, b) => a + b.party, 0)
-    if (sp && taken + input.party > sp.seats) return { ok: false, msg: `Only ${Math.max(sp.seats - taken, 0)} seats are left for ${sp.title}.` }
-  }
-  act((d) => {
-    const me = currentUser(d)!
-    const notes = [input.occasion, input.seating !== 'any' ? SEATING[input.seating] : '', input.note].filter(Boolean).join('. ')
-    d.bookings.push({ id: newId(), name: me.name, email: me.email, party: input.party, at: input.at, status: 'requested', note: notes || undefined, userId: me.id, seating: input.seating, occasion: input.occasion, specialId: input.specialId })
-  })
-  return { ok: true, msg: 'Booking sent. Puzzles confirms it by email.' }
-}
-export const cancelBooking = (id: string) => {
-  act((s) => {
-    const b = s.bookings.find((x) => x.id === id)
-    if (b) b.status = 'cancelled'
-  })
-  bookingMail(id)
-}
-export const setPreorder = (id: string, lines: { itemId: string; qty: number }[]) => act((s) => {
-  const b = s.bookings.find((x) => x.id === id)
-  if (b) b.preorder = lines
 })
 
-export function joinWait(party: number): Result {
-  const s = getState()
-  const u = currentUser(s)
-  if (!u) return { ok: false, msg: 'Sign in to join the waitlist.' }
-  if (userWait(s, u)) return { ok: false, msg: 'You are already on the waitlist.' }
-  const ahead = s.waitlist.filter((w) => w.status === 'waiting').length
-  act((d) => {
-    const me = currentUser(d)!
-    d.waitlist.push({ id: newId(), name: me.name, party, joinedAt: nowIso(), quoted: 10 + ahead * 8, status: 'waiting', userId: me.id })
-  })
-  return { ok: true, msg: 'You are on the waitlist. We tell you when your table is ready.' }
-}
-export const leaveWait = (id: string) => act((s) => {
-  const w = s.waitlist.find((x) => x.id === id)
-  if (w) w.status = 'left'
-})
-
-export function leaveFeedback(input: { rating: number; comment: string; table?: string; billNo?: number; dishes?: Record<string, number> }) {
+export const leaveFeedback = command('leaveFeedback', 'guest', (input: { rating: number; comment: string; table?: string; billNo?: number; dishes?: Record<string, number> }) => {
   act((s) => {
     const u = currentUser(s)
     s.feedback.unshift({ id: newId(), guest: u?.name || 'Guest', rating: input.rating, comment: input.comment, at: nowIso(), table: input.table ?? '', userId: u?.id, billNo: input.billNo, dishes: input.dishes })
     if (u && input.billNo) u.rated.push(input.billNo)
     if (input.rating < s.settings.lowRatingThreshold) staffNotice(s, 'rating', `A ${input.rating}-star rating`, input.comment ? `"${input.comment}"` : `${u?.name || 'A guest'} left ${input.rating} stars.`, '/guests')
   })
-}
+})
 
-export function sendGift(email: string, points: number, note: string): Result {
+export const sendGift = command('sendGift', 'user', (email: string, points: number, note: string): Result => {
   const s = getState()
   const u = currentUser(s)
   if (!u) return { ok: false, msg: 'Sign in to send a gift.' }
@@ -428,12 +372,12 @@ export function sendGift(email: string, points: number, note: string): Result {
     if (friend) addOffer(friend, offer)
   })
   return { ok: true, msg: `A ${money(s, points * 100)} voucher is on its way to ${email.trim()}.` }
-}
+})
 
-export const markOffersSeen = () => act((s) => {
+export const markOffersSeen = command('markOffersSeen', 'user', () => act((s) => {
   const u = currentUser(s)
   u?.offers.forEach((o) => (o.seen = true))
-})
+}))
 
 export function exportUser(s: State) {
   const u = currentUser(s)
@@ -441,7 +385,7 @@ export function exportUser(s: State) {
   return JSON.stringify({ exportedAt: nowIso(), restaurant: s.settings.restaurant, profile: u, bookings: userBookings(s, u), feedback: s.feedback.filter((f) => f.userId === u.id) }, null, 2)
 }
 
-export const deleteUser = () => act((s) => {
+export const deleteUser = command('deleteUser', 'user', () => act((s) => {
   const u = currentUser(s)
   if (!u) return
   s.tabs.forEach((t) => {
@@ -455,7 +399,7 @@ export const deleteUser = () => act((s) => {
   })
   s.users = s.users.filter((x) => x.id !== u.id)
   s.userSession = undefined
-})
+}))
 
 const since = (iso: string) => (Date.now() - new Date(iso).getTime()) / DAY
 const lastVisit = (u: User) => u.bills.find((b) => b.kind === 'bill')?.closedAt
@@ -491,7 +435,7 @@ export function audienceOf(s: State, a: Audience) {
   return { reach: match.filter((u) => !capped.includes(u)), capped }
 }
 
-export function sendCampaign(input: { title: string; body: string; audience: Audience; kind: OfferKind; value: number; itemId?: string; days: number }, by: string): Result {
+export const sendCampaign = command('sendCampaign', 'admin', (input: { title: string; body: string; audience: Audience; kind: OfferKind; value: number; itemId?: string; days: number }, by: string): Result => {
   const s = getState()
   if (!input.title.trim()) return { ok: false, msg: 'Give the offer a title.' }
   if (input.kind !== 'item' && input.value <= 0) return { ok: false, msg: 'Set how much the offer takes off.' }
@@ -509,11 +453,11 @@ export function sendCampaign(input: { title: string; body: string; audience: Aud
   const emails = reach.filter((u) => u.emailOffers).map((u) => u.email)
   if (emails.length) mail({ kind: 'campaign', to: emails, title: input.title.trim(), body: input.body.trim(), code: offerCode, expires: fmtDateLong(expiresAt) }, (r) => (Number(r.sent) < Number(r.total) ? `Offer email sent to ${r.sent} of ${r.total} people. Try again later for the rest.` : `Offer email sent to ${r.sent} ${r.sent === 1 ? 'person' : 'people'}.`))
   return { ok: true, msg: `Sent to ${ids.length} ${ids.length === 1 ? 'user' : 'users'}${capped.length ? `. ${capped.length} skipped by the weekly cap` : ''}.` }
-}
-
-export const setLoyalty = (patch: Partial<Loyalty>) => act((s) => {
-  Object.assign(s.loyalty, patch)
 })
+
+export const setLoyalty = command('setLoyalty', 'owner', (patch: Partial<Loyalty>) => act((s) => {
+  Object.assign(s.loyalty, patch)
+}))
 
 export const findMember = (s: State, q: string) => {
   const k = q.trim().toLowerCase().replace(/^puzzles:member:/, '').replace(/^@/, '')
@@ -523,12 +467,12 @@ export const findMember = (s: State, q: string) => {
 
 export const liveOffers = (u: User) => u.offers.filter((o) => !o.usedAt && o.expiresAt > nowIso())
 
-export const linkMember = (tabId: string, userId?: string) => act((s) => {
+export const linkMember = command('linkMember', 'floor', (tabId: string, userId?: string) => act((s) => {
   const t = s.tabs.find((x) => x.id === tabId)
   if (t && t.status !== 'paid') t.userId = userId
-})
+}))
 
-export function userBonus(userId: string, points: number, reason: string, by: string): Result {
+export const userBonus = command('userBonus', 'owner', (userId: string, points: number, reason: string, by: string): Result => {
   if (!points) return { ok: false, msg: 'Enter the points to give.' }
   if (!reason.trim()) return { ok: false, msg: 'Add a reason. The user sees it in their history.' }
   act((s) => {
@@ -538,7 +482,7 @@ export function userBonus(userId: string, points: number, reason: string, by: st
     s.events.unshift({ id: newId(), at: nowIso(), actor: by, role: 'master_admin', action: 'user.bonus', target: u.name || u.email, detail: `${points > 0 ? '+' : ''}${points} points`, reason: reason.trim(), device: 'Admin' })
   })
   return { ok: true, msg: `${points} points given.` }
-}
+})
 
 export function offerDiscount(s: State, tab: Tab, o: Offer): { ok: true; bps: number; d: { kind: 'percent'; bps: number } | { kind: 'flat'; amount: number } } | { ok: false; msg: string } {
   const sub = tabTotals(s, tab).subtotal
@@ -553,15 +497,15 @@ export function offerDiscount(s: State, tab: Tab, o: Offer): { ok: true; bps: nu
   return { ok: true, bps: Math.round((line.price / Math.max(sub, 1)) * 10_000), d: { kind: 'flat', amount: line.price } }
 }
 
-export const upsertSpecial = (sp: Special) => act((s) => {
+export const upsertSpecial = command('upsertSpecial', 'admin', (sp: Special) => act((s) => {
   const i = s.specials.findIndex((x) => x.id === sp.id)
   if (i >= 0) s.specials[i] = sp
   else s.specials.push(sp)
   s.specials.sort((a, b) => a.at.localeCompare(b.at))
-})
-export const deleteSpecial = (id: string) => act((s) => {
+}))
+export const deleteSpecial = command('deleteSpecial', 'admin', (id: string) => act((s) => {
   s.specials = s.specials.filter((x) => x.id !== id)
-})
+}))
 export const offerValue = (s: State, o: { kind: OfferKind; value: number; itemId?: string }) => (o.kind === 'percent' ? `${o.value / 100}% off` : o.kind === 'flat' ? `${money(s, o.value)} off` : `Free ${s.menu.find((m) => m.id === o.itemId)?.name.toLowerCase() ?? 'dish'}`)
 
 export function grantBirthdays(s: State) {

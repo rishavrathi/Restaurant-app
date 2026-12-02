@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Save, Download, RotateCcw, ImageUp, Trash2 } from 'lucide-react'
-import { useStore, isOwner, updateSettings, resetDemo, getState } from '@resto/core'
+import { dayKey, useStore, isOwner, updateSettings, resetDemo, getState } from '@resto/core'
 import { PageHead, Card, Button, Field, ConfirmDialog, toast } from '@/components/ui'
 import { OwnerOnly } from '@/components/bits'
 import type { Settings } from '@resto/core'
@@ -43,7 +43,7 @@ export default function SettingsPage() {
   const exportAll = () => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...getState(), session: undefined }, null, 2)], { type: 'application/json' }))
-    a.download = `puzzles-export-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `puzzles-export-${dayKey(new Date())}.json`
     a.click()
     URL.revokeObjectURL(a.href)
   }
@@ -71,7 +71,7 @@ export default function SettingsPage() {
           </>
         }
       />
-      <div className="a-grid" style={{ alignItems: 'start' }}>
+      <div className="a-grid">
         <div className="a-span-6 a-stack">
           <Card title="Outlet" sub="Shown on bills, receipts and guest pages">
             <div className="a-form">

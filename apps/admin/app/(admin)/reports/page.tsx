@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
-import { useStore, money, channelLabel, methodLabel, fmtDate, fmtNum, hourLabel, salesReport, pctChange, WEEKDAYS_SHORT } from '@resto/core'
+import { useStore, money, channelLabel, methodLabel, fmtDate, fmtNum, salesReport, pctChange } from '@resto/core'
 import { downloadCsv } from '@/lib/csv'
 import { PageHead, Card, Button, Stat, Tabs, Empty } from '@/components/ui'
-import { AreaChart, Bars, HBars, Mix, Heatmap } from '@/components/charts'
+import { AreaChart, Bars, HBars, Mix } from '@/components/charts'
 
 
 export default function Reports() {
@@ -13,7 +13,7 @@ export default function Reports() {
   const [span, setSpan] = useState<'7' | '30' | '45'>('30')
   const n = Number(span)
   const { history, menu, categories, settings, payables } = s
-  const { cur, prev, a, b, from, to, items, foodCost, byCat, weekday, openHours, heatDays, heat, purchases, expenses, byExp, profit } = useMemo(() => salesReport({ history, menu, categories, settings, payables }, n), [history, menu, categories, settings, payables, n])
+  const { cur, prev, a, b, from, to, items, foodCost, byCat, weekday, purchases, expenses, byExp, profit } = useMemo(() => salesReport({ history, menu, categories, settings, payables }, n), [history, menu, categories, settings, payables, n])
   const m = (x: number) => money(s, x)
 
   const exportCsv = () =>
@@ -63,12 +63,6 @@ export default function Reports() {
         <div className="a-span-4">
           <Card title="Average by weekday" sub="Saturday is the busiest day in Nepal">
             <Bars data={weekday} format={m} height={264} label="Average sales by weekday" curLabel="Average" />
-          </Card>
-        </div>
-
-        <div className="a-span-12">
-          <Card title="Busy hours" sub="Average sales an hour, by weekday, for this period">
-            <Heatmap rows={heatDays.map((d) => WEEKDAYS_SHORT[d])} cols={openHours.map(hourLabel)} values={heat} format={m} label="Average sales by weekday and hour" />
           </Card>
         </div>
 

@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Mail, Info, CircleAlert } from 'lucide-react'
-import { useStore, canSignIn, setApiToken, signIn, me } from '@resto/core'
+import { ArrowLeft, Mail, CircleAlert } from 'lucide-react'
+import { useStore, startSession, me } from '@resto/core'
 import { Button } from '@/components/ui'
 import { Pattern } from '@/components/pattern'
 import { BrandMark } from '@/components/brand'
@@ -20,7 +20,6 @@ export default function SignIn() {
   const [error, setError] = useState('')
   const [code, setCode] = useState(['', '', '', '', '', ''])
   const [token, setToken] = useState('')
-  const [demo, setDemo] = useState(false)
   const [busy, setBusy] = useState(false)
   const cells = useRef<(HTMLInputElement | null)[]>([])
 
@@ -30,20 +29,15 @@ export default function SignIn() {
   }, [mounted, s, router])
 
   const sendCode = async (value = email) => {
-    const r = canSignIn(s, value)
-    if (!r.ok) {
-      setError(r.reason)
-      return
-    }
+    if (!/^\S+@\S+\.\S+$/.test(value.trim())) return setError('Enter an email address like name@example.com.')
     setError('')
     setBusy(true)
     const res = await fetch('/api/otp/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: value }) }).catch(() => null)
-    const local = !res || res.status === 404 || res.status === 405
-    const data = res && !local ? await res.json().catch(() => ({})) : {}
+    const data = res ? await res.json().catch(() => ({})) : {}
     setBusy(false)
-    if (!local && (!res?.ok || !data.token)) return setError(data.error ?? 'The code email could not be sent. Try again in a minute.')
-    setDemo(local)
-    setToken(local ? '' : data.token)
+    if (!res) return setError('No connection. Check your internet and try again.')
+    if (!res.ok || !data.token) return setError(data.error ?? 'The code email could not be sent. Try again in a minute.')
+    setToken(data.token)
     setCode(['', '', '', '', '', ''])
     setStep('code')
     setTimeout(() => cells.current[0]?.focus(), 50)
@@ -53,26 +47,17 @@ export default function SignIn() {
     const value = digits.join('')
     if (value.length < 6 || busy) return
     setBusy(true)
-    if (demo) {
-      if (value !== '563051') {
-        setBusy(false)
-        return setError('That code does not match. Check the latest email, or send a new code.')
-      }
-    } else {
-      const res = await fetch('/api/otp/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, code: value }) }).catch(() => null)
-      const data = res ? await res.json().catch(() => ({})) : {}
-      if (!res?.ok || data.email !== email.trim().toLowerCase()) {
-        setBusy(false)
-        return setError(data.error ?? 'Could not check the code. Try again.')
-      }
-      setApiToken(data.session)
+    const res = await fetch('/api/otp/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, code: value }) }).catch(() => null)
+    const data = res ? await res.json().catch(() => ({})) : {}
+    if (!res?.ok || data.email !== email.trim().toLowerCase()) {
+      setBusy(false)
+      return setError(res ? (data.error ?? 'Could not check the code. Try again.') : 'No connection. Check your internet and try again.')
     }
-    const r = canSignIn(s, email)
+    const r = await startSession(data.session, 'admin')
     if (!r.ok) {
       setBusy(false)
-      return setError(r.reason)
+      return setError(r.error)
     }
-    signIn(r.person.id)
     router.replace('/dashboard')
   }
 
@@ -154,14 +139,6 @@ export default function SignIn() {
                   We sent a code to <span className="a-strong">{mask(email)}</span>. It works for 10 minutes.
                 </p>
               </div>
-              {demo && (
-                <div className="a-banner is-accent">
-                  <Info aria-hidden="true" />
-                  <span>
-                    Local preview, so no email goes out. Use <strong className="a-num">563051</strong>.
-                  </span>
-                </div>
-              )}
               <fieldset className="a-field" style={{ border: 0, padding: 0, margin: 0 }}>
                 <legend className="a-field-label" style={{ marginBottom: 8 }}>Six-digit code</legend>
                 <div className="a-otp">

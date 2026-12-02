@@ -4,7 +4,7 @@ import Animated, { FadeIn, FadeOut, useReducedMotion, withDelay, withTiming } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Redirect, router, useLocalSearchParams } from 'expo-router'
 import { ArrowLeft, X, Moon, Shuffle, Sun, Trees, AppWindow } from '@/components/icons'
-import { ALLERGENS, AVOIDS, DIETS, finishOnboarding, SEATING, updateUser, usernameTaken, type Allergen, type DinerDiet, type Seating, type User } from '@resto/core'
+import { ALLERGENS, AVOIDS, DIETS, remote, SEATING, updateUser, type Allergen, type DinerDiet, type Seating, type User } from '@resto/core'
 import { fonts, radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Button, IconButton, Logo, Press, Switch, T, toast } from '@/components'
@@ -98,6 +98,7 @@ export default function Onboarding() {
   const [done, setDone] = useState(false)
   const [occ, setOcc] = useState('')
   const [occDate, setOccDate] = useState(`${pad(new Date().getMonth() + 1)}-01`)
+  const [busy, setBusy] = useState(false)
   const { edit } = useLocalSearchParams<{ edit?: string }>()
   const [curtain, setCurtain] = useState<number | null>(edit ? null : 0)
   const [seen, setSeen] = useState<number[]>(edit ? [0, 1, 2] : [0])
@@ -302,9 +303,11 @@ export default function Onboarding() {
     setStep(n)
   }
 
-  function finish(extra: Partial<User> = {}) {
+  async function finish(extra: Partial<User> = {}) {
     updateUser({ ...draft, ...extra, name: v.name.trim(), username: v.username.trim().toLowerCase() })
-    const r = finishOnboarding(referral)
+    setBusy(true)
+    const r = await remote('finishOnboarding', referral)
+    setBusy(false)
     if (!r.ok) {
       setStep(steps.findIndex((x) => x.key === 'finish'))
       return setError(r.msg)
@@ -315,14 +318,20 @@ export default function Onboarding() {
 
   const at = edit ? Math.max(0, steps.findIndex((x) => x.key === (ALIAS[edit] ?? edit))) : step
 
-  function next() {
+  async function next() {
+    if (busy) return
     const key = steps[at]!.key
     const fill: Partial<User> = {}
     if (key === 'name') {
       if (!v.name.trim()) return setError('Type your name to carry on.')
       const u = (v.username || v.name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20)).trim().toLowerCase()
       if (!/^[a-z0-9_.]{3,20}$/.test(u)) return setError('Usernames are 3 to 20 letters, numbers, dots or underscores.')
-      if (usernameTaken(s, u)) return setError('Someone already has that username. Try another.')
+      if (u !== user.username) {
+        setBusy(true)
+        const free = await remote('usernameFree', u)
+        setBusy(false)
+        if (!free.ok) return setError(free.msg)
+      }
       fill.username = u
     }
     if (key === 'birthday') {
@@ -409,7 +418,7 @@ export default function Onboarding() {
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: gutter, paddingTop: 12, paddingBottom: kb ? kb + 12 : insets.bottom + 16, borderTopWidth: scroll ? 1 : 0, borderTopColor: c.line, backgroundColor: scroll ? c.canvas : 'transparent' }}>
         {!intro && !edit && cur.secondary ? <Button variant="ghost" label={cur.secondary} onPress={cur.onSecondary} style={{ paddingHorizontal: 12 }} /> : null}
-        <Button variant="primary" label={intro ? 'Let’s go' : edit ? 'Save' : cur.primary ?? 'Next'} onPress={intro ? () => setCurtain(null) : next} style={{ flex: 1 }} />
+        <Button variant="primary" label={intro ? 'Let’s go' : edit ? 'Save' : cur.primary ?? 'Next'} loading={busy} onPress={intro ? () => setCurtain(null) : next} style={{ flex: 1 }} />
       </View>
     </View>
   )

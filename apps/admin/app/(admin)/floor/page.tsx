@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type PointerEvent as RPointerEvent } from 'react'
 import Link from 'next/link'
 import { Users, Plus, Minus, QrCode, Settings2, RefreshCw, GlassWater, ConciergeBell, Receipt, Check, ArrowRightLeft, Trash2, Printer, Clock, Move, RotateCw, Armchair, UtensilsCrossed, Soup, Wallet, Sparkles, CalendarClock, TriangleAlert } from 'lucide-react'
-import { useStore, money, tabTotals, openTable, closeEmptyTable, markClean, holdTable, releaseTable, newCode, ackRequest, requestBill, moveTab, upsertTable, deleteTable, upsertArea, placeTable, tableAllergy } from '@resto/core'
+import { useStore, money, tabTotals, heldFor, closeEmptyTable, markClean, holdTable, releaseTable, newCode, ackRequest, requestBill, moveTab, upsertTable, deleteTable, upsertArea, placeTable, tableAllergy } from '@resto/core'
 import { mins, since } from '@resto/core'
 import { PageHead, Card, Button, Empty, Dialog, Field, Tabs, toast } from '@/components/ui'
 import { stateWord, stateColor, useTick } from '@/components/bits'
 import type { DiningTable, TableShape } from '@resto/core'
 import { newId } from '@resto/domain'
+import { seatHeld, walkIn } from '@/lib/floor'
 
 const REQ = { water: { icon: <GlassWater />, word: 'Water' }, waiter: { icon: <ConciergeBell />, word: 'Waiter' }, bill: { icon: <Receipt />, word: 'Bill' } }
 const W = 960
@@ -438,7 +439,7 @@ function Detail({ t, onMove }: { t: DiningTable; onMove: (id: string) => void })
             </div>
             {guests > t.seats && <p className="a-help">More guests than seats. Add chairs or merge a table.</p>}
           </div>
-          <Button variant="primary" block onClick={() => { openTable(t.id, guests); toast(`Table ${t.label} opened for ${guests}.`) }}>
+          <Button variant="primary" block onClick={() => walkIn(t.id, guests)}>
             Open table for {guests}
           </Button>
           {!hold ? (
@@ -457,9 +458,11 @@ function Detail({ t, onMove }: { t: DiningTable; onMove: (id: string) => void })
       {t.state === 'reserved' && (
         <div className="a-stack">
           <p className="a-muted">Held for {t.reservedFor}.</p>
-          <Button variant="primary" block onClick={() => { openTable(t.id, Math.min(t.seats, 4)); toast(`Table ${t.label} seated.`) }}>
-            Seat the booking
-          </Button>
+          {heldFor(s, t) ? (
+            <Button variant="primary" block onClick={() => seatHeld(s, t)}>
+              Seat {heldFor(s, t)!.name}, {heldFor(s, t)!.party}
+            </Button>
+          ) : null}
           <Button variant="ghost" block onClick={() => releaseTable(t.id)}>
             Release the hold
           </Button>

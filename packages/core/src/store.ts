@@ -1,126 +1,50 @@
-import { useSyncExternalStore } from 'react'
-import { produce, setAutoFreeze } from 'immer'
-import { computeBill, formatMoney, newId, applyBps } from '@resto/domain'
-import { seed, STATE_VERSION, dayKey } from './seed'
-import { creditUser, grantBirthdays, offerDiscount, reverseUser } from './diner'
+import { computeBill, formatMoney, newId, random, applyBps } from '@resto/domain'
+import { seed, dayKey } from './seed'
+import { creditUser, offerDiscount, reverseUser } from './diner'
+import { bookingClash, findTable } from './visits'
 import { fmtDateLong, fmtTime } from './format'
+import { act, api, command, device, getState, isReady, mail, resetSync, setBlank, setLocal } from './engine'
 import type { WaitParty, AuditEvent, Channel, ClearMethod, Discount, DiningTable, Line, MenuItem, Notice, OutPayment, Payable, Person, PayMethod, POLine, Role, State, Tab, Category, ModGroup, StockItem, Supplier, CreditCustomer, Booking, Area, Settings, KitchenAlert } from './types'
 
-export type Storage = { getItem: (key: string) => string | null | undefined; setItem: (key: string, value: string) => void }
-export type StoreConfig = { storage: Storage; device: string; api?: string }
+export { act, getState, mail, useStore, configureStore, flushStore, onMail, onNote, startSync, pauseSync, useReady, isReady, resetSync, setLocal, api, syncInfo, type Storage, type StoreConfig } from './engine'
 
-const KEY = 'puzzles-admin-demo'
-let config: StoreConfig | null = typeof localStorage !== 'undefined' ? { storage: localStorage, device: 'Web · this browser' } : null
-let state: State | null = null
-const listeners = new Set<() => void>()
+setBlank(() => {
+  const s = seed()
+  for (const k of Object.keys(s) as (keyof State)[]) if (Array.isArray(s[k])) (s as Record<string, unknown>)[k] = []
+  s.ticketOrder = {}
+  return s
+})
 
-setAutoFreeze(false)
+const load = getState
 
-export function configureStore(c: StoreConfig) {
-  flushStore()
-  config = c
-  api = c.api
-  state = null
-}
-
-function load(): State {
-  if (state) return state
-  try {
-    const raw = config?.storage.getItem(KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw) as State
-      if (parsed.version === STATE_VERSION && parsed.seededOn === dayKey(new Date())) {
-        state = parsed
-        grantBirthdays(state)
-        return state
-      }
-      const fresh = seed()
-      fresh.session = parsed.session
-      fresh.apiToken = parsed.apiToken
-      if (parsed.loyalty) fresh.loyalty = { ...fresh.loyalty, ...parsed.loyalty }
-      if (parsed.campaigns) fresh.campaigns = parsed.campaigns
-      if (parsed.users) {
-        fresh.users = parsed.users
-        fresh.userSession = parsed.userSession
-        fresh.bookings.push(...(parsed.bookings ?? []).filter((b) => b.userId && b.status !== 'cancelled' && new Date(b.at).getTime() > Date.now()))
-      }
-      state = fresh
-      grantBirthdays(state)
-      return state
-    }
-  } catch {}
-  state = seed()
-  grantBirthdays(state)
-  return state
-}
-
-let pending: ReturnType<typeof setTimeout> | undefined
-export function flushStore() {
-  if (!pending) return
-  clearTimeout(pending)
-  pending = undefined
-  try {
-    config?.storage.setItem(KEY, JSON.stringify(state))
-  } catch {}
-}
-const save = () => {
-  pending ??= setTimeout(flushStore, 400)
-}
-if (typeof document !== 'undefined') {
-  addEventListener('pagehide', flushStore)
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushStore())
-}
-
-export const getState = () => load()
-
-const subscribe = (fn: () => void) => {
-  listeners.add(fn)
-  return () => listeners.delete(fn)
-}
-
-export function useStore(): State
-export function useStore<T>(pick: (s: State) => T): T
-export function useStore<T>(pick?: (s: State) => T): State | T {
-  const get: () => State | T = pick ? () => pick(load()) : load
-  return useSyncExternalStore<State | T>(subscribe, get, get)
-}
-
-export function act(fn: (s: State) => void) {
-  const prev = load()
-  const next = produce(prev, (d) => {
-    fn(d)
+export const resetDemo = command('resetDemo', 'owner', () => {
+  act((s) => {
+    const fresh = seed()
+    const mine = s.bookings.filter((b) => b.userId && ['held', 'requested', 'confirmed'].includes(b.status) && new Date(b.at).getTime() > Date.now()).map((b) => ({ ...b, tableId: undefined }))
+    const keep = { users: s.users, people: s.people, campaigns: s.campaigns, loyalty: s.loyalty, settings: { ...fresh.settings, ...s.settings }, bookings: [...fresh.bookings, ...mine], intents: s.intents.filter((i) => mine.some((b) => b.id === i.ref)) }
+    for (const k of Object.keys(s) as (keyof State)[]) delete (s as Record<string, unknown>)[k]
+    Object.assign(s, fresh, keep)
+    for (const b of s.bookings) if (b.userId && !b.tableId) b.tableId = findTable(s, b.at, b.party, b.seating ?? 'any', b.id)?.id
   })
-  if (next === prev) return
-  state = next
-  save()
-  listeners.forEach((l) => l())
-}
-
-export function resetDemo() {
-  const session = load().session
-  state = seed()
-  state.session = session
-  save()
-  listeners.forEach((l) => l())
-}
+})
 
 export const me = (s: State): Person | undefined => s.people.find((p) => p.id === s.session?.personId)
 export const isOwner = (s: State) => !!me(s)?.roles.includes('master_admin')
 const nowIso = () => new Date().toISOString()
 
-function actor(s: State) {
+export function actor(s: State) {
   const p = me(s)
   const role: Role = p?.roles.includes('master_admin') ? 'master_admin' : p?.roles.includes('admin') ? 'admin' : (p?.roles[0] ?? 'admin')
   return { name: p?.name ?? 'System', role, first: p?.name.split(' ')[0] ?? 'System' }
 }
 
-function log(s: State, action: string, target: string, detail?: string, reason?: string) {
+export function log(s: State, action: string, target: string, detail?: string, reason?: string) {
   const a = actor(s)
-  const ev: AuditEvent = { id: newId(), at: nowIso(), actor: a.name, role: a.role, action, target, detail, reason, device: config?.device ?? 'Unknown device' }
+  const ev: AuditEvent = { id: newId(), at: nowIso(), actor: a.name, role: a.role, action, target, detail, reason, device: device() }
   s.events.unshift(ev)
 }
 
-function notify(s: State, n: Omit<Notice, 'id' | 'at' | 'read'>) {
+export function notify(s: State, n: Omit<Notice, 'id' | 'at' | 'read'>) {
   s.notices.unshift({ ...n, id: newId(), at: nowIso(), read: false })
 }
 
@@ -152,19 +76,52 @@ export const toOrder = (s: State) => {
   return lowStock(s).filter((i) => !onOrder.has(i.id))
 }
 
-export function signIn(personId: string) {
-  act((s) => {
-    s.session = { personId, at: nowIso() }
-    const p = s.people.find((x) => x.id === personId)
-    if (p) p.lastActive = nowIso()
-    log(s, 'session.sign_in', p?.name ?? 'Unknown', 'Email code accepted')
+export type SessionResult = { ok: true; kind: 'staff'; personId: string; views: Role[] } | { ok: true; kind: 'user'; userId: string; onboarded: boolean } | { ok: false; error: string }
+
+export async function startSession(token: string, want: 'admin' | 'any' = 'any'): Promise<SessionResult> {
+  setLocal({ apiToken: token })
+  const r = await api('/api/session', { want })
+  if (!r.ok) {
+    setLocal({ apiToken: undefined })
+    return { ok: false, error: String(r.data.error ?? 'Could not sign you in. Try again.') }
+  }
+  const d = r.data as { kind: 'staff'; personId: string; roles: Role[] } | { kind: 'user'; userId: string; onboarded: boolean }
+  const at = new Date().toISOString()
+  if (d.kind === 'staff') setLocal({ session: { personId: d.personId, at }, userSession: undefined })
+  else setLocal({ userSession: { userId: d.userId, at }, session: undefined })
+  resetSync()
+  await waitReady()
+  return d.kind === 'staff' ? { ok: true, kind: 'staff', personId: d.personId, views: d.roles } : { ok: true, kind: 'user', userId: d.userId, onboarded: d.onboarded }
+}
+
+function waitReady(ms = 15_000) {
+  return new Promise<void>((res) => {
+    const t0 = Date.now()
+    const tick = () => (isReady() || Date.now() - t0 > ms ? res() : setTimeout(tick, 50))
+    tick()
   })
 }
-export const signOut = () => act((s) => {
-  log(s, 'session.sign_out', me(s)?.name ?? '')
-  s.session = undefined
-  if (!s.userSession) s.apiToken = undefined
-})
+
+export const staffSignIn = command('staffSignIn', 'server', (personId: string, where: string) => act((s) => {
+  const p = s.people.find((x) => x.id === personId)
+  if (!p) return
+  p.lastActive = nowIso()
+  if (p.status === 'invited') p.status = 'active'
+  const role: Role = p.roles.includes('master_admin') ? 'master_admin' : p.roles.includes('admin') ? 'admin' : (p.roles[0] ?? 'admin')
+  s.events.unshift({ id: newId(), at: nowIso(), actor: p.name, role, action: 'session.sign_in', target: p.name, detail: 'Email code accepted', device: where })
+}))
+
+export const noteSignOut = command('noteSignOut', 'staff', () => act((s) => log(s, 'session.sign_out', me(s)?.name ?? '')))
+
+export function signOut() {
+  if (getState().session) noteSignOut()
+  setTimeout(() => {
+    setLocal({ session: undefined, userSession: undefined, apiToken: undefined })
+    resetSync()
+  }, 300)
+}
+
+export const userSignOut = signOut
 
 export function canSignIn(s: State, email: string, opts: { staff?: boolean } = {}): { ok: true; person: Person } | { ok: false; reason: string } {
   const p = s.people.find((x) => x.email.toLowerCase() === email.trim().toLowerCase())
@@ -175,57 +132,57 @@ export function canSignIn(s: State, email: string, opts: { staff?: boolean } = {
   return { ok: true, person: p }
 }
 
-export const updateSettings = (patch: Partial<Settings>) => act((s) => {
+export const updateSettings = command('updateSettings', 'owner', (patch: Partial<Settings>) => act((s) => {
   const changed = Object.keys(patch).join(', ')
   Object.assign(s.settings, patch)
   log(s, 'settings.update', 'Outlet settings', changed)
-})
+}))
 
-export function invitePerson(name: string, email: string, roles: Role[]) {
+export const invitePerson = command('invitePerson', 'owner', (name: string, email: string, roles: Role[]) => {
   act((s) => {
     s.people.push({ id: newId(), name, email, roles, status: 'invited', invitedAt: nowIso() })
     log(s, 'person.invite', name, roles.map(roleLabel).join(', '))
   })
-}
-export const setRoles = (id: string, roles: Role[]) => act((s) => {
+})
+export const setRoles = command('setRoles', 'owner', (id: string, roles: Role[]) => act((s) => {
   const p = s.people.find((x) => x.id === id)!
   p.roles = roles
   log(s, 'person.roles', p.name, roles.map(roleLabel).join(', '))
-})
-export const setPersonStatus = (id: string, status: Person['status'], reason?: string) => act((s) => {
+}))
+export const setPersonStatus = command('setPersonStatus', 'owner', (id: string, status: Person['status'], reason?: string) => act((s) => {
   const p = s.people.find((x) => x.id === id)!
   p.status = status
   log(s, status === 'revoked' ? 'person.revoke' : 'person.restore', p.name, status === 'revoked' ? 'Signed out of every device' : 'Access restored', reason)
-})
-export const resendInvite = (id: string) => act((s) => {
+}))
+export const resendInvite = command('resendInvite', 'owner', (id: string) => act((s) => {
   const p = s.people.find((x) => x.id === id)!
   p.invitedAt = nowIso()
   p.status = 'invited'
   log(s, 'person.invite_resend', p.name)
-})
-export const transferOwnership = (id: string) => act((s) => {
+}))
+export const transferOwnership = command('transferOwnership', 'owner', (id: string) => act((s) => {
   const from = me(s)!
   const to = s.people.find((x) => x.id === id)!
   from.roles = from.roles.filter((r) => r !== 'master_admin').concat(from.roles.includes('admin') ? [] : ['admin'])
   to.roles = ['master_admin', ...to.roles.filter((r) => r !== 'admin' && r !== 'master_admin')]
   log(s, 'person.transfer_owner', to.name, `From ${from.name}`)
-})
+}))
 
 export const roleLabel = (r: Role) => ({ master_admin: 'Owner', admin: 'Admin', kitchen_admin: 'Kitchen', waiter: 'Waiter' })[r]
 
-export const upsertCategory = (c: Category) => act((s) => {
+export const upsertCategory = command('upsertCategory', 'admin', (c: Category) => act((s) => {
   const i = s.categories.findIndex((x) => x.id === c.id)
   if (i >= 0) s.categories[i] = c
   else s.categories.push({ ...c, order: s.categories.length })
   log(s, i >= 0 ? 'menu.category_edit' : 'menu.category_add', c.name)
-})
-export const deleteCategory = (id: string) => act((s) => {
+}))
+export const deleteCategory = command('deleteCategory', 'admin', (id: string) => act((s) => {
   const c = s.categories.find((x) => x.id === id)!
   s.categories = s.categories.filter((x) => x.id !== id)
   s.menu = s.menu.filter((m) => m.categoryId !== id)
   log(s, 'menu.category_delete', c.name)
-})
-export const moveCategory = (id: string, dir: -1 | 1) => act((s) => {
+}))
+export const moveCategory = command('moveCategory', 'admin', (id: string, dir: -1 | 1) => act((s) => {
   const list = [...s.categories].sort((a, b) => a.order - b.order)
   const i = list.findIndex((c) => c.id === id)
   const j = i + dir
@@ -233,8 +190,8 @@ export const moveCategory = (id: string, dir: -1 | 1) => act((s) => {
   ;[list[i], list[j]] = [list[j], list[i]]
   list.forEach((c, k) => (c.order = k))
   s.categories = list
-})
-export function upsertItem(item: MenuItem) {
+}))
+export const upsertItem = command('upsertItem', 'admin', (item: MenuItem) => {
   act((s) => {
     const i = s.menu.findIndex((x) => x.id === item.id)
     if (i >= 0) {
@@ -247,84 +204,95 @@ export function upsertItem(item: MenuItem) {
       log(s, 'menu.item_add', item.name, money(s, item.price))
     }
   })
-}
-export const deleteItem = (id: string) => act((s) => {
+})
+export const deleteItem = command('deleteItem', 'admin', (id: string) => act((s) => {
   const m = s.menu.find((x) => x.id === id)!
   s.menu = s.menu.filter((x) => x.id !== id)
   log(s, 'menu.item_delete', m.name)
-})
-export const toggleAvailable = (id: string) => act((s) => {
+}))
+export const toggleAvailable = command('toggleAvailable', 'staff', (id: string) => act((s) => {
   const m = s.menu.find((x) => x.id === id)!
   m.available = !m.available
   log(s, m.available ? 'menu.available' : 'menu.unavailable', m.name)
-})
-export const upsertModGroup = (g: ModGroup) => act((s) => {
+}))
+export const upsertModGroup = command('upsertModGroup', 'admin', (g: ModGroup) => act((s) => {
   const i = s.modGroups.findIndex((x) => x.id === g.id)
   if (i >= 0) s.modGroups[i] = g
   else s.modGroups.push(g)
   log(s, 'menu.modifiers', g.name)
-})
-export const deleteModGroup = (id: string) => act((s) => {
+}))
+export const deleteModGroup = command('deleteModGroup', 'admin', (id: string) => act((s) => {
   s.modGroups = s.modGroups.filter((g) => g.id !== id)
   s.menu.forEach((m) => (m.modGroupIds = m.modGroupIds.filter((x) => x !== id)))
-})
-export const updateStation = (id: string, warnMin: number, lateMin: number) => act((s) => {
+}))
+export const updateStation = command('updateStation', 'admin', (id: string, warnMin: number, lateMin: number) => act((s) => {
   const st = s.stations.find((x) => x.id === id)!
   st.warnMin = warnMin
   st.lateMin = lateMin
   log(s, 'station.timers', st.name, `${warnMin} / ${lateMin} min`)
-})
+}))
 
-const code = (len: number) => String(Math.floor(Math.random() * 10 ** len)).padStart(len, '0')
+const code = (len: number) => String(Math.floor(random() * 10 ** len)).padStart(len, '0')
 
-export function openTable(tableId: string, guests: number) {
-  act((s) => {
-    const t = s.tables.find((x) => x.id === tableId)!
-    const a = actor(s)
-    const tab: Tab = { id: newId(), no: s.nextOrderNo++, kind: 'bill', channel: 'dine_in', tableId, tableLabel: t.label, guests, openedAt: nowIso(), lines: [], payments: [], status: 'open', createdBy: a.first }
-    s.tabs.push(tab)
-    Object.assign(t, { state: 'seated', guests, seatedAt: nowIso(), tabId: tab.id, code: code(s.settings.codeLength), reservedFor: undefined, server: t.server ?? 'Anjali' })
-    log(s, 'table.open', `Table ${t.label}`, `${guests} guests`)
-  })
+export function seatParty(s: State, t: DiningTable, guests: number, extra: Partial<Tab> = {}) {
+  const a = actor(s)
+  const tab: Tab = { id: newId(), no: s.nextOrderNo++, kind: 'bill', channel: 'dine_in', tableId: t.id, tableLabel: t.label, guests, openedAt: nowIso(), lines: [], payments: [], status: 'open', createdBy: a.first, ...extra }
+  s.tabs.push(tab)
+  Object.assign(t, { state: 'seated', guests, seatedAt: nowIso(), tabId: tab.id, code: code(s.settings.codeLength), reservedFor: undefined, request: undefined, server: t.server ?? a.first })
+  return tab
 }
-export const closeEmptyTable = (tableId: string) => act((s) => {
+export const openTable = command('openTable', 'floor', (tableId: string, guests: number, force = false): Result => {
+  const s = load()
+  const t = s.tables.find((x) => x.id === tableId)
+  if (!t) return { ok: false, msg: 'That table is gone. Pick another.' }
+  if (t.tabId) return { ok: false, msg: `Table ${t.label} already has a bill open.` }
+  const clash = force ? undefined : bookingClash(s, t.id)
+  if (clash) return { ok: false, conflict: true, msg: `Table ${t.label} is booked for ${clash.name} at ${fmtTime(clash.at)}. Seat them elsewhere, or seat anyway.` }
+  act((d) => {
+    const tt = d.tables.find((x) => x.id === tableId)!
+    seatParty(d, tt, guests)
+    log(d, 'table.open', `Table ${tt.label}`, `${guests} guests${force && bookingClash(s, t.id) ? ', over a booking' : ''}`)
+  })
+  return { ok: true, msg: `Table ${t.label} opened for ${guests}.` }
+})
+export const closeEmptyTable = command('closeEmptyTable', 'floor', (tableId: string) => act((s) => {
   const t = s.tables.find((x) => x.id === tableId)!
   s.tabs = s.tabs.filter((x) => x.id !== t.tabId)
   Object.assign(t, { state: 'free', guests: undefined, seatedAt: undefined, tabId: undefined, code: undefined, request: undefined })
   log(s, 'table.close', `Table ${t.label}`, 'Closed without an order')
-})
-export const markClean = (tableId: string) => act((s) => {
+}))
+export const markClean = command('markClean', 'floor', (tableId: string) => act((s) => {
   const t = s.tables.find((x) => x.id === tableId)!
   Object.assign(t, { state: 'free', guests: undefined, seatedAt: undefined, tabId: undefined, code: undefined, request: undefined })
   log(s, 'table.reset', `Table ${t.label}`)
-})
-export const holdTable = (tableId: string, note: string) => act((s) => {
+}))
+export const holdTable = command('holdTable', 'floor', (tableId: string, note: string) => act((s) => {
   const t = s.tables.find((x) => x.id === tableId)!
   Object.assign(t, { state: 'reserved', reservedFor: note })
   log(s, 'table.hold', `Table ${t.label}`, note)
-})
-export const releaseTable = (tableId: string) => act((s) => {
+}))
+export const releaseTable = command('releaseTable', 'floor', (tableId: string) => act((s) => {
   const t = s.tables.find((x) => x.id === tableId)!
   Object.assign(t, { state: 'free', reservedFor: undefined })
-})
-export const newCode = (tableId: string) => act((s) => {
+}))
+export const newCode = command('newCode', 'floor', (tableId: string) => act((s) => {
   const t = s.tables.find((x) => x.id === tableId)!
   t.code = code(s.settings.codeLength)
   log(s, 'table.code_reset', `Table ${t.label}`, 'Old code stopped working')
-})
-export const ackRequest = (tableId: string, close = false) => act((s) => {
+}))
+export const ackRequest = command('ackRequest', 'floor', (tableId: string, close = false) => act((s) => {
   const t = s.tables.find((x) => x.id === tableId)!
   if (!t.request) return
   if (close) t.request = undefined
   else t.request.acked = true
-})
-export const requestBill = (tabId: string) => act((s) => {
+}))
+export const requestBill = command('requestBill', 'floor', (tabId: string) => act((s) => {
   const tab = s.tabs.find((x) => x.id === tabId)!
   if (tab.status === 'open') tab.status = 'requested'
   const t = s.tables.find((x) => x.id === tab.tableId)
   if (t) t.state = 'bill_requested'
-})
-export const moveTab = (tabId: string, toTableId: string) => act((s) => {
+}))
+export const moveTab = command('moveTab', 'floor', (tabId: string, toTableId: string) => act((s) => {
   const tab = s.tabs.find((x) => x.id === tabId)!
   const from = s.tables.find((x) => x.id === tab.tableId)!
   const to = s.tables.find((x) => x.id === toTableId)!
@@ -333,33 +301,33 @@ export const moveTab = (tabId: string, toTableId: string) => act((s) => {
   tab.tableId = to.id
   tab.tableLabel = to.label
   log(s, 'table.move', `Table ${from.label} → ${to.label}`)
-})
-export const upsertTable = (t: Pick<DiningTable, 'id' | 'label' | 'areaId' | 'seats' | 'shape'>) => act((s) => {
+}))
+export const upsertTable = command('upsertTable', 'admin', (t: Pick<DiningTable, 'id' | 'label' | 'areaId' | 'seats' | 'shape'>) => act((s) => {
   const i = s.tables.findIndex((x) => x.id === t.id)
   if (i >= 0) Object.assign(s.tables[i], t)
   else s.tables.push({ x: 480 + (s.tables.filter((x) => x.areaId === t.areaId).length % 4) * 24, y: 336, ...t, state: 'free' })
   log(s, i >= 0 ? 'table.edit' : 'table.add', `Table ${t.label}`, `${t.seats} seats`)
-})
-export const placeTable = (id: string, x: number, y: number, rot?: number) => act((s) => {
+}))
+export const placeTable = command('placeTable', 'admin', (id: string, x: number, y: number, rot?: number) => act((s) => {
   const t = s.tables.find((z) => z.id === id)
   if (!t) return
   t.x = x
   t.y = y
   if (rot !== undefined) t.rot = rot
-})
-export const deleteTable = (id: string) => act((s) => {
+}))
+export const deleteTable = command('deleteTable', 'admin', (id: string) => act((s) => {
   const t = s.tables.find((x) => x.id === id)!
   s.tables = s.tables.filter((x) => x.id !== id)
   log(s, 'table.delete', `Table ${t.label}`)
-})
-export const upsertArea = (a: Area) => act((s) => {
+}))
+export const upsertArea = command('upsertArea', 'admin', (a: Area) => act((s) => {
   const i = s.areas.findIndex((x) => x.id === a.id)
   if (i >= 0) s.areas[i] = a
   else s.areas.push(a)
-})
+}))
 
 export type DraftLine = { itemId: string; qty: number; mods?: string; extra: number; note?: string; course: number }
-export function placeOrder(input: { channel: Channel; tableId?: string; name?: string; guests?: number; lines: DraftLine[] }) {
+export const placeOrder = command('placeOrder', 'floor', (input: { channel: Channel; tableId?: string; name?: string; guests?: number; lines: DraftLine[] }) => {
   let no = 0
   act((s) => {
     const a = actor(s)
@@ -389,28 +357,28 @@ export function placeOrder(input: { channel: Channel; tableId?: string; name?: s
     }
   })
   return no
-}
+})
 export const channelLabel = (c: Channel) => ({ dine_in: 'Dine-in', counter: 'Counter', takeaway: 'Takeaway', phone: 'Phone' })[c]
 
-export const advanceLine = (tabId: string, lineId: string) => act((s) => {
+export const advanceLine = command('advanceLine', 'staff', (tabId: string, lineId: string) => act((s) => {
   const tab = s.tabs.find((x) => x.id === tabId)!
   const l = tab.lines.find((x) => x.id === lineId)!
   const next: Record<string, Line['state']> = { held: 'sent', sent: 'preparing', preparing: 'ready', ready: 'served' }
   if (next[l.state]) l.state = next[l.state]
   syncTableState(s, tab)
-})
-export const fireCourse = (tabId: string) => act((s) => {
+}))
+export const fireCourse = command('fireCourse', 'staff', (tabId: string) => act((s) => {
   const tab = s.tabs.find((x) => x.id === tabId)!
   const course = Math.min(...tab.lines.filter((l) => l.state === 'held').map((l) => l.course ?? 2))
   tab.lines.forEach((l) => l.state === 'held' && (l.course ?? 2) === course && (l.state = 'sent'))
   syncTableState(s, tab)
   log(s, 'order.fire', tab.tableLabel ? `Table ${tab.tableLabel}` : `#${tab.no}`, 'Held course fired')
-})
-export const serveAllReady = (tabId: string) => act((s) => {
+}))
+export const serveAllReady = command('serveAllReady', 'staff', (tabId: string) => act((s) => {
   const tab = s.tabs.find((x) => x.id === tabId)!
   tab.lines.forEach((l) => l.state === 'ready' && (l.state = 'served'))
   syncTableState(s, tab)
-})
+}))
 function syncTableState(s: State, tab: Tab) {
   const t = s.tables.find((x) => x.id === tab.tableId)
   if (!t || t.state === 'bill_requested') return
@@ -419,9 +387,9 @@ function syncTableState(s: State, tab: Tab) {
   else if (live.length) t.state = 'ordered'
 }
 
-export type Result = { ok: true; msg: string } | { ok: false; msg: string; requested?: boolean }
+export type Result = { ok: true; msg: string; id?: string } | { ok: false; msg: string; requested?: boolean; conflict?: boolean }
 
-export function voidLine(tabId: string, lineId: string, reason: string): Result {
+export const voidLine = command('voidLine', 'floor', (tabId: string, lineId: string, reason: string): Result => {
   const s = load()
   const tab = s.tabs.find((x) => x.id === tabId)!
   const l = tab.lines.find((x) => x.id === lineId)!
@@ -444,9 +412,9 @@ export function voidLine(tabId: string, lineId: string, reason: string): Result 
     syncTableState(d, t2)
   })
   return { ok: true, msg: `${l.qty} × ${l.name} voided.` }
-}
+})
 
-export function applyDiscount(tabId: string, d: { kind: 'percent'; bps: number } | { kind: 'flat'; amount: number }, reason: string): Result {
+export const applyDiscount = command('applyDiscount', 'floor', (tabId: string, d: { kind: 'percent'; bps: number } | { kind: 'flat'; amount: number }, reason: string): Result => {
   const s = load()
   const tab = s.tabs.find((x) => x.id === tabId)!
   const totals = tabTotals(s, tab)
@@ -467,8 +435,8 @@ export function applyDiscount(tabId: string, d: { kind: 'percent'; bps: number }
     log(x, 'bill.discount', `Bill for ${t.tableLabel ? `Table ${t.tableLabel}` : `#${t.no}`}`, d.kind === 'percent' ? `${d.bps / 100}% off` : `${money(x, d.amount)} off`, reason)
   })
   return { ok: true, msg: 'Discount applied.' }
-}
-export const removeDiscount = (tabId: string) => act((s) => {
+})
+export const removeDiscount = command('removeDiscount', 'floor', (tabId: string) => act((s) => {
   const t = s.tabs.find((x) => x.id === tabId)!
   t.discount = undefined
   if (t.offer) {
@@ -477,9 +445,9 @@ export const removeDiscount = (tabId: string) => act((s) => {
     t.offer = undefined
   }
   log(s, 'bill.discount_remove', `#${t.no}`)
-})
+}))
 
-export function applyOffer(tabId: string, userId: string, offerId: string): Result {
+export const applyOffer = command('applyOffer', 'floor', (tabId: string, userId: string, offerId: string): Result => {
   const s = load()
   const tab = s.tabs.find((x) => x.id === tabId)
   const o = s.users.find((u) => u.id === userId)?.offers.find((x) => x.id === offerId)
@@ -500,9 +468,31 @@ export function applyOffer(tabId: string, userId: string, offerId: string): Resu
     log(x, 'bill.offer', `Bill for ${t.tableLabel ? `Table ${t.tableLabel}` : `#${t.no}`}`, o.code, o.title)
   })
   return { ok: true, msg: `${o.title} applied.` }
-}
+})
 
-export function recordPayment(tabId: string, method: PayMethod, amount: number, ref?: string, customerId?: string) {
+export function closeIfPaid(s: State, tab: Tab) {
+  const t = tabTotals(s, tab)
+  if (t.paid < t.total || !tab.lines.some((l) => l.state !== 'voided')) {
+    if (t.paid > 0 && tab.status !== 'paid') tab.status = 'partially_paid'
+    return false
+  }
+  if (tab.pickupAt && tab.lines.some((l) => l.state !== 'voided' && l.state !== 'served')) {
+    tab.paidAhead = true
+    return false
+  }
+  tab.status = 'paid'
+  tab.closedAt = nowIso()
+  if (!tab.billNo) tab.billNo = s.nextBillNo++
+  if (!tab.receiptKey) tab.receiptKey = newId().replace(/-/g, '').slice(-16)
+  tab.lines.forEach((l) => l.state !== 'voided' && (l.state = 'served'))
+  creditUser(s, tab)
+  const table = s.tables.find((x) => x.id === tab.tableId)
+  if (table && table.tabId === tab.id) Object.assign(table, { state: 'cleaning', code: undefined, request: undefined, tabId: undefined, guests: undefined })
+  const b = tab.bookingId ? s.bookings.find((x) => x.id === tab.bookingId) : undefined
+  if (b && b.status === 'seated') b.status = 'completed'
+  return true
+}
+export const recordPayment = command('recordPayment', 'floor', (tabId: string, method: PayMethod, amount: number, ref?: string, customerId?: string) => {
   act((s) => {
     const tab = s.tabs.find((x) => x.id === tabId)!
     const a = actor(s)
@@ -511,25 +501,25 @@ export function recordPayment(tabId: string, method: PayMethod, amount: number, 
       if (!tab.billNo) tab.billNo = s.nextBillNo++
       s.receivables.unshift({ id: newId(), customerId, billNo: tab.billNo, amount, issuedAt: nowIso(), dueAt: new Date(Date.now() + 30 * 86_400_000).toISOString(), collections: [] })
     }
-    const t = tabTotals(s, tab)
-    if (t.paid >= t.total) {
-      tab.status = 'paid'
-      tab.closedAt = nowIso()
-      if (!tab.billNo) tab.billNo = s.nextBillNo++
-      if (!tab.receiptKey) tab.receiptKey = newId().replace(/-/g, '').slice(-16)
-      tab.lines.forEach((l) => l.state !== 'voided' && (l.state = 'served'))
-      creditUser(s, tab)
-      const table = s.tables.find((x) => x.id === tab.tableId)
-      if (table && table.tabId === tab.id) Object.assign(table, { state: 'cleaning', code: undefined, request: undefined, tabId: undefined })
-    } else tab.status = 'partially_paid'
+    if (tab.pickupAt) tab.lines.forEach((l) => l.state !== 'voided' && (l.state = 'served'))
+    closeIfPaid(s, tab)
     log(s, 'payment.record', `Bill #${tab.billNo ?? tab.no}`, `${methodLabel(method)} ${money(s, amount)}`)
   })
-}
+})
+export const handOver = command('handOver', 'floor', (tabId: string) => {
+  act((s) => {
+    const tab = s.tabs.find((x) => x.id === tabId)
+    if (!tab) return
+    tab.lines.forEach((l) => l.state !== 'voided' && (l.state = 'served'))
+    closeIfPaid(s, tab)
+    log(s, 'order.hand_over', `#${tab.no}`, tab.name)
+  })
+})
 export const methodLabel = (m: PayMethod | ClearMethod | 'bank') => ({ cash: 'Cash', card: 'Card', qr: 'QR', credit: 'Credit account', bank: 'Bank transfer' })[m]
 
 export const refundedOf = (s: State, tab: Tab) => s.tabs.filter((x) => x.kind === 'credit_note' && tab.billNo && x.refOf === String(tab.billNo)).reduce((a, x) => a + x.lines.reduce((b, l) => b + l.price * l.qty, 0), 0)
 
-export function requestRefund(tabId: string, amount: number, reason: string): Result {
+export const requestRefund = command('requestRefund', 'admin', (tabId: string, amount: number, reason: string): Result => {
   const s = load()
   const tab = s.tabs.find((x) => x.id === tabId)!
   const left = tabTotals(s, tab).total - refundedOf(s, tab)
@@ -544,7 +534,7 @@ export function requestRefund(tabId: string, amount: number, reason: string): Re
     log(x, 'refund.request', `Bill #${tab.billNo}`, money(x, amount), reason)
   })
   return { ok: false, requested: true, msg: 'Refund request sent to the owner.' }
-}
+})
 function issueCreditNote(s: State, tabId: string, amount: number, reason: string) {
   const orig = s.tabs.find((x) => x.id === tabId)
   const no = s.nextBillNo++
@@ -553,7 +543,7 @@ function issueCreditNote(s: State, tabId: string, amount: number, reason: string
   log(s, 'bill.credit_note', `Credit note #${no}`, money(s, amount), reason)
 }
 
-export function decideApproval(id: string, approve: boolean, note?: string) {
+export const decideApproval = command('decideApproval', 'owner', (id: string, approve: boolean, note?: string) => {
   act((s) => {
     const a = s.approvals.find((x) => x.id === id)!
     a.status = approve ? 'approved' : 'rejected'
@@ -575,14 +565,14 @@ export function decideApproval(id: string, approve: boolean, note?: string) {
     }
     log(s, approve ? 'approval.approve' : 'approval.reject', a.title, undefined, note || a.reason)
   })
-}
+})
 
-export function openShift(float: number) {
+export const openShift = command('openShift', 'admin', (float: number) => {
   act((s) => {
     s.shifts.unshift({ id: newId(), openedAt: nowIso(), openedBy: actor(s).name, float })
     log(s, 'shift.open', 'Cash shift', `Float ${money(s, float)}`)
   })
-}
+})
 export function expectedCash(s: State) {
   const sh = s.shifts.find((x) => !x.closedAt)
   if (!sh) return 0
@@ -590,7 +580,7 @@ export function expectedCash(s: State) {
   const cash = s.tabs.flatMap((t) => t.payments).filter((p) => p.method === 'cash' && new Date(p.at).getTime() >= since).reduce((a, p) => a + p.amount, 0)
   return sh.float + cash
 }
-export function closeShift(counted: number, note?: string) {
+export const closeShift = command('closeShift', 'admin', (counted: number, note?: string) => {
   let diff = 0
   act((s) => {
     const sh = s.shifts.find((x) => !x.closedAt)!
@@ -601,7 +591,7 @@ export function closeShift(counted: number, note?: string) {
     if (diff !== 0) notify(s, { kind: 'cash', title: `Cash ${diff < 0 ? 'short' : 'over'} by ${money(s, Math.abs(diff))}`, body: `${actor(s).first} closed the shift ${money(s, Math.abs(diff))} ${diff < 0 ? 'short' : 'over'}.`, href: '/cash' })
   })
   return diff
-}
+})
 
 export function todayClearance(s: State) {
   const today = dayKey(new Date())
@@ -609,7 +599,7 @@ export function todayClearance(s: State) {
   const rec = (m: ClearMethod) => pays.filter((p) => p.method === m).reduce((a, p) => a + p.amount, 0)
   return s.clearances.find((c) => c.date === today) ?? { date: today, closed: false, deposits: [], lines: (['cash', 'card', 'qr'] as const).map((m) => ({ method: m, recorded: rec(m), status: 'pending' as const })) }
 }
-export function setClearance(date: string, method: ClearMethod, actual: number, flagged: boolean, note?: string) {
+export const setClearance = command('setClearance', 'admin', (date: string, method: ClearMethod, actual: number, flagged: boolean, note?: string) => {
   act((s) => {
     let c = s.clearances.find((x) => x.date === date)
     if (!c) {
@@ -620,8 +610,8 @@ export function setClearance(date: string, method: ClearMethod, actual: number, 
     Object.assign(l, { actual, status: flagged ? 'flagged' : 'cleared', note })
     log(s, flagged ? 'clearance.flag' : 'clearance.clear', `${methodLabel(method)}, ${date}`, `Arrived ${money(s, actual)} of ${money(s, l.recorded)}`, note)
   })
-}
-export function addDeposit(date: string, amount: number, bank: string, ref: string) {
+})
+export const addDeposit = command('addDeposit', 'admin', (date: string, amount: number, bank: string, ref: string) => {
   act((s) => {
     let c = s.clearances.find((x) => x.date === date)
     if (!c) {
@@ -631,8 +621,8 @@ export function addDeposit(date: string, amount: number, bank: string, ref: stri
     c.deposits.push({ id: newId(), amount, bank, ref, at: nowIso(), by: actor(s).name })
     log(s, 'clearance.deposit', bank, money(s, amount), ref)
   })
-}
-export function closeDay(date: string) {
+})
+export const closeDay = command('closeDay', 'admin', (date: string) => {
   act((s) => {
     let c = s.clearances.find((x) => x.date === date)
     if (!c) {
@@ -644,20 +634,20 @@ export function closeDay(date: string) {
     c.closedAt = nowIso()
     log(s, 'clearance.close', `Day ${date}`, 'Bills locked against new payments')
   })
-}
+})
 
-export const upsertStock = (i: StockItem) => act((s) => {
+export const upsertStock = command('upsertStock', 'admin', (i: StockItem) => act((s) => {
   const k = s.stock.findIndex((x) => x.id === i.id)
   if (k >= 0) s.stock[k] = i
   else s.stock.push(i)
   log(s, k >= 0 ? 'stock.edit' : 'stock.add', i.name)
-})
-export const deleteStock = (id: string) => act((s) => {
+}))
+export const deleteStock = command('deleteStock', 'admin', (id: string) => act((s) => {
   const i = s.stock.find((x) => x.id === id)!
   s.stock = s.stock.filter((x) => x.id !== id)
   log(s, 'stock.delete', i.name)
-})
-export function recordCount(lines: { stockId: string; counted: number }[]) {
+}))
+export const recordCount = command('recordCount', 'kitchen', (lines: { stockId: string; counted: number }[]) => {
   act((s) => {
     const out = lines.map((l) => {
       const i = s.stock.find((x) => x.id === l.stockId)!
@@ -669,42 +659,42 @@ export function recordCount(lines: { stockId: string; counted: number }[]) {
     s.counts.unshift({ id: newId(), at: nowIso(), by: actor(s).name, lines: out })
     log(s, 'stock.count', `${out.length} items`, `${out.filter((o) => o.expected !== o.counted).length} differences`)
   })
-}
-export function logWaste(stockId: string, qty: number, reason: string) {
+})
+export const logWaste = command('logWaste', 'kitchen', (stockId: string, qty: number, reason: string) => {
   act((s) => {
     const i = s.stock.find((x) => x.id === stockId)!
     i.onHand = Math.max(0, +(i.onHand - qty).toFixed(2))
     s.waste.unshift({ id: newId(), stockId, qty, reason, at: nowIso(), by: actor(s).name })
     log(s, 'stock.waste', i.name, `${qty} ${i.unit}`, reason)
   })
-}
+})
 
-export const upsertSupplier = (x: Supplier) => act((s) => {
+export const upsertSupplier = command('upsertSupplier', 'admin', (x: Supplier) => act((s) => {
   const k = s.suppliers.findIndex((y) => y.id === x.id)
   if (k >= 0) s.suppliers[k] = x
   else s.suppliers.push(x)
   log(s, k >= 0 ? 'supplier.edit' : 'supplier.add', x.name)
-})
-export function createPO(supplierId: string, lines: Omit<POLine, 'received'>[], send: boolean) {
+}))
+export const createPO = command('createPO', 'admin', (supplierId: string, lines: Omit<POLine, 'received'>[], send: boolean) => {
   act((s) => {
     const sup = s.suppliers.find((x) => x.id === supplierId)!
     const po = { id: newId(), no: s.nextPoNo++, supplierId, status: send ? ('sent' as const) : ('draft' as const), createdAt: nowIso(), sentAt: send ? nowIso() : undefined, expectedAt: new Date(Date.now() + 86_400_000).toISOString(), lines: lines.map((l) => ({ ...l, received: 0 })) }
     s.pos.unshift(po)
     log(s, send ? 'po.send' : 'po.draft', `PO-${po.no}`, `${sup.name}, ${lines.length} lines`)
   })
-}
-export const sendPO = (id: string) => act((s) => {
+})
+export const sendPO = command('sendPO', 'admin', (id: string) => act((s) => {
   const po = s.pos.find((x) => x.id === id)!
   po.status = 'sent'
   po.sentAt = nowIso()
   log(s, 'po.send', `PO-${po.no}`, 'Emailed to the supplier')
-})
-export const cancelPO = (id: string) => act((s) => {
+}))
+export const cancelPO = command('cancelPO', 'admin', (id: string) => act((s) => {
   const po = s.pos.find((x) => x.id === id)!
   po.status = 'cancelled'
   log(s, 'po.cancel', `PO-${po.no}`)
-})
-export function receivePO(id: string, received: Record<string, number>, makePayable: boolean) {
+}))
+export const receivePO = command('receivePO', 'admin', (id: string, received: Record<string, number>, makePayable: boolean) => {
   act((s) => {
     const po = s.pos.find((x) => x.id === id)!
     const sup = s.suppliers.find((x) => x.id === po.supplierId)!
@@ -729,60 +719,51 @@ export function receivePO(id: string, received: Record<string, number>, makePaya
     }
     log(s, 'po.receive', `PO-${po.no}`, `${money(s, value)} of stock`)
   })
-}
+})
 
-export const addPayable = (p: Omit<Payable, 'id' | 'payments' | 'issuedAt'>) => act((s) => {
+export const addPayable = command('addPayable', 'admin', (p: Omit<Payable, 'id' | 'payments' | 'issuedAt'>) => act((s) => {
   s.payables.unshift({ ...p, id: newId(), payments: [], issuedAt: nowIso() })
   log(s, 'payable.add', p.vendor, money(s, p.amount), p.description)
-})
-export const deletePayable = (id: string) => act((s) => {
+}))
+export const deletePayable = command('deletePayable', 'admin', (id: string) => act((s) => {
   const p = s.payables.find((x) => x.id === id)!
   s.payables = s.payables.filter((x) => x.id !== id)
   log(s, 'payable.delete', p.vendor, money(s, p.amount))
-})
-export const payPayable = (id: string, amount: number, method: OutPayment['method'], ref?: string) => act((s) => {
+}))
+export const payPayable = command('payPayable', 'admin', (id: string, amount: number, method: OutPayment['method'], ref?: string) => act((s) => {
   const p = s.payables.find((x) => x.id === id)!
   p.payments.push({ id: newId(), amount, method, at: nowIso(), by: actor(s).name, ref })
   log(s, 'payable.pay', p.vendor, `${methodLabel(method)} ${money(s, amount)}`, ref)
-})
+}))
 
-export const upsertCustomer = (c: CreditCustomer) => act((s) => {
+export const upsertCustomer = command('upsertCustomer', 'admin', (c: CreditCustomer) => act((s) => {
   const k = s.customers.findIndex((x) => x.id === c.id)
   if (k >= 0) s.customers[k] = c
   else s.customers.push(c)
   log(s, k >= 0 ? 'customer.edit' : 'customer.add', c.name)
-})
-export const collect = (id: string, amount: number, method: OutPayment['method'], ref?: string) => act((s) => {
+}))
+export const collect = command('collect', 'admin', (id: string, amount: number, method: OutPayment['method'], ref?: string) => act((s) => {
   const r = s.receivables.find((x) => x.id === id)!
   const c = s.customers.find((x) => x.id === r.customerId)!
   r.collections.push({ id: newId(), amount, method, at: nowIso(), by: actor(s).name, ref })
   log(s, 'receivable.collect', c.name, `${methodLabel(method)} ${money(s, amount)}`, `Bill #${r.billNo}`)
-})
-export const remindCustomer = (customerId: string) => act((s) => {
+}))
+export const remindCustomer = command('remindCustomer', 'admin', (customerId: string) => act((s) => {
   const c = s.customers.find((x) => x.id === customerId)!
   s.receivables.filter((r) => r.customerId === customerId).forEach((r) => (r.lastReminder = nowIso()))
   log(s, 'receivable.remind', c.name, `Statement emailed to ${c.email}`)
-})
+}))
 
-export const giveBonus = (guestId: string, points: number, reason: string) => act((s) => {
+export const giveBonus = command('giveBonus', 'admin', (guestId: string, points: number, reason: string) => act((s) => {
   const g = s.guests.find((x) => x.id === guestId)!
   g.points += points
   log(s, 'guest.bonus', g.name, `+${points} points`, reason)
-})
-export const resolveFeedback = (id: string) => act((s) => {
+}))
+export const resolveFeedback = command('resolveFeedback', 'admin', (id: string) => act((s) => {
   const f = s.feedback.find((x) => x.id === id)!
   f.resolved = true
   log(s, 'feedback.resolve', f.guest, `${f.rating} stars`)
-})
-
-export const setBookingStatus = (id: string, status: Booking['status']) => {
-  act((s) => {
-    const b = s.bookings.find((x) => x.id === id)!
-    b.status = status
-    log(s, `booking.${status}`, b.name, `${b.party} guests`)
-  })
-  bookingMail(id)
-}
+}))
 
 export function bookingMail(id: string) {
   const b = getState().bookings.find((x) => x.id === id)
@@ -799,51 +780,7 @@ export function bookingMail(id: string) {
   })
 }
 
-let api: string | undefined = typeof localStorage !== 'undefined' ? '' : undefined
-export const setApi = (url: string | undefined) => {
-  api = url
-}
-export const setApiToken = (token: unknown) => act((s) => {
-  s.apiToken = typeof token === 'string' ? token : undefined
-})
-type MailNote = (msg: string, ok: boolean) => void
-let mailNote: MailNote = () => {}
-export const onMail = (fn: MailNote) => {
-  mailNote = fn
-}
-
-export async function mail(body: Record<string, unknown>, done?: (r: Record<string, unknown>) => string): Promise<Record<string, unknown> | null> {
-  const fail = (why: string) => {
-    mailNote(`Email not sent. ${why}`, false)
-    return null
-  }
-  const session = getState().apiToken
-  if (api === undefined) return fail('This app is not connected to the Puzzles server.')
-  if (!session) return fail('Sign out, then sign in again with the code we email you.')
-  const r = await fetch(`${api}/api/notify`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, session }) }).catch(() => null)
-  if (!r) return fail('Check the internet connection and try again.')
-  const data = (await r.json().catch(() => null)) as Record<string, unknown> | null
-  if (!r.ok || !data) return fail(typeof data?.error === 'string' ? data.error : 'The server did not answer. Try again in a minute.')
-  if (done) mailNote(done(data), true)
-  return data
-}
-export const addBooking = (b: Omit<Booking, 'id'>) => act((s) => {
-  s.bookings.push({ ...b, id: newId() })
-  log(s, 'booking.add', b.name, `${b.party} guests`)
-})
-export const setWaitStatus = (id: string, status: WaitParty['status']) => {
-  act((s) => {
-    const w = s.waitlist.find((x) => x.id === id)!
-    w.status = status
-  })
-  const s = getState()
-  const w = s.waitlist.find((x) => x.id === id)
-  const u = w?.userId ? s.users.find((x) => x.id === w.userId) : undefined
-  if (status === 'notified' && u) mail({ kind: 'waitlist', to: u.email, name: u.name }, () => `Table-ready email sent to ${u.name || u.email}.`)
-}
-export const addWait = (name: string, party: number, quoted: number) => act((s) => {
-  s.waitlist.push({ id: newId(), name, party, quoted, joinedAt: nowIso(), status: 'waiting' })
-})
+export const setApiToken = (token: unknown) => setLocal({ apiToken: typeof token === 'string' ? token : undefined })
 
 export const stationOf = (s: Pick<State, 'menu'>, line: Line) => s.menu.find((m) => m.id === line.itemId)?.stationId
 
@@ -877,7 +814,7 @@ export function allDayCounts(s: State, stationId: string) {
 
 const ticketTarget = (tab: Tab) => (tab.tableLabel ? `Table ${tab.tableLabel}` : `#${tab.no}`)
 
-export const startTicket = (tabId: string, stationId: string) => act((s) => {
+export const startTicket = command('startTicket', 'kitchen', (tabId: string, stationId: string) => act((s) => {
   const tab = s.tabs.find((x) => x.id === tabId)!
   const at = nowIso()
   tab.lines.forEach((l) => {
@@ -887,9 +824,9 @@ export const startTicket = (tabId: string, stationId: string) => act((s) => {
     }
   })
   log(s, 'kitchen.start', ticketTarget(tab), s.stations.find((x) => x.id === stationId)?.name)
-})
+}))
 
-export const bumpLine = (tabId: string, lineId: string) => act((s) => {
+export const bumpLine = command('bumpLine', 'kitchen', (tabId: string, lineId: string) => act((s) => {
   const tab = s.tabs.find((x) => x.id === tabId)!
   const l = tab.lines.find((x) => x.id === lineId)!
   if (l.state === 'sent') l.startedAt = nowIso()
@@ -898,9 +835,9 @@ export const bumpLine = (tabId: string, lineId: string) => act((s) => {
   l.readyAt = nowIso()
   log(s, 'kitchen.bump', ticketTarget(tab), `${l.qty} × ${l.name}`)
   syncTableState(s, tab)
-})
+}))
 
-export const bumpTicket = (tabId: string, stationId: string) => act((s) => {
+export const bumpTicket = command('bumpTicket', 'kitchen', (tabId: string, stationId: string) => act((s) => {
   const tab = s.tabs.find((x) => x.id === tabId)!
   const at = nowIso()
   tab.lines.forEach((l) => {
@@ -912,21 +849,21 @@ export const bumpTicket = (tabId: string, stationId: string) => act((s) => {
   s.ticketOrder[stationId] = (s.ticketOrder[stationId] ?? []).filter((id) => id !== tabId)
   log(s, 'kitchen.bump', ticketTarget(tab), 'Whole ticket')
   syncTableState(s, tab)
-})
+}))
 
-export const ackKitchenAlert = (tabId: string, lineId: string) => act((s) => {
+export const ackKitchenAlert = command('ackKitchenAlert', 'kitchen', (tabId: string, lineId: string) => act((s) => {
   const l = s.tabs.find((x) => x.id === tabId)?.lines.find((x) => x.id === lineId)
   if (l?.alert) l.alert.acked = true
-})
+}))
 
-export const moveTicket = (stationId: string, tabId: string, dir: -1 | 1) => act((s) => {
+export const moveTicket = command('moveTicket', 'kitchen', (stationId: string, tabId: string, dir: -1 | 1) => act((s) => {
   const ids = ticketsFor(s, stationId).map((t) => t.tab.id)
   const i = ids.indexOf(tabId)
   const j = i + dir
   if (i < 0 || j < 0 || j >= ids.length) return
   ;[ids[i], ids[j]] = [ids[j]!, ids[i]!]
   s.ticketOrder[stationId] = ids
-})
+}))
 
 export function readyToDeliver(s: State) {
   return s.tabs
@@ -935,19 +872,19 @@ export function readyToDeliver(s: State) {
     .sort((a, b) => a.since.localeCompare(b.since))
 }
 
-export const deliverLine = (tabId: string, lineId: string) => act((s) => {
+export const deliverLine = command('deliverLine', 'floor', (tabId: string, lineId: string) => act((s) => {
   const tab = s.tabs.find((x) => x.id === tabId)!
   const l = tab.lines.find((x) => x.id === lineId)!
   if (l.state !== 'ready') return
   l.state = 'served'
   log(s, 'order.deliver', ticketTarget(tab), `${l.qty} × ${l.name}`)
   syncTableState(s, tab)
-})
+}))
 
-export const markNotice = (id: string) => act((s) => {
+export const markNotice = command('markNotice', 'staff', (id: string) => act((s) => {
   const n = s.notices.find((x) => x.id === id)
   if (n) n.read = true
-})
-export const markAllNotices = () => act((s) => s.notices.forEach((n) => (n.read = true)))
+}))
+export const markAllNotices = command('markAllNotices', 'staff', () => act((s) => s.notices.forEach((n) => (n.read = true))))
 
 export const discountLabel = (s: State, d?: Discount) => (!d ? '' : d.kind === 'percent' ? `${d.bps / 100}%` : money(s, d.amount))

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Plus, Minus, Search, Flame, Check, ChevronRight, GlassWater, ConciergeBell, Receipt, Trash2 } from 'lucide-react'
 import { computeBill } from '@resto/domain'
 import { useStore, money, tabTotals, placeOrder, advanceLine, fireCourse, serveAllReady, ackRequest, channelLabel, type DraftLine } from '@resto/core'
-import { mins, since } from '@resto/core'
+import { fmtTime, handOver, mins, since } from '@resto/core'
 import { PageHead, Button, Empty, Dialog, Field, Tabs, Art, Diet, toast, statusIcon } from '@/components/ui'
 import { useTick, useQueryFlag } from '@/components/bits'
 import type { Channel, LineState, MenuItem, Tab } from '@resto/core'
@@ -138,7 +138,8 @@ function Ticket({ t }: { t: Tab }) {
         <div className="a-cell-main">
           <strong style={{ fontSize: 16, lineHeight: '22px' }}>{t.tableLabel ? `Table ${t.tableLabel}` : t.name}</strong>
           <span>
-            #{t.no} · {channelLabel(t.channel)}
+            #{t.no} · {t.pickupAt ? `Pickup at ${fmtTime(t.pickupAt)}` : channelLabel(t.channel)}
+            {t.paidAhead || (t.pickupAt && t.payments.length) ? ' · Paid in the app' : ''}
           </span>
         </div>
         <span className={`a-num a-small ${age > 30 ? 'a-danger' : 'a-muted'}`}>{mins(t.openedAt)}</span>
@@ -168,6 +169,11 @@ function Ticket({ t }: { t: Tab }) {
       <div className="a-ticket-foot">
         <span className="a-num a-strong">{money(s, tabTotals(s, t).total)}</span>
         <div className="a-ticket-actions">
+          {t.paidAhead && (
+            <Button size="xs" variant="primary" icon={<Check />} onClick={() => { handOver(t.id); toast(`Order #${t.no} handed over.`) }}>
+              Hand over
+            </Button>
+          )}
           {held && (
             <Button size="xs" icon={<Flame />} onClick={() => { fireCourse(t.id); toast('Course 2 fired.') }}>
               Fire course 2

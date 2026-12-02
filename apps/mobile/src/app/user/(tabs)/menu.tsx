@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native'
 import Animated, { Easing, FadeIn, interpolate, interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Check, Clock, Heart, Minus, Plus, ShoppingBag, TriangleAlert } from '@/components/icons'
-import { allergensIn, ALLERGENS, avoidsIn, dietOk, DIETS, draftTotal, saveCustom, toggleFavourite, type MenuItem, type ModGroup } from '@resto/core'
+import { allergensIn, ALLERGENS, avoidsIn, currentUser, dietOk, DIETS, draftTotal, saveCustom, toggleFavourite, useStore, type MenuItem, type ModGroup } from '@resto/core'
 import { radius, touch } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Banner, Chip, Diet, Empty, Food, Input, Press, Rail, SearchInput, Sheet, Spice, Switch, T } from '@/components'
@@ -203,39 +203,38 @@ function AddButton({ item, sheet, onOpen }: { item: MenuItem; sheet: boolean; on
 }
 
 function ItemSheet({ item: target, onClose }: { item?: MenuItem; onClose: () => void }) {
-  const { s, user } = useUser()
+  const [shown, setShown] = useState(target)
+  const [was, setWas] = useState(!!target)
+  const [n, setN] = useState(0)
+  if (target && target !== shown) setShown(target)
+  if (!!target !== was) {
+    setWas(!!target)
+    if (target) setN(n + 1)
+  }
+  const user = useStore(currentUser)
+  if (!shown || !user) return null
+  return <ItemBody key={`${shown.id}:${n}`} item={shown} open={!!target} onClose={onClose} />
+}
+
+function ItemBody({ item, open, onClose }: { item: MenuItem; open: boolean; onClose: () => void }) {
+  const user = useStore(currentUser)!
+  const modGroups = useStore((x) => x.modGroups)
   const { c } = useTheme()
   const { gutter } = useLayout()
   const { m } = useMoney()
+  const groups = useMemo(() => modGroups.filter((g) => item.modGroupIds.includes(g.id)), [modGroups, item])
+  const saved = user.saved?.[item.id]
   const [qty, setQty] = useState(1)
-  const [picked, setPicked] = useState<Record<string, string[]>>({})
-  const [note, setNote] = useState('')
-  const [keep, setKeep] = useState(false)
+  const [picked, setPicked] = useState<Record<string, string[]>>(() => Object.fromEntries(groups.map((g) => [g.id, g.options.filter((o) => saved?.options.includes(o.id)).map((o) => o.id)])))
+  const [note, setNote] = useState(saved?.note ?? '')
+  const [keep, setKeep] = useState(!!saved)
   const [warned, setWarned] = useState(false)
   const [added, setAdded] = useState(false)
-  const [last, setLast] = useState<string>()
-  const [shown, setShown] = useState(target)
-  if (target && target !== shown) setShown(target)
-  if (!target && last) setLast(undefined)
-  const item = target ?? shown
-  if (target && item && item.id !== last) {
-    const saved = user?.saved?.[item.id]
-    const groups = s.modGroups.filter((g) => item.modGroupIds.includes(g.id))
-    setLast(item.id)
-    setQty(1)
-    setPicked(Object.fromEntries(groups.map((g) => [g.id, g.options.filter((o) => saved?.options.includes(o.id)).map((o) => o.id)])))
-    setNote(saved?.note ?? '')
-    setKeep(!!saved)
-    setWarned(false)
-    setAdded(false)
-  }
   useEffect(() => {
     if (!added) return
     const t = setTimeout(onClose, 650)
     return () => clearTimeout(t)
   }, [added, onClose])
-  if (!item || !user) return <Sheet open={false} onClose={onClose}><View /></Sheet>
-  const groups = s.modGroups.filter((g) => item.modGroupIds.includes(g.id))
   const options = groups.flatMap((g) => g.options.filter((o) => picked[g.id]?.includes(o.id)))
   const extra = options.reduce((a, o) => a + o.price, 0)
   const missing = groups.find((g) => (picked[g.id]?.length ?? 0) < g.min)
@@ -264,7 +263,7 @@ function ItemSheet({ item: target, onClose }: { item?: MenuItem; onClose: () => 
   const label = added ? `Added ${qty}` : missing ? `Choose ${missing.name.toLowerCase()}` : warned ? 'Add anyway' : `Add · ${m((item.price + extra) * qty)}`
   return (
     <Sheet
-      open={!!target}
+      open={open}
       onClose={onClose}
       footer={
         <View style={{ flexDirection: 'row', gap: 10 }}>

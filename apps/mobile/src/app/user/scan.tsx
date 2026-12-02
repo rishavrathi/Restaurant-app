@@ -3,7 +3,7 @@ import { Linking, View } from 'react-native'
 import { router } from 'expo-router'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { Camera } from '@/components/icons'
-import { joinTable } from '@resto/core'
+import { remote } from '@resto/core'
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Banner, Button, Field, Input, Screen, Select, SlideAction, T, toast } from '@/components'
@@ -21,8 +21,8 @@ export default function Scan() {
   if (!user) return null
   const table = s.tables.find((t) => t.id === tableId)
 
-  const join = () => {
-    const r = joinTable(userDevice(user), tableId!, code)
+  const join = async () => {
+    const r = await remote('joinTable', userDevice(user), tableId!, code)
     if (!r.ok) {
       return setError(r.msg)
     }
@@ -61,7 +61,7 @@ export default function Scan() {
           <Field label="Table code">
             <Input value={code} onChangeText={(t) => { setCode(t.replace(/\D/g, '').slice(0, s.settings.codeLength)); setError('') }} keyboardType="number-pad" autoFocus placeholder={'0'.repeat(s.settings.codeLength)} accessibilityLabel="Table code" tall style={{ fontSize: 24, letterSpacing: 8 }} />
           </Field>
-          <SlideAction height={64} label="Slide to join the table" doneLabel="You’re at the table" disabled={code.length < s.settings.codeLength} disabledLabel="Enter the table code" onCommit={join} />
+          <SlideAction key={`${error}${code}`} height={64} label="Slide to join the table" doneLabel="You’re at the table" disabled={code.length < s.settings.codeLength} disabledLabel="Enter the table code" onCommit={join} />
           <Button variant="ghost" label="Scan a different table" onPress={() => { setTableId(undefined); setCode(''); setError('') }} />
         </View>
       ) : (

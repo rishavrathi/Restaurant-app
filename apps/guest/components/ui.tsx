@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, CircleAlert, Star } from 'lucide-react'
 import { ART, onMail, useStore } from '@resto/core'
-import { checkCode, DEMO_CODE, sendCode, BASE } from '@/lib/web'
+import { checkCode, sendCode, BASE } from '@/lib/web'
 
 export function Art({ name, className = '' }: { name: string; className?: string }) {
   return <svg className={`m-art ${className}`} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ART[name] ?? ART.plate! }} />
@@ -11,14 +11,11 @@ export function Art({ name, className = '' }: { name: string; className?: string
 
 export function Mark({ size = 36 }: { size?: number }) {
   return (
-    <svg className="g-logo" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M20 20H26A7 7 0 1 1 38 20H44A8 8 0 0 1 52 28V34A6 6 0 1 0 52 46V52A8 8 0 0 1 44 60H20A8 8 0 0 1 12 52V28A8 8 0 0 1 20 20Z" fill="var(--accent)" />
-      <g fill="none" stroke="var(--on-accent)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 36H39L37.4 49.4A3 3 0 0 1 34.4 52H25.6A3 3 0 0 1 22.6 49.4Z" />
-        <path d="M39 39.5A3.6 3.6 0 0 1 39 46.5" />
-        <path d="M27 31C25 29 29 27.5 27 25" />
-        <path d="M33 31C31 29 35 27.5 33 25" />
-      </g>
+    <svg className="g-logo" width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
+      <rect width="100" height="100" rx="22.5" fill="#0F3C65" />
+      <circle cx="50" cy="50" r="30" fill="#FFF2BA" />
+      <rect x="42" y="42" width="16" height="16" fill="#0F3C65" />
+      <rect x="56" y="47" width="32" height="6" fill="#0F3C65" />
     </svg>
   )
 }
@@ -173,7 +170,6 @@ export function EmailSignIn({ onDone, cta = 'Email me a code', intro }: { onDone
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [demo, setDemo] = useState(false)
   const [token, setToken] = useState('')
 
   const send = async () => {
@@ -182,7 +178,6 @@ export function EmailSignIn({ onDone, cta = 'Email me a code', intro }: { onDone
     const r = await sendCode(email.trim())
     setBusy(false)
     if (!r.ok) return setError(r.error)
-    setDemo(r.demo)
     setToken(r.token)
     setError('')
     setCode('')
@@ -194,9 +189,9 @@ export function EmailSignIn({ onDone, cta = 'Email me a code', intro }: { onDone
     setError('')
     if (value.length < 6 || busy) return
     setBusy(true)
-    const err = await checkCode(email, value, demo, token)
+    const r = await checkCode(email, value, token)
     setBusy(false)
-    if (err) return setError(err)
+    if (!r.ok) return setError(r.error)
     onDone(email.trim().toLowerCase())
   }
 
@@ -213,7 +208,6 @@ export function EmailSignIn({ onDone, cta = 'Email me a code', intro }: { onDone
   ) : (
     <div className="g-stack">
       <p style={{ margin: 0 }}>We sent a code to <strong>{email}</strong>. It works for 10 minutes.</p>
-      {demo ? <div className="m-banner">Local preview, so no email goes out. Use <strong className="m-num">{DEMO_CODE}</strong>.</div> : null}
       <CodeInput length={6} value={code} onChange={verify} state={error ? 'error' : undefined} label="Six-digit code" />
       {error ? <small className="g-danger" role="alert">{error}</small> : null}
       <div className="g-split">

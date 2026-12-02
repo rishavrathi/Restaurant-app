@@ -4,11 +4,11 @@ import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, FadeOutUp, useAnima
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Redirect, router } from 'expo-router'
 import { ArrowLeft, ArrowRight, MailOpen } from '@/components/icons'
-import { canSignIn, setApiToken, signIn, userSignIn } from '@resto/core'
+import { startSession } from '@resto/core'
 import { fonts, radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { Scribble } from '@/components/brand'
-import { Banner, BrandMark, Button, Field, Food, IconButton, Input, T } from '@/components'
+import { BrandMark, Button, Field, Food, IconButton, Input, T } from '@/components'
 import { easeOut, useEnter, useShake } from '@/views/intro/stage'
 import { alpha, useKeyboardScroll } from '@/lib/hooks'
 import { askPermission } from '@/lib/notify'
@@ -18,8 +18,7 @@ const API = process.env.EXPO_PUBLIC_API_URL
 const EMPTY = ['', '', '', '', '', '']
 const mask = (email: string) => email.replace(/^(.)(.*)(@.*)$/, (_, a: string, b: string, c: string) => a + '•'.repeat(Math.min(b.length, 6)) + c)
 
-const post = (path: string, body: object) =>
-  API ? fetch(`${API}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null) : Promise.resolve(null)
+const post = (path: string, body: object) => fetch(`${API ?? ''}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)
 
 export default function SignIn() {
   const { s, person, views } = useMe()
@@ -30,7 +29,6 @@ export default function SignIn() {
   const [error, setError] = useState('')
   const [code, setCode] = useState(EMPTY)
   const [token, setToken] = useState('')
-  const [demo, setDemo] = useState(false)
   const [busy, setBusy] = useState(false)
   const cells = useRef<(ComponentRef<typeof TextInput> | null)[]>([])
   const [focused, setFocused] = useState(-1)
@@ -45,21 +43,16 @@ export default function SignIn() {
 
   if (signedIn) return <Redirect href="/" />
 
-  const isStaff = (value: string) => s.people.some((p) => p.email.toLowerCase() === value.trim().toLowerCase())
-
   const sendCode = async (value = email) => {
     if (!/^\S+@\S+\.\S+$/.test(value.trim())) return setError('Enter an email address like name@example.com.')
-    const r = canSignIn(s, value, { staff: true })
-    if (!r.ok && isStaff(value)) return setError(r.reason)
     setError('')
     setBusy(true)
     const res = await post('/api/otp/send', { email: value })
-    const local = !res || res.status === 404 || res.status === 405
-    const data = res && !local ? await res.json().catch(() => ({})) : {}
+    const data = res ? await res.json().catch(() => ({})) : {}
     setBusy(false)
-    if (!local && (!res?.ok || !data.token)) return setError(data.error ?? 'The code email could not be sent. Try again in a minute.')
-    setDemo(local)
-    setToken(local ? '' : data.token)
+    if (!res) return setError('No connection. Check your internet and try again.')
+    if (!res.ok || !data.token) return setError(data.error ?? 'The code email could not be sent. Try again in a minute.')
+    setToken(data.token)
     setCode(EMPTY)
     setStep('code')
     setTimeout(() => cells.current[0]?.focus(), 50)
@@ -69,35 +62,21 @@ export default function SignIn() {
     const value = digits.join('')
     if (value.length < 6 || busy) return
     setBusy(true)
-    if (demo) {
-      if (value !== '563051') {
-        setBusy(false)
-        shake()
-        return setError('That code does not match. Check the latest email, or send a new code.')
-      }
-    } else {
-      const res = await post('/api/otp/verify', { token, code: value })
-      const data = res ? await res.json().catch(() => ({})) : {}
-      if (!res?.ok || data.email !== email.trim().toLowerCase()) {
-        setBusy(false)
-        shake()
-        return setError(data.error ?? 'Could not check the code. Try again.')
-      }
-      setApiToken(data.session)
+    const res = await post('/api/otp/verify', { token, code: value })
+    const data = res ? await res.json().catch(() => ({})) : {}
+    if (!res?.ok || data.email !== email.trim().toLowerCase()) {
+      setBusy(false)
+      shake()
+      return setError(res ? (data.error ?? 'Could not check the code. Try again.') : 'No connection. Check your internet and try again.')
     }
-    if (!isStaff(email)) {
-      const { user } = userSignIn(email)
-      router.replace(user.onboarded ? '/user' : '/onboarding')
-      return
-    }
-    const r = canSignIn(s, email, { staff: true })
+    const r = await startSession(data.session)
     if (!r.ok) {
       setBusy(false)
-      return setError(r.reason)
+      return setError(r.error)
     }
-    signIn(r.person.id)
     askPermission().catch(() => false)
-    const v = viewsFor(r.person.roles)
+    if (r.kind === 'user') return router.replace(r.onboarded ? '/user' : '/onboarding')
+    const v = viewsFor(r.views)
     if (v.length === 1) router.replace(pathFor(v[0]!))
     else router.replace('/switch')
   }
@@ -181,7 +160,6 @@ export default function SignIn() {
                   We sent a code to <T v="body">{mask(email)}</T>. It works for 10 minutes.
                 </T>
               </View>
-              {demo && <Banner tone="accent" body="Local preview, so no email goes out. Use 563051." />}
               <View style={{ gap: 10 }}>
                 <Animated.View style={[{ flexDirection: 'row', gap: 8 }, shakeStyle]}>
                   {code.map((d, i) => (

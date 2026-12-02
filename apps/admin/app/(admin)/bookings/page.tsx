@@ -2,12 +2,27 @@
 
 import { useEffect, useState } from 'react'
 import { Plus, Bell, Check, Users } from 'lucide-react'
-import { useStore, setBookingStatus, addBooking, setWaitStatus, addWait, openTable } from '@resto/core'
+import { dayKey, useStore, setBookingStatus, addBooking, setWaitStatus, addWait, assignTable, seatBooking, notifyWait, seatWait, freeAt, quoteFor, tablesFor, money } from '@resto/core'
 import { fmtTime, fmtDateLong, daysFrom, mins } from '@resto/core'
 import { PageHead, Button, Status, Empty, Dialog, Field, Tabs, toast, tone } from '@/components/ui'
-import type { Booking } from '@resto/core'
+import type { Booking, State, WaitParty } from '@resto/core'
+
+const say = (r: { ok: boolean; msg: string }) => toast(r.msg, { tone: r.ok ? 'success' : 'danger' })
+const DIM: Booking['status'][] = ['cancelled', 'no_show', 'expired', 'completed']
+const openTables = (s: State, party: number, at?: string) => tablesFor(s, party).filter((t) => !t.tabId && t.state !== 'cleaning' && (!at || freeAt(s, t.id, at)))
+function deposit(s: State, b: Booking) {
+  const d = b.deposit
+  if (!d) return null
+  const net = d.paid - d.refunded
+  if (d.refunded) return `${money(s, d.refunded)} refunded`
+  if (d.kept && net) return `${money(s, net)} kept`
+  return net ? `${money(s, net)} paid` : `${money(s, d.amount)} due`
+}
 
 const ST: Record<Booking['status'], [string, string]> = {
+  held: ['Awaiting deposit', tone.butter],
+  completed: ['Done', tone.muted],
+  expired: ['Hold lapsed', tone.muted],
   requested: ['Requested', tone.butter],
   confirmed: ['Confirmed', tone.sky],
   arrived: ['Arrived', tone.accent],
@@ -21,20 +36,11 @@ export default function Bookings() {
   const [view, setView] = useState<'today' | 'upcoming' | 'waitlist'>('today')
   const [add, setAdd] = useState(false)
   const [wait, setWait] = useState(false)
-  const today = s.bookings.filter((b) => daysFrom(b.at) === 0).sort((a, b) => a.at.localeCompare(b.at))
-  const upcoming = s.bookings.filter((b) => daysFrom(b.at) > 0).sort((a, b) => a.at.localeCompare(b.at))
+  const today = s.bookings.filter((b) => daysFrom(b.at) === 0 && b.status !== 'expired').sort((a, b) => a.at.localeCompare(b.at))
+  const upcoming = s.bookings.filter((b) => daysFrom(b.at) > 0 && b.status !== 'expired').sort((a, b) => a.at.localeCompare(b.at))
   const waiting = s.waitlist.filter((w) => w.status === 'waiting' || w.status === 'notified')
   const list = view === 'today' ? today : upcoming
-  const covers = today.filter((b) => !['cancelled', 'no_show'].includes(b.status)).reduce((a, b) => a + b.party, 0)
-
-  const seat = (b: Booking) => {
-    if (b.tableId) {
-      const t = s.tables.find((x) => x.id === b.tableId)
-      if (t && (t.state === 'reserved' || t.state === 'free')) openTable(t.id, b.party)
-    }
-    setBookingStatus(b.id, 'seated')
-    toast(`${b.name} seated${b.tableId ? ` at Table ${s.tables.find((x) => x.id === b.tableId)?.label}` : ''}.`)
-  }
+  const covers = today.filter((b) => !DIM.includes(b.status)).reduce((a, b) => a + b.party, 0)
 
   return (
     <div className="a-page">
@@ -44,7 +50,7 @@ export default function Bookings() {
         actions={
           <>
             <Button icon={<Users />} onClick={() => setWait(true)}>
-              Add to waitlist
+              Add walk-in to waitlist
             </Button>
             <Button variant="primary" icon={<Plus />} onClick={() => setAdd(true)}>
               New booking
@@ -67,13 +73,14 @@ export default function Bookings() {
                     <th>{view === 'today' ? 'Time' : 'Date'}</th>
                     <th className="is-num">Party</th>
                     <th>Table</th>
+                    <th>Deposit</th>
                     <th>Status</th>
                     <th className="is-actions"><span className="a-sr">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {list.map((b) => (
-                    <tr key={b.id} className={['cancelled', 'no_show'].includes(b.status) ? 'is-muted' : ''}>
+                    <tr key={b.id} className={DIM.includes(b.status) ? 'is-muted' : ''}>
                       <td>
                         <div className="a-cell-main">
                           <strong>{b.name}</strong>
@@ -82,28 +89,42 @@ export default function Bookings() {
                       </td>
                       <td className="a-num">{view === 'today' ? fmtTime(b.at) : `${fmtDateLong(b.at)} · ${fmtTime(b.at)}`}</td>
                       <td className="is-num">{b.party}</td>
-                      <td>{b.tableId ? `Table ${s.tables.find((t) => t.id === b.tableId)?.label}` : <span className="a-faint">Not set</span>}</td>
+                      <td>
+                        {['requested', 'confirmed', 'arrived'].includes(b.status) ? (
+                          <select className="a-select" aria-label={`Table for ${b.name}`} value={b.tableId ?? ''} onChange={(e) => e.target.value && say(assignTable(b.id, e.target.value))}>
+                            <option value="">Pick a table</option>
+                            {b.tableId && !openTables(s, b.party, view === 'today' ? undefined : b.at).some((t) => t.id === b.tableId) ? <option value={b.tableId}>Table {s.tables.find((t) => t.id === b.tableId)?.label}</option> : null}
+                            {openTables(s, b.party, view === 'today' ? undefined : b.at).map((t) => <option key={t.id} value={t.id}>Table {t.label} · {t.seats} seats</option>)}
+                          </select>
+                        ) : b.tableId ? `Table ${s.tables.find((t) => t.id === b.tableId)?.label}` : <span className="a-faint">None</span>}
+                      </td>
+                      <td className="a-num">{deposit(s, b) ?? <span className="a-faint">None</span>}{b.preorder?.length ? <span className="a-faint"> · {b.preorder.reduce((a, p) => a + p.qty, 0)} pre-ordered</span> : null}</td>
                       <td>
                         <Status c={ST[b.status][1]}>{ST[b.status][0]}</Status>
                       </td>
                       <td className="is-actions">
                         {b.status === 'requested' && (
-                          <Button size="xs" icon={<Check />} onClick={() => { setBookingStatus(b.id, 'confirmed'); toast(`Booking for ${b.name} confirmed.`) }}>
+                          <Button size="xs" icon={<Check />} onClick={() => say(setBookingStatus(b.id, 'confirmed'))}>
                             Confirm
                           </Button>
                         )}
-                        {['confirmed', 'arrived'].includes(b.status) && view === 'today' && (
-                          <Button size="xs" onClick={() => seat(b)}>
+                        {b.status === 'confirmed' && view === 'today' && (
+                          <Button size="xs" onClick={() => say(setBookingStatus(b.id, 'arrived'))}>
+                            Arrived
+                          </Button>
+                        )}
+                        {['requested', 'confirmed', 'arrived'].includes(b.status) && view === 'today' && (
+                          <Button size="xs" variant="primary" onClick={() => say(seatBooking(b.id))}>
                             Seat
                           </Button>
                         )}
-                        {['requested', 'confirmed'].includes(b.status) && (
-                          <Button size="xs" variant="ghost" onClick={() => { const prev = b.status; setBookingStatus(b.id, 'cancelled'); toast(`Booking for ${b.name} cancelled.`, { action: 'Undo', onAction: () => setBookingStatus(b.id, prev) }) }}>
+                        {['held', 'requested', 'confirmed', 'arrived'].includes(b.status) && (
+                          <Button size="xs" variant="ghost" onClick={() => say(setBookingStatus(b.id, 'cancelled'))}>
                             Cancel
                           </Button>
                         )}
                         {b.status === 'confirmed' && view === 'today' && (
-                          <Button size="xs" variant="ghost" onClick={() => { const prev = b.status; setBookingStatus(b.id, 'no_show'); toast(`${b.name} marked as a no-show.`, { action: 'Undo', onAction: () => setBookingStatus(b.id, prev) }) }}>
+                          <Button size="xs" variant="ghost" onClick={() => say(setBookingStatus(b.id, 'no_show'))}>
                             No-show
                           </Button>
                         )}
@@ -121,31 +142,7 @@ export default function Bookings() {
             <Empty art="chiya" title="No one's waiting." body="Walk-ins who join the waitlist show here with their wait so far." />
           ) : (
             <div className="a-list">
-              {waiting.map((w, i) => (
-                <div key={w.id} className="a-list-row a-wait-row">
-                  <span className="a-wait-pos" aria-label={`Position ${i + 1}`}>{i + 1}</span>
-                  <div className="a-cell-main a-grow">
-                    <strong>{w.name}</strong>
-                    <span className="a-num">
-                      {w.party} guests · waiting {mins(w.joinedAt)} of {w.quoted} min quoted
-                    </span>
-                  </div>
-                  <div className="a-wait-actions">
-                    {w.status === 'notified' ? <Status c={tone.accent} live>Told table is ready</Status> : <Status c={tone.sky}>Waiting</Status>}
-                    {w.status === 'waiting' && (
-                      <Button size="xs" icon={<Bell />} onClick={() => { setWaitStatus(w.id, 'notified'); toast(`${w.name} emailed that their table is ready.`) }}>
-                        Table ready
-                      </Button>
-                    )}
-                    <Button size="xs" onClick={() => { setWaitStatus(w.id, 'seated'); toast(`${w.name} seated.`) }}>
-                      Seated
-                    </Button>
-                    <Button size="xs" variant="ghost" onClick={() => { const prev = w.status; setWaitStatus(w.id, 'left'); toast(`${w.name} left the waitlist.`, { action: 'Undo', onAction: () => setWaitStatus(w.id, prev) }) }}>
-                      Left
-                    </Button>
-                  </div>
-                </div>
-              ))}
+              {waiting.map((w, i) => <WaitRow key={w.id} w={w} i={i} s={s} />)}
             </div>
           )}
         </div>
@@ -157,11 +154,53 @@ export default function Bookings() {
   )
 }
 
+function WaitRow({ w, i, s }: { w: WaitParty; i: number; s: State }) {
+  const options = openTables(s, w.party)
+  const [table, setTable] = useState('')
+  const pick = table || w.tableId || options[0]?.id || ''
+  const label = s.tables.find((t) => t.id === pick)?.label
+  return (
+    <div className="a-list-row a-wait-row">
+      <span className="a-wait-pos" aria-label={`Position ${i + 1}`}>{i + 1}</span>
+      <div className="a-cell-main a-grow">
+        <strong>{w.name}</strong>
+        <span className="a-num">
+          {w.party} guests · waiting {mins(w.joinedAt)} of {w.quoted} min quoted{w.phone ? ` · ${w.phone}` : ''}
+        </span>
+      </div>
+      <div className="a-wait-actions">
+        {w.status === 'notified' ? <Status c={tone.accent} live>{w.notifiedAt ? `Called ${mins(w.notifiedAt)} ago` : 'Called'}</Status> : <Status c={tone.sky}>Waiting</Status>}
+        {options.length > 0 && (
+          <select className="a-select" aria-label={`Table for ${w.name}`} value={pick} onChange={(e) => setTable(e.target.value)}>
+            {options.map((t) => <option key={t.id} value={t.id}>Table {t.label} · {t.seats}</option>)}
+          </select>
+        )}
+        {w.status === 'waiting' && (
+          <Button size="xs" icon={<Bell />} onClick={() => say(notifyWait(w.id, pick || undefined))}>
+            {label ? `Call to ${label}` : 'Table ready'}
+          </Button>
+        )}
+        <Button size="xs" variant="primary" onClick={() => say(seatWait(w.id, pick || undefined))}>
+          Seat
+        </Button>
+        {w.status === 'notified' && (
+          <Button size="xs" variant="ghost" onClick={() => setWaitStatus(w.id, 'waiting')}>
+            Back to waiting
+          </Button>
+        )}
+        <Button size="xs" variant="ghost" onClick={() => { setWaitStatus(w.id, 'left'); toast(`${w.name} left the waitlist.`, { action: 'Undo', onAction: () => setWaitStatus(w.id, 'waiting') }) }}>
+          Left
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 function NewBooking({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = useStore()
   const [f, setF] = useState({ name: '', email: '', party: '2', date: '', time: '19:30', tableId: '', note: '' })
   useEffect(() => {
-    if (open) setF({ name: '', email: '', party: '2', date: new Date().toISOString().slice(0, 10), time: '19:30', tableId: '', note: '' })
+    if (open) setF({ name: '', email: '', party: '2', date: dayKey(new Date()), time: '19:30', tableId: '', note: '' })
   }, [open])
   return (
     <Dialog
@@ -170,9 +209,9 @@ function NewBooking({ open, onClose }: { open: boolean; onClose: () => void }) {
       title="New booking"
       sub="The guest gets a confirmation email and a reminder on the day."
       onSubmit={() => {
-        addBooking({ name: f.name, email: f.email, party: Number(f.party), at: new Date(`${f.date}T${f.time}`).toISOString(), tableId: f.tableId || undefined, status: 'confirmed', note: f.note || undefined })
-        toast(`Booking for ${f.name} saved.`)
-        onClose()
+        const r = addBooking({ name: f.name, email: f.email, party: Number(f.party), at: new Date(`${f.date}T${f.time}`).toISOString(), tableId: f.tableId || undefined, status: 'confirmed', note: f.note || undefined })
+        toast(r.ok ? `${f.name}: ${r.msg}` : r.msg, { tone: r.ok ? 'success' : 'danger' })
+        if (r.ok) onClose()
       }}
       footer={
         <>
@@ -200,7 +239,7 @@ function NewBooking({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Field label="Table" htmlFor="b-table">
           <select id="b-table" className="a-select" value={f.tableId} onChange={(e) => setF({ ...f, tableId: e.target.value })}>
             <option value="">Decide on the day</option>
-            {s.tables.filter((t) => t.seats >= Number(f.party)).map((t) => (
+            {s.tables.filter((t) => t.seats >= Number(f.party) && (!f.date || freeAt(s, t.id, new Date(`${f.date}T${f.time}`).toISOString()))).map((t) => (
               <option key={t.id} value={t.id}>
                 Table {t.label} · {t.seats} seats
               </option>
@@ -216,14 +255,17 @@ function NewBooking({ open, onClose }: { open: boolean; onClose: () => void }) {
 }
 
 function NewWait({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const s = useStore()
+  const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
   const [party, setParty] = useState('2')
   const [quoted, setQuoted] = useState('15')
   useEffect(() => {
     if (open) {
       setName('')
+      setPhone('')
       setParty('2')
-      setQuoted('15')
+      setQuoted(String(quoteFor(s, 2)))
     }
   }, [open])
   return (
@@ -232,7 +274,7 @@ function NewWait({ open, onClose }: { open: boolean; onClose: () => void }) {
       onClose={onClose}
       title="Add to the waitlist"
       onSubmit={() => {
-        addWait(name, Number(party), Number(quoted))
+        addWait(name, Number(party), Number(quoted), phone.trim() || undefined)
         toast(`${name} added to the waitlist.`)
         onClose()
       }}
@@ -248,7 +290,10 @@ function NewWait({ open, onClose }: { open: boolean; onClose: () => void }) {
           <input id="w-name" className="a-input" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
         </Field>
         <Field label="Party size" htmlFor="w-party">
-          <input id="w-party" className="a-input" type="number" min={1} value={party} onChange={(e) => setParty(e.target.value)} required />
+          <input id="w-party" className="a-input" type="number" min={1} value={party} onChange={(e) => { setParty(e.target.value); setQuoted(String(quoteFor(s, Number(e.target.value) || 1))) }} required />
+        </Field>
+        <Field label="Phone" htmlFor="w-phone">
+          <input id="w-phone" className="a-input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="For a call when the table is ready" />
         </Field>
         <Field label="Quoted wait, minutes" htmlFor="w-quote">
           <input id="w-quote" className="a-input" type="number" min={0} value={quoted} onChange={(e) => setQuoted(e.target.value)} required />

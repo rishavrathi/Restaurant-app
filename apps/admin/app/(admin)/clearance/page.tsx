@@ -43,7 +43,7 @@ export default function ClearancePage() {
           )
         }
       />
-      <div className="a-grid" style={{ alignItems: 'start' }}>
+      <div className="a-grid">
         <div className="a-span-4">
           <Card title="Days" flush>
             <div className="a-list" role="listbox" aria-label="Days">

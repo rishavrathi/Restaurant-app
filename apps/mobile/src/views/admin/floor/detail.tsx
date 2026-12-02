@@ -3,11 +3,12 @@ import { View } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { ArrowRightLeft, Check, Clock, Plus, RefreshCw } from '@/components/icons'
 import { REQUEST } from '@/components/admin'
-import { useStore, tabTotals, openTable, closeEmptyTable, markClean, holdTable, releaseTable, newCode, ackRequest, requestBill, moveTab, since, mins } from '@resto/core'
+import { useStore, tabTotals, closeEmptyTable, markClean, holdTable, releaseTable, newCode, ackRequest, requestBill, moveTab, since, mins } from '@resto/core'
 import { Banner, Button, ConfirmSheet, Empty, Field, Input, Row, Sheet, Stepper, T, TableStatus, toast } from '@/components'
 import { useTheme } from '@/theme'
 import { useMoney } from '@/lib/money'
 import { useTick, useChanged } from '@/lib/hooks'
+import { heldFor, seatHeld, walkIn } from '@/lib/floor'
 import { radius } from '@resto/tokens'
 
 const LIVE = ['seated', 'ordered', 'served', 'bill_requested']
@@ -46,6 +47,7 @@ export function TableSheet({ id, onClose, onMoved }: { id: string | null; onClos
   }
 
   if (!t) return null
+  const held = t.state === 'reserved' ? heldFor(s, t) : undefined
   const tab = s.tabs.find((x) => x.id === t.tabId)
   const totals = tab ? tabTotals(s, tab) : undefined
   const live = LIVE.includes(t.state)
@@ -61,7 +63,7 @@ export function TableSheet({ id, onClose, onMoved }: { id: string | null; onClos
   let footer: ReactNode = null
   if (mode === 'hold') footer = <Button block variant="primary" label="Hold table" onPress={() => { holdTable(t.id, note.trim() || 'Held'); toast(`Table ${t.label} held.`); setMode('main') }} />
   else if (mode === 'main') {
-    if (t.state === 'free') footer = <Button block variant="primary" label={`Open table for ${guests}`} onPress={() => { openTable(t.id, guests); toast(`Table ${t.label} opened for ${guests}.`) }} />
+    if (t.state === 'free') footer = <Button block variant="primary" label={`Open table for ${guests}`} onPress={() => walkIn(t.id, guests)} />
     else if (t.state === 'reserved') footer = <Button block variant="primary" label="Release table" onPress={() => { releaseTable(t.id); toast(`Table ${t.label} released.`); onClose() }} />
     else if (t.state === 'cleaning') footer = <Button block variant="primary" icon={(p) => <Check {...p} />} label="Mark table reset" onPress={() => { markClean(t.id); toast(`Table ${t.label} is free.`) }} />
     else if (live && t.state === 'bill_requested' && tab) footer = <Button block variant="primary" label="Open bill" onPress={() => go(`/admin/bill/${tab.id}`)} />
@@ -141,7 +143,7 @@ export function TableSheet({ id, onClose, onMoved }: { id: string | null; onClos
             {t.state === 'reserved' && (
               <View style={{ gap: 12 }}>
                 <T v="bodyS" c="ink-muted">{`Held for ${t.reservedFor}.`}</T>
-                <Button block variant="secondary" label="Seat the booking" onPress={() => { openTable(t.id, Math.min(t.seats, 4)); toast(`Table ${t.label} seated.`) }} />
+                <Button block variant="secondary" label={held ? `Seat ${held.name}, ${held.party}` : 'Seat the booking'} onPress={() => seatHeld(s, t)} />
               </View>
             )}
 

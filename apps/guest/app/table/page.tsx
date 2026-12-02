@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { BellRing, GlassWater, Minus, Plus, Receipt, ShoppingBag } from 'lucide-react'
-import { currentUser, draftTotal, guestAsk, joinTable, leaveFeedback, linkFor, money, tableOrder, tabTotals, useStore, type DraftLine, type GuestRequestKind, type Line, type Tab } from '@resto/core'
+import { currentUser, draftTotal, guestAsk, remote, leaveFeedback, linkFor, money, tableOrder, tabTotals, useStore, type DraftLine, type GuestRequestKind, type Line, type Tab } from '@resto/core'
 import { deviceKey, useMounted, useParams, useTick, BASE } from '@/lib/web'
 import { Art, CodeInput, Shell, Sheet, Stars, Status, toast } from '@/components/ui'
+import { PaySheet } from '@/components/pay'
 import { flyToCart, MenuBrowser } from '@/components/menu'
 
 const LINE: Record<Line['state'], [string, string]> = { held: ['Waiting to fire', 'status-reserved'], sent: ['Sent', 'status-seated'], preparing: ['Cooking', 'status-ordered'], ready: ['On its way', 'success'], served: ['Served', 'status-free'], voided: ['Cancelled', 'danger'] }
@@ -64,11 +65,11 @@ function Join({ device, tableId, label, blocked }: { device: string; tableId: st
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [ok, setOk] = useState(false)
-  const enter = (v: string) => {
+  const enter = async (v: string) => {
     setCode(v)
     setError('')
     if (v.length < s.settings.codeLength) return
-    const r = joinTable(device, tableId, v)
+    const r = await remote('joinTable', device, tableId, v)
     if (r.ok) {
       setOk(true)
       toast(r.msg)
@@ -195,6 +196,10 @@ function TableView({ tab, tableId }: { tab: Tab; tableId: string }) {
   const t = tabTotals(s, tab)
   const table = s.tables.find((x) => x.id === tableId)
   const asked = table?.request && !table.request.acked ? table.request.kind : undefined
+  const [pay, setPay] = useState(false)
+  const [tipPct, setTipPct] = useState(0)
+  const tip = Math.round((t.due * tipPct) / 100)
+  const paying = s.intents.some((i) => i.ref === tab.id && i.status === 'processing')
   return (
     <>
       <section className="g-section" aria-labelledby="ask">
@@ -234,9 +239,19 @@ function TableView({ tab, tableId }: { tab: Tab; tableId: string }) {
           {t.discount ? <div><span>Discount</span><span>−{money(s, t.discount)}</span></div> : null}
           {t.serviceCharge ? <div><span>Service charge</span><span>{money(s, t.serviceCharge)}</span></div> : null}
           <div className="is-total"><span>Total</span><span>{money(s, t.total)}</span></div>
-          <p className="g-muted" style={{ margin: 0 }}>Pay by cash, card or QR when your server brings the bill.</p>
+          {t.paid > 0 ? <div><span>Paid</span><span>−{money(s, t.paid)}</span></div> : null}
+          {t.due > 0 && t.items > 0 ? (
+            <>
+              <div className="g-inline" role="radiogroup" aria-label="Tip">
+                {[0, 5, 10, 15].map((p) => <button key={p} type="button" className="m-chip" role="radio" aria-checked={tipPct === p} aria-pressed={tipPct === p} onClick={() => setTipPct(p)}>{p ? `${p}% tip` : 'No tip'}</button>)}
+              </div>
+              <button type="button" className="m-btn m-btn-primary m-btn-block" disabled={paying} onClick={() => setPay(true)}>{paying ? 'Confirming payment' : `Pay ${money(s, t.due + tip)} from this phone`}</button>
+              <p className="g-muted" style={{ margin: 0 }}>Or pay by cash, card or QR when your server brings the bill.</p>
+            </>
+          ) : null}
         </div>
       </section>
+      <PaySheet open={pay} onClose={() => setPay(false)} purpose="bill" refId={tab.id} title={`Table ${table?.label ?? ''}`} tip={tip} onPaid={() => setTimeout(() => setPay(false), 1600)} />
     </>
   )
 }

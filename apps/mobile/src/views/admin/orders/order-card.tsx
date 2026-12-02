@@ -2,7 +2,7 @@ import { memo, useState } from 'react'
 import { View } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { Ban, Check, Flame } from '@/components/icons'
-import { advanceLine, channelLabel, fireCourse, isOwner, mins, serveAllReady, tabTotals, useStore, voidLine } from '@resto/core'
+import { advanceLine, channelLabel, fireCourse, fmtTime, handOver, isOwner, mins, serveAllReady, tabTotals, useStore, voidLine } from '@resto/core'
 import type { Line, Tab } from '@resto/core'
 import { Button, Card, ConfirmSheet, IconButton, Press, Status, T, toast } from '@/components'
 import { useTheme } from '@/theme'
@@ -45,7 +45,8 @@ export const OrderCard = memo(function OrderCard({ t }: { t: Tab }) {
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <T v="cardTitle" numberOfLines={1}>{title}</T>
-          <T v="caption" c="ink-muted">#{t.no} · {channelLabel(t.channel)}{t.tableLabel && t.name ? ` · ${t.name}` : ''}</T>
+          <T v="caption" c="ink-muted">#{t.no} · {t.pickupAt ? `Pickup at ${fmtTime(t.pickupAt)}` : channelLabel(t.channel)}{t.tableLabel && t.name ? ` · ${t.name}` : ''}</T>
+          {t.paidAhead || (t.pickupAt && t.payments.length) ? <Status token="success" size="sm">Paid in the app</Status> : null}
         </View>
         <T v="numeric" tabular c={age > 30 ? 'danger' : 'ink-muted'}>{mins(t.openedAt)}</T>
       </View>
@@ -77,6 +78,7 @@ export const OrderCard = memo(function OrderCard({ t }: { t: Tab }) {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <T v="numeric" tabular style={{ flex: 1, minWidth: 80 }}>{m(tabTotals({ settings }, t).total)}</T>
+        {t.paidAhead ? <Button size="sm" variant="primary" label="Hand over" icon={(p) => <Check {...p} />} onPress={() => { handOver(t.id); toast(`Order #${t.no} handed over.`) }} /> : null}
         {held ? <Button size="sm" label="Cook next" icon={(p) => <Flame {...p} />} onPress={() => { fireCourse(t.id); toast(`Round ${nextCourse} sent to the kitchen.`) }} /> : null}
         {ready ? <Button size="sm" label="Mark served" icon={(p) => <Check {...p} />} onPress={() => { serveAllReady(t.id); toast('Ready dishes marked served.') }} accessibilityLabel={`Serve all ready dishes for ${title}`} /> : null}
         <Button size="sm" variant="ghost" label="Open bill" onPress={() => router.push(`/admin/bill/${t.id}` as Href)} accessibilityLabel={`Open bill for ${title}`} />

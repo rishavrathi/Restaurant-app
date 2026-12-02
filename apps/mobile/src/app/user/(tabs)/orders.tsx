@@ -1,18 +1,20 @@
+import { useState } from 'react'
 import { View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 import { router } from 'expo-router'
 import { BellRing, GlassWater, Receipt } from '@/components/icons'
-import { activeOrders, fmtTime, guestAsk, tabTotals, type GuestRequestKind, type LineState, type Tab } from '@resto/core'
+import { activeOrders, fmtTime, guestAsk, releasesAt, tabTotals, type GuestRequestKind, type LineState, type Tab } from '@resto/core'
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
-import { Empty, Food, Press, Section, Status, T, toast } from '@/components'
+import { Button, Chip, Empty, Food, Press, Section, Status, T, toast } from '@/components'
+import { PaySheet } from '@/views/user/pay'
 import { useUser } from '@/lib/session'
 import { useMoney } from '@/lib/money'
 import { useTick } from '@/lib/hooks'
 import { UserScreen } from '@/views/user/head'
 import { Ring } from '@/views/user/kit'
 
-const WORD: Record<LineState, [string, string]> = { held: ['On hold', 'status-reserved'], sent: ['Sent', 'status-seated'], preparing: ['Cooking', 'status-ordered'], ready: ['Ready', 'success'], served: ['Served', 'status-free'], voided: ['Cancelled', 'danger'] }
+const WORD: Record<LineState, [string, string]> = { held: ['Scheduled', 'status-reserved'], sent: ['Sent', 'status-seated'], preparing: ['Cooking', 'status-ordered'], ready: ['Ready', 'success'], served: ['Served', 'status-free'], voided: ['Cancelled', 'danger'] }
 const STAGES: LineState[] = ['sent', 'preparing', 'ready', 'served']
 const STAGE_LABEL = ['Sent', 'Cooking', 'Ready', 'Served']
 const ASK: { kind: GuestRequestKind; label: string; icon: typeof BellRing }[] = [
@@ -90,6 +92,11 @@ function LiveOrder({ tab }: { tab: Tab }) {
   const { c } = useTheme()
   const { m } = useMoney()
   const t = tabTotals(s, tab)
+  const [pay, setPay] = useState(false)
+  const [tipPct, setTipPct] = useState(0)
+  const tip = Math.round((t.due * tipPct) / 100)
+  const starts = releasesAt(s, tab)
+  const paying = s.intents.some((i) => i.ref === tab.id && i.status === 'processing')
   const table = s.tables.find((x) => x.id === tab.tableId)
   const asked = table?.request && !table.request.acked ? table.request.kind : undefined
   const lines = tab.lines.filter((l) => l.state !== 'voided')
@@ -103,7 +110,7 @@ function LiveOrder({ tab }: { tab: Tab }) {
         </Ring>
         <View style={{ flex: 1, gap: 4 }}>
           <T v="title">{tab.pickupAt ? `Pickup #${tab.no}` : `Table ${tab.tableLabel}`}</T>
-          <T v="bodyS" c="ink-muted">{tab.pickupAt ? `Collect at ${fmtTime(tab.pickupAt)}. Pay at the counter.` : `Running bill ${m(t.total)}`}</T>
+          <T v="bodyS" c="ink-muted">{tab.pickupAt ? `Collect at ${fmtTime(tab.pickupAt)}. ${t.due <= 0 ? 'Paid. Show this number at the counter.' : 'Pay now or at the counter.'}` : t.paid > 0 ? `Bill ${m(t.total)} · ${m(t.due)} left to pay` : `Running bill ${m(t.total)}`}</T>
         </View>
       </View>
 
@@ -124,10 +131,22 @@ function LiveOrder({ tab }: { tab: Tab }) {
         {tab.lines.map((l) => (
           <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 }}>
             <T v="bodyS" style={{ flex: 1 }} strike={l.state === 'voided'}>{l.qty} × {l.name}</T>
-            <Status size="sm" token={WORD[l.state][1]} live={l.state === 'preparing'}>{WORD[l.state][0]}</Status>
+            <Status size="sm" token={WORD[l.state][1]} live={l.state === 'preparing'}>{l.state === 'held' && starts ? `Starts ${fmtTime(starts)}` : WORD[l.state][0]}</Status>
           </View>
         ))}
       </View>
+
+      {t.due > 0 && lines.length > 0 ? (
+        <View style={{ gap: 12 }}>
+          {!tab.pickupAt && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {[0, 5, 10, 15].map((p) => <Chip key={p} label={p ? `${p}% tip` : 'No tip'} selected={tipPct === p} onPress={() => setTipPct(p)} />)}
+            </View>
+          )}
+          <Button block variant="primary" loading={paying} label={paying ? 'Confirming payment' : `Pay ${m(t.due + tip)} from your phone`} onPress={() => setPay(true)} />
+        </View>
+      ) : null}
+      <PaySheet open={pay} onClose={() => setPay(false)} purpose={tab.pickupAt ? 'pickup' : 'bill'} refId={tab.id} title={tab.pickupAt ? `Pickup #${tab.no}` : `Table ${tab.tableLabel}`} tip={tip} onPaid={() => setTimeout(() => setPay(false), 1600)} />
 
       {!tab.pickupAt && table ? (
         <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>

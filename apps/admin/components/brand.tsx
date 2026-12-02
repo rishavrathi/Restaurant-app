@@ -5,7 +5,6 @@ import { useStore } from '@resto/core'
 
 export function BrandMark({ size }: { size?: number }) {
   const logo = useStore((s) => s.settings.logo)
-  const name = useStore((s) => s.settings.restaurant)
   useEffect(() => {
     if (!logo) return
     let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
@@ -22,6 +21,8 @@ export function BrandMark({ size }: { size?: number }) {
       <img src={logo} alt="" />
     </span>
   ) : (
-    <span className="a-brand-mark" style={style} aria-hidden="true">{(name || 'P').trim().charAt(0).toUpperCase()}</span>
+    <span className="a-brand-mark is-mark" style={style} aria-hidden="true">
+      <img src="/icon.svg" alt="" />
+    </span>
   )
 }

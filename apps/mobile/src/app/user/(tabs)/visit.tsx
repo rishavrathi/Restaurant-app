@@ -1,18 +1,17 @@
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { router } from 'expo-router'
-import { ArrowUpRight, UtensilsCrossed } from '@/components/icons'
-import { cancelBooking, dietOk, fmtDateLong, fmtTime, joinWait, leaveWait, setPreorder, userBookings, userWait, waitPosition, type Booking } from '@resto/core'
+import { ArrowUpRight, ChevronRight } from '@/components/icons'
+import { fmtDateLong, fmtTime, joinWait, leaveWait, money, quoteFor, userBookings, userWait, waitPosition } from '@resto/core'
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
-import { Button, ConfirmSheet, SlideAction, Field, Food, Press, Row, SearchInput, Section, Sheet, Status, Stepper, T, toast } from '@/components'
+import { Button, SlideAction, Food, Press, Section, Status, T, toast } from '@/components'
+import { BOOKING_STATUS as STATUS } from '@/views/user/preorder'
 import { useUser } from '@/lib/session'
 import { useTick } from '@/lib/hooks'
 import { UserScreen } from '@/views/user/head'
 import { Carousel, Ring, Wheel } from '@/views/user/kit'
 import { BookForm } from '@/views/user/book-form'
-
-const STATUS: Record<Booking['status'], [string, string]> = { requested: ['Waiting to confirm', 'status-reserved'], confirmed: ['Confirmed', 'success'], arrived: ['Arrived', 'status-seated'], seated: ['Seated', 'status-seated'], cancelled: ['Cancelled', 'danger'], no_show: ['Missed', 'danger'] }
 
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -20,14 +19,13 @@ export default function Visit() {
   const { s, user } = useUser()
   const { c } = useTheme()
   const [party, setParty] = useState(user?.party ?? 2)
-  const [cancel, setCancel] = useState<Booking>()
-  const [pre, setPre] = useState<Booking>()
   const [event, setEvent] = useState(0)
   const [booked, setBooked] = useState(0)
   useTick(15_000)
   if (!user) return null
-  const now = new Date().toISOString()
-  const upcoming = userBookings(s, user).filter((b) => b.at > now && b.status !== 'cancelled')
+  const since = new Date(Date.now() - 3 * 3_600_000).toISOString()
+  const upcoming = userBookings(s, user).filter((b) => b.at > since && ['held', 'requested', 'confirmed', 'arrived', 'seated'].includes(b.status))
+  const quote = quoteFor(s, party)
   const wait = userWait(s, user)
   const pos = wait ? waitPosition(s, wait.id) : 0
   const waiting = s.waitlist.filter((w) => w.status === 'waiting').length
@@ -39,7 +37,7 @@ export default function Visit() {
   return (
     <UserScreen title="Visit">
       <Section title="Book a table">
-        <BookForm key={booked} onBooked={() => setBooked((n) => n + 1)} />
+        <BookForm key={booked} onBooked={(id, pay) => { setBooked((n) => n + 1); router.push({ pathname: '/user/booking/[id]', params: pay ? { id, pay: '1' } : { id } }) }} />
       </Section>
 
       {upcoming.length ? (
@@ -50,23 +48,18 @@ export default function Visit() {
               const items = (b.preorder ?? []).reduce((a, l) => a + l.qty, 0)
               const d = new Date(b.at)
               return (
-                <View key={b.id} style={{ borderRadius: radius.lg, backgroundColor: c.surface, overflow: 'hidden' }}>
-                  <View style={{ flexDirection: 'row', gap: 16, padding: 16, alignItems: 'center' }}>
-                    <View style={{ width: 64, height: 72, borderRadius: radius.md, backgroundColor: c['accent-soft'], alignItems: 'center', justifyContent: 'center' }}>
-                      <T v="caption" c="accent-ink">{WD[d.getDay()]}</T>
-                      <T v="headline" c="accent-ink" tabular>{d.getDate()}</T>
-                    </View>
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <T v="title">{fmtTime(b.at)}</T>
-                      <T v="bodyS" c="ink-muted" numberOfLines={1}>{[sp?.title, `${b.party} guests`, b.occasion].filter(Boolean).join(' · ')}</T>
-                      <Status size="sm" token={STATUS[b.status][1]}>{STATUS[b.status][0]}</Status>
-                    </View>
+                <Press key={b.id} onPress={() => router.push({ pathname: '/user/booking/[id]', params: { id: b.id } })} scale={0.98} accessibilityLabel={`Booking on ${fmtDateLong(b.at)} at ${fmtTime(b.at)}, ${STATUS[b.status][0]}`} style={{ borderRadius: radius.lg, backgroundColor: c.surface, flexDirection: 'row', gap: 16, padding: 16, alignItems: 'center' }}>
+                  <View style={{ width: 64, height: 72, borderRadius: radius.md, backgroundColor: c['accent-soft'], alignItems: 'center', justifyContent: 'center' }}>
+                    <T v="caption" c="accent-ink">{WD[d.getDay()]}</T>
+                    <T v="headline" c="accent-ink" tabular>{d.getDate()}</T>
                   </View>
-                  <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: c.line, borderStyle: 'dashed' }}>
-                    <Button size="sm" variant="secondary" label={items ? `Pre-order, ${items} items` : 'Pre-order food'} icon={(p) => <UtensilsCrossed {...p} />} onPress={() => setPre(b)} style={{ borderRadius: radius.pill }} />
-                    <Button size="sm" variant="ghost" label="Cancel" onPress={() => setCancel(b)} style={{ borderRadius: radius.pill }} />
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <T v="title">{fmtTime(b.at)}</T>
+                    <T v="bodyS" c="ink-muted" numberOfLines={1}>{[sp?.title, `${b.party} guests`, items ? `${items} pre-ordered` : '', b.occasion].filter(Boolean).join(' · ')}</T>
+                    <Status size="sm" token={STATUS[b.status][1]}>{b.status === 'held' && b.deposit ? `Pay ${money(s, b.deposit.amount - b.deposit.paid)} to confirm` : STATUS[b.status][0]}</Status>
                   </View>
-                </View>
+                  <ChevronRight size={20} color={c['ink-faint']} />
+                </Press>
               )
             })}
           </View>
@@ -84,15 +77,19 @@ export default function Visit() {
                 </>
               )}
             </Ring>
-            <T v="body" align="center">{wait.status === 'notified' ? 'Your table is ready. Come to the host stand now.' : `About ${wait.quoted} minutes for ${wait.party}. We send a notification when it is ready.`}</T>
+            <T v="body" align="center">{wait.status === 'notified' ? `Your table${s.tables.find((t) => t.id === wait.tableId) ? `, ${s.tables.find((t) => t.id === wait.tableId)!.label},` : ''} is ready. Come to the host stand within ${s.settings.waitReadyMin} minutes.` : `About ${Math.max(0, wait.quoted - Math.floor((Date.now() - new Date(wait.joinedAt).getTime()) / 60_000))} more minutes for ${wait.party}. We send a notification when it is ready.`}</T>
             <Button size="md" variant="ghost" label="Leave the waitlist" onPress={() => { leaveWait(wait.id); toast('You left the waitlist.') }} />
           </View>
         ) : (
           <View style={{ gap: 20, paddingVertical: 24, paddingHorizontal: 8, borderRadius: radius.lg, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
-            <T v="bodyS" c="ink-muted" align="center">{waiting ? `${waiting} ${waiting === 1 ? 'party is' : 'parties are'} waiting now. How many of you?` : 'No queue right now. How many of you?'}</T>
+            <View style={{ gap: 6, paddingHorizontal: 12 }}>
+              <T v="bodyS" c="ink-muted" align="center">{waiting ? `${waiting} ${waiting === 1 ? 'party is' : 'parties are'} ahead of you.` : 'No queue right now.'} No booking needed: come in, and if every table is taken, join the line here.</T>
+              <T v="bodySM" align="center" tabular>{quote ? `About ${quote} minutes for ${party} right now` : `A table for ${party} is free now`}</T>
+            </View>
             <Wheel horizontal size={64} label="Party size" values={Array.from({ length: 20 }, (_, i) => i + 1)} value={party} onChange={setParty} render={(p, on) => <T v={on ? 'displayM' : 'title'} c={on ? 'ink' : 'ink-muted'} tabular style={{ height: 72, lineHeight: 72 }}>{p}</T>} />
             <View style={{ paddingHorizontal: 12, paddingBottom: 4 }}>
               <SlideAction key={party} height={64} label={`Slide to join the waitlist · ${party}`} doneLabel="You’re on the waitlist" onCommit={() => { const r = joinWait(party); toast(r.msg, { tone: r.ok ? 'success' : 'danger' }) }} />
+              <T v="caption" c="ink-muted" align="center" style={{ marginTop: 8 }}>How many of you? Turn the wheel.</T>
             </View>
           </View>
         )}
@@ -141,49 +138,6 @@ export default function Visit() {
         </View>
       </Section>
 
-      <ConfirmSheet open={!!cancel} onClose={() => setCancel(undefined)} title="Cancel this booking?" body={cancel ? `${fmtDateLong(cancel.at)} at ${fmtTime(cancel.at)} for ${cancel.party}.` : ''} confirm="Cancel booking" keepLabel="Keep it" danger note="Puzzles gets an email so the table goes to someone else." onConfirm={() => { cancelBooking(cancel!.id); setCancel(undefined); toast('Booking cancelled.') }} />
-      <PreorderSheet booking={pre} onClose={() => setPre(undefined)} />
     </UserScreen>
-  )
-}
-
-function PreorderSheet({ booking, onClose }: { booking?: Booking; onClose: () => void }) {
-  const { s, user } = useUser()
-  const [q, setQ] = useState('')
-  const [qty, setQty] = useState<Record<string, number>>({})
-  const [last, setLast] = useState<string>()
-  if (booking && booking.id !== last) {
-    setLast(booking.id)
-    setQty(Object.fromEntries((booking.preorder ?? []).map((l) => [l.itemId, l.qty])))
-  }
-  const items = s.menu.filter((m) => m.available && (!user || dietOk(m, user.diet)) && (!q || m.name.toLowerCase().includes(q.toLowerCase())))
-  return (
-    <Sheet
-      open={!!booking}
-      onClose={onClose}
-      title="Pre-order food"
-      sub="The kitchen starts it shortly before you arrive. Pay at the table as usual."
-      footer={
-        <SlideAction
-          key={booking?.id}
-          height={64}
-          label="Slide to save the pre-order"
-          doneLabel="Pre-order saved"
-          onCommit={() => {
-            setPreorder(booking!.id, Object.entries(qty).filter(([, n]) => n > 0).map(([itemId, n]) => ({ itemId, qty: n })))
-            toast('Pre-order saved.')
-            setTimeout(onClose, 600)
-          }}
-        />
-      }
-    >
-      <SearchInput value={q} onChange={setQ} placeholder="Search dishes" />
-      <View>
-        {items.map((m) => (
-          <Row key={m.id} title={m.name} right={<Stepper label={m.name} value={qty[m.id] ?? 0} min={0} max={20} onChange={(n) => setQty((x) => ({ ...x, [m.id]: n }))} />} />
-        ))}
-      </View>
-      {!items.length ? <Field label="No dishes match"><T v="bodyS" c="ink-muted">Clear the search to see more.</T></Field> : null}
-    </Sheet>
   )
 }

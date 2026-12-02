@@ -16,12 +16,6 @@ function More({ label, href }: { label: string; href: string }) {
   return <Button label={label} variant="ghost" size="sm" onPress={() => go(href)} />
 }
 
-function Disc({ tone, children }: { tone?: string; children: ReactNode }) {
-  const { c } = useTheme()
-  const col = tone ? ((c as Record<string, unknown>)[tone] as string) : c['surface-2']
-  return <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: col, alignItems: 'center', justifyContent: 'center' }}>{children}</View>
-}
-
 function Sales({ value }: { value: number }) {
   const { m } = useMoney()
   const v = useCountUp(value)
@@ -133,7 +127,7 @@ export default function Dashboard() {
                 <Row
                   key={x.id}
                   last={i === a.length - 1}
-                  left={<Disc tone={req ? 'pop-sky' : x.state === 'bill_requested' ? 'accent-soft' : undefined}><Ic size={18} color={req ? c['on-pop'] : c.ink} /></Disc>}
+                  left={<IconDisc icon={Ic} token={req ? 'pop-sky' : x.state === 'bill_requested' ? 'accent' : 'ink-muted'} size={36} solid={!!req} />}
                   title={`Table ${x.label}${req ? ` asks for ${req.kind === 'water' ? 'water' : req.kind === 'waiter' ? 'a waiter' : 'the bill'}` : x.state === 'bill_requested' ? ' asked for the bill' : ' is running long'}`}
                   sub={`${x.guests} guests · seated ${x.seatedAt ? mins(x.seatedAt) : ''} · ${x.server}${req ? ` · ${since(req.at)}` : ''}`}
                   right={
@@ -199,7 +193,7 @@ export default function Dashboard() {
         {low.length === 0 ? (
           <Empty title="Stock is healthy." body="Items fall into this list when they drop below their minimum level." />
         ) : (
-          <View style={{ gap: 18 }}>
+          <View style={{ gap: 16 }}>
             {low.slice(0, 5).map((i) => (
               <View key={i.id} style={{ gap: 8 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>

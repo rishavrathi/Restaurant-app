@@ -70,7 +70,7 @@ function Count({ n, danger }: { n: number; danger?: boolean }) {
   const { c } = useTheme()
   if (n <= 0) return null
   return (
-    <View style={{ minWidth: 24, height: 24, paddingHorizontal: 8, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? c['danger-soft'] : c.accent }}>
+    <View style={{ minWidth: 26, height: 26, paddingHorizontal: 8, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? c['danger-soft'] : c.accent }}>
       <T v="caption" tabular color={danger ? c.danger : c['on-accent']}>{n}</T>
     </View>
   )

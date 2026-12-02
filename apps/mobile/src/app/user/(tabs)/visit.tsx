@@ -119,7 +119,7 @@ export default function Visit() {
       )}
 
       <Section title="Find us">
-        <View style={{ gap: 14, padding: 20, borderRadius: radius.lg, backgroundColor: c.surface }}>
+        <View style={{ gap: 12, padding: 20, borderRadius: radius.lg, backgroundColor: c.surface }}>
           <View style={{ gap: 4 }}>
             <T v="headlineS">{s.settings.restaurant}</T>
             <T v="body" c="ink-muted">{s.settings.address}</T>
@@ -130,11 +130,11 @@ export default function Visit() {
             <T v="bodyS" c="ink-muted" tabular>· {s.settings.opensAt} to {s.settings.closesAt} every day</T>
           </View>
           <View style={{ flexDirection: 'row', gap: 20, paddingTop: 4 }}>
-            <Press onPress={directions} accessibilityLabel={`Directions to ${s.settings.restaurant}`} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 32 }}>
+            <Press onPress={directions} accessibilityLabel={`Directions to ${s.settings.restaurant}`} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
               <T v="bodySM" style={{ textDecorationLine: 'underline' }}>Get directions</T>
               <ArrowUpRight size={16} color={c.ink} />
             </Press>
-            <Press onPress={call} accessibilityLabel={`Call ${s.settings.phone}`} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 32 }}>
+            <Press onPress={call} accessibilityLabel={`Call ${s.settings.phone}`} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
               <T v="bodySM" tabular style={{ textDecorationLine: 'underline' }}>{s.settings.phone}</T>
             </Press>
           </View>

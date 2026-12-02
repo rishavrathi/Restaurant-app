@@ -95,7 +95,7 @@ export default function UserHome() {
 
       {usual.length > 0 && (
         <Ticket tone="pop-sky" stub={<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><T v="caption" c="ink-muted">Same as last time</T><Button size="sm" variant="primary" label="Order again" icon={(p) => <RotateCcw {...p} />} onPress={reorder} /></View>}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flexDirection: 'row' }}>
               {usual.slice(0, 3).map((l, i) => <View key={l.itemId} style={{ marginLeft: i ? -18 : 0, borderRadius: 30, borderWidth: 3, borderColor: c.surface, overflow: 'hidden' }}><Food name={s.menu.find((m) => m.id === l.itemId)?.name} size={54} /></View>)}
             </View>
@@ -112,7 +112,7 @@ export default function UserHome() {
           {challenges.map((ch, i) => (
             <View key={ch.id} style={{ paddingVertical: 10, gap: 8, borderBottomWidth: i === challenges.length - 1 ? 0 : 1, borderBottomColor: c.line }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                <T v="bodySM" style={{ flex: 1 }}>{ch.title}</T>
+                <T v="bodySM" numberOfLines={2} style={{ flex: 1, minWidth: 0 }}>{ch.title}</T>
                 <T v="caption" c={ch.done ? 'success' : 'ink-muted'}>{ch.done ? `+${ch.bonus} earned` : `+${ch.bonus} points`}</T>
               </View>
               <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: c['surface-3'], overflow: 'hidden' }}>

@@ -55,7 +55,7 @@ export function MemberCard({ name, handle, points, tier, tierId, foot, progress,
   const big = compact ? 40 : 54
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View style={[{ width, height: h, borderRadius: r, borderCurve: 'continuous', overflow: 'hidden', boxShadow: '0 1px 2px #00000033, 0 22px 40px -22px #000000aa' }, card]}>
+      <Animated.View style={[{ width, height: h, borderRadius: r, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1, borderColor: '#00000014' }, card]}>
         <Svg width={width} height={h} style={{ position: 'absolute' }}>
           <Rect width={width} height={h} fill={k.bg} />
           <Circle cx={width * 0.86} cy={h * (compact ? 0.78 : 0.62)} r={h * 0.42} fill="none" stroke={k.ring} strokeOpacity={0.22} strokeWidth={h * 0.07} />

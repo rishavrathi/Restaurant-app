@@ -64,13 +64,13 @@ export function SplitSheet({ open, onClose, t, onPay }: { open: boolean; onClose
             return (
               <Press key={l.id} scale={0.99} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${l.qty} × ${l.name}`} onPress={() => setPicked((p) => (on ? p.filter((x) => x !== l.id) : [...p, l.id]))} style={{ minHeight: 48, borderRadius: 14, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: on ? c['accent-soft'] : c['surface-2'] }}>
                 <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: on ? c['accent-ink'] : c['line-strong'], alignItems: 'center', justifyContent: 'center' }}>{on ? <Check size={14} color={c['accent-ink']} /> : null}</View>
-                <T v="bodySM" style={{ flex: 1 }}>{l.qty} × {l.name}</T>
+                <T v="bodySM" numberOfLines={2} style={{ flex: 1, minWidth: 0 }}>{l.qty} × {l.name}</T>
                 <T v="bodyS" tabular c="ink-muted">{m(l.price * l.qty)}</T>
               </Press>
             )
           })}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <T v="bodySM" style={{ flex: 1 }}>Share with service charge and discount</T>
+            <T v="bodySM" numberOfLines={2} style={{ flex: 1, minWidth: 0 }}>Share with service charge and discount</T>
             <T v="numeric" tabular>{m(share, true)}</T>
           </View>
           <Button variant="secondary" block label="Record this share" disabled={share <= 0} onPress={() => pay(share)} />

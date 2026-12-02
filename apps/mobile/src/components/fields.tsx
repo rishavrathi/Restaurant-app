@@ -50,7 +50,7 @@ export function MoneyInput({ value, onChange, symbol, autoFocus, label }: { valu
 export function SearchInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   const { c } = useTheme()
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', height: 52, borderRadius: radius.pill, backgroundColor: c['surface-2'], borderWidth: 1, borderColor: c.line, paddingLeft: 18, paddingRight: value ? 8 : 18, gap: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: 52, borderRadius: radius.sm, borderCurve: 'continuous', backgroundColor: c['surface-2'], borderWidth: 1, borderColor: c.line, paddingLeft: 18, paddingRight: value ? 8 : 18, gap: 12 }}>
       <Search size={18} color={c['ink-muted']} />
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c['ink-faint']} selectionColor={c.accent} accessibilityLabel={placeholder} returnKeyType="search" style={{ flex: 1, color: c.ink, fontFamily: type.body.fontFamily, fontSize: size.base }} />
       {value ? (

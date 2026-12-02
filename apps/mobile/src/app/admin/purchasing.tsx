@@ -243,7 +243,7 @@ function ReceiveSheet({ po, onClose }: { po: PurchaseOrder | null; onClose: () =
       footer={
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <T v="bodySM" style={{ flex: 1 }}>Add the supplier&apos;s bill to To pay</T>
+            <T v="bodySM" numberOfLines={2} style={{ flex: 1, minWidth: 0 }}>Add the supplier&apos;s bill to To pay</T>
             <Switch label="Create a bill to pay" value={bill} onChange={setBill} />
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>

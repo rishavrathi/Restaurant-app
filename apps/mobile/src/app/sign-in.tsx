@@ -230,7 +230,7 @@ export default function SignIn() {
             {kb ? null : step === 'email' ? (
               <Animated.View key="trio" entering={FadeIn.duration(400)} exiting={FadeOut.duration(160)} style={{ width: 260, height: 180, alignItems: 'center', justifyContent: 'center' }}>
                 <View style={{ position: 'absolute', left: 0, top: 44 }}><View style={{ transform: [{ rotate: '-12deg' }] }}><Food name="Chicken steam momo" size={112} /></View></View>
-                <View style={{ position: 'absolute', right: 0, top: 52 }}><View style={{ transform: [{ rotate: '10deg' }] }}><Food name="Thakali khana set, veg" size={108} /></View></View>
+                <View style={{ position: 'absolute', right: 0, top: 52 }}><View style={{ transform: [{ rotate: '10deg' }] }}><Food name="Thakali khana set, veg" size={112} /></View></View>
                 <View style={{ zIndex: 2 }}><Food name="Masala chiya" size={148} /></View>
               </Animated.View>
             ) : (

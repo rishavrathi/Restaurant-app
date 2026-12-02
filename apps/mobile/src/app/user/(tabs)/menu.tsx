@@ -10,7 +10,7 @@ import { Banner, Chip, Diet, Empty, Food, Input, Press, Rail, SearchInput, Sheet
 import { useUser } from '@/lib/session'
 import { cart, useCart } from '@/lib/cart'
 import { useMoney } from '@/lib/money'
-import { haptic, mix } from '@/lib/hooks'
+import { haptic, mix, useLayout } from '@/lib/hooks'
 import { UserScreen } from '@/views/user/head'
 
 const ease = Easing.bezier(0.23, 1, 0.32, 1)
@@ -110,9 +110,9 @@ export default function UserMenu() {
 
 function Heading({ title, n }: { title: string; n: number }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, paddingTop: 8, paddingBottom: 4 }}>
-      <T v="title" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1 }}>{title}</T>
-      <T v="caption" c="ink-faint" tabular>{n}</T>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 16, paddingBottom: 4 }}>
+      <T v="label" c="ink-muted" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1 }}>{title}</T>
+      <T v="label" c="ink-faint" tabular>{n}</T>
     </View>
   )
 }
@@ -135,10 +135,10 @@ const DishRow = memo(function DishRow({ item, index, fav, allergic, sheet, onOpe
   const media = (
     <View style={{ width: 120, alignItems: 'center', opacity: out ? 0.4 : 1 }}>
       <View style={{ width: 120, height: 120, borderRadius: 60, overflow: 'hidden', backgroundColor: mix(pop, c.surface, 0.16), borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
-        <Food name={item.name} art={item.art} size={116} />
+        <Food name={item.name} art={item.art} size={112} />
       </View>
       {fav ? <View style={{ position: 'absolute', top: 2, right: 2, width: 26, height: 26, borderRadius: 13, backgroundColor: c.canvas, alignItems: 'center', justifyContent: 'center' }}><Heart size={13} color={c.accent} fill={c.accent} /></View> : null}
-      <View style={{ marginTop: -18 }}>{out ? null : <AddButton item={item} sheet={sheet} onOpen={onOpen} />}</View>
+      <View style={{ marginTop: -22 }}>{out ? null : <AddButton item={item} sheet={sheet} onOpen={onOpen} />}</View>
     </View>
   )
   return (
@@ -169,7 +169,7 @@ function AddButton({ item, sheet, onOpen }: { item: MenuItem; sheet: boolean; on
   }, [qty, t])
   const from = c.ink
   const to = c.accent
-  const box = useAnimatedStyle(() => ({ width: interpolate(t.value, [0, 1], [88, 118]), backgroundColor: interpolateColor(t.value, [0, 1], [from, to]) }))
+  const box = useAnimatedStyle(() => ({ width: interpolate(t.value, [0, 1], [92, 124]), backgroundColor: interpolateColor(t.value, [0, 1], [from, to]) }))
   const inner = useAnimatedStyle(() => ({ opacity: t.value }))
   const add = () => {
     if (sheet) return onOpen(item)
@@ -181,19 +181,19 @@ function AddButton({ item, sheet, onOpen }: { item: MenuItem; sheet: boolean; on
     if (i >= 0) cart.setQty(i, qty + d)
   }
   return (
-    <Animated.View style={[{ height: 38, borderRadius: 19, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: c.canvas }, box]}>
+    <Animated.View style={[{ height: 44, borderRadius: 22, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: c.canvas }, box]}>
       {qty ? (
         <Animated.View style={[{ flex: 1, flexDirection: 'row', alignItems: 'center' }, inner]}>
-          <Press onPress={() => step(-1)} scale={1} hitSlop={6} accessibilityLabel={`One fewer ${item.name}`} style={{ width: 32, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+          <Press onPress={() => step(-1)} scale={1} hitSlop={6} accessibilityLabel={`One fewer ${item.name}`} style={{ width: 36, height: 40, alignItems: 'center', justifyContent: 'center' }}>
             <Minus size={16} color={c['on-accent']} strokeWidth={2.4} />
           </Press>
           <T v="bodySM" tabular align="center" color={c['on-accent']} style={{ flex: 1 }}>{qty}</T>
-          <Press onPress={() => step(1)} scale={1} hitSlop={6} accessibilityLabel={`One more ${item.name}`} style={{ width: 32, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+          <Press onPress={() => step(1)} scale={1} hitSlop={6} accessibilityLabel={`One more ${item.name}`} style={{ width: 36, height: 40, alignItems: 'center', justifyContent: 'center' }}>
             <Plus size={16} color={c['on-accent']} strokeWidth={2.4} />
           </Press>
         </Animated.View>
       ) : (
-        <Press onPress={add} scale={0.96} hitSlop={6} accessibilityLabel={`Add ${item.name}`} style={{ flex: 1, height: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+        <Press onPress={add} scale={0.96} hitSlop={6} accessibilityLabel={`Add ${item.name}`} style={{ flex: 1, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
           <Plus size={15} color={c.canvas} strokeWidth={2.4} />
           <T v="bodySM" color={c.canvas}>Add</T>
         </Press>
@@ -205,6 +205,7 @@ function AddButton({ item, sheet, onOpen }: { item: MenuItem; sheet: boolean; on
 function ItemSheet({ item: target, onClose }: { item?: MenuItem; onClose: () => void }) {
   const { s, user } = useUser()
   const { c } = useTheme()
+  const { gutter } = useLayout()
   const { m } = useMoney()
   const [qty, setQty] = useState(1)
   const [picked, setPicked] = useState<Record<string, string[]>>({})
@@ -307,7 +308,7 @@ function ItemSheet({ item: target, onClose }: { item?: MenuItem; onClose: () => 
             <T v="cardTitle">{g.name}</T>
             <T v="caption" c="ink-muted">{g.min ? (g.max === 1 ? 'Pick one' : `Pick ${g.min} to ${g.max}`) : g.max === 1 ? 'Optional' : `Up to ${g.max}`}</T>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -24 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 24 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ gap: 10, paddingHorizontal: gutter }}>
             {g.options.map((o) => {
               const on = !!picked[g.id]?.includes(o.id)
               return (

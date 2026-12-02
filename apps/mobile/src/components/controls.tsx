@@ -134,7 +134,7 @@ export function Switch({ value, onChange, label, disabled }: { value: boolean; o
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value, disabled }} disabled={disabled} onPress={() => onChange(!value)} hitSlop={10} style={{ opacity: disabled ? 0.4 : 1 }}>
       <View style={{ width: 54, height: 32, borderRadius: radius.pill, backgroundColor: value ? c.accent : c['surface-3'], justifyContent: 'center', transitionProperty: 'backgroundColor', transitionDuration: duration.base } as ViewStyle}>
-        <Animated.View style={[{ position: 'absolute', left: 3, width: 26, height: 26, borderRadius: 13, backgroundColor: '#ffffff', boxShadow: '0 1px 2px #00000040' }, knob]} />
+        <Animated.View style={[{ position: 'absolute', left: 3, width: 26, height: 26, borderRadius: 13, backgroundColor: '#ffffff', borderWidth: 1, borderColor: c.line }, knob]} />
       </View>
     </Pressable>
   )
@@ -193,7 +193,7 @@ export function Rail({ children, label, bleed, fade, gap = 8, role }: { children
 
 export type SegItem<V extends string> = { value: V; label: string; count?: number }
 
-export function Segmented<V extends string>({ value, onChange, items, label, block, height = 48 }: { value: V; onChange: (v: V) => void; items: SegItem<V>[]; label: string; block?: boolean; height?: number }) {
+export function Segmented<V extends string>({ value, onChange, items, label, block, height = 52 }: { value: V; onChange: (v: V) => void; items: SegItem<V>[]; label: string; block?: boolean; height?: number }) {
   const { c } = useTheme()
   const [widths, setWidths] = useState<number[]>([])
   const idx = Math.max(0, items.findIndex((i) => i.value === value))

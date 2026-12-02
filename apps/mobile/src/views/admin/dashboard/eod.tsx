@@ -1,5 +1,6 @@
 import { View } from 'react-native'
 import { fmtDateLong, isToday, methodLabel, pctChange, PAY_METHODS, todaySales, type State } from '@resto/core'
+import { radius } from '@resto/tokens'
 import { Perforation, T } from '@/components'
 import { ThemeScope, useTheme } from '@/theme'
 import { useMoney } from '@/lib/money'
@@ -27,14 +28,14 @@ function Body({ s, t, lastSales, hole }: { s: State; t: Today; lastSales?: numbe
   const cash = diff === undefined ? 'The cash shift has not been counted yet.' : diff === 0 ? 'The cash count matched.' : `The cash count was ${m(Math.abs(diff))} ${diff < 0 ? 'short' : 'over'}.`
   const rows: [string, string][] = [['Bills', String(t.paid.length)], ['Guests', String(t.covers)], ['Average bill', m(avg)], ['Discounts', m(t.discounts)], ['Items removed', String(t.voids)]]
   return (
-    <View style={{ backgroundColor: c.surface, borderRadius: 18, borderCurve: 'continuous', overflow: 'hidden', boxShadow: '0 1px 2px #00000022, 0 18px 32px -20px #00000066' }}>
-      <View style={{ padding: 22, gap: 10 }}>
+    <View style={{ backgroundColor: c.surface, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1, borderColor: c.line }}>
+      <View style={{ padding: 20, gap: 10 }}>
         <T v="label" c="ink-muted">{`End of day · ${fmtDateLong(new Date())}`}</T>
         <T v="editorial" style={{ fontSize: 28, lineHeight: 36 }}>{headline(t.sales, lastSales, day)}</T>
         <T v="displayM" tabular numberOfLines={1} adjustsFontSizeToFit style={{ lineHeight: 44, paddingTop: 4 }}>{m(t.sales)}</T>
       </View>
       <Perforation hole={hole} line={c['line-strong']} />
-      <View style={{ paddingHorizontal: 22, paddingVertical: 14, gap: 10 }}>
+      <View style={{ paddingHorizontal: 20, paddingVertical: 14, gap: 10 }}>
         {rows.map(([k, v]) => (
           <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
             <T v="bodyS" c="ink-muted">{k}</T>
@@ -43,7 +44,7 @@ function Body({ s, t, lastSales, hole }: { s: State; t: Today; lastSales?: numbe
         ))}
       </View>
       <Perforation hole={hole} line={c['line-strong']} />
-      <View style={{ paddingHorizontal: 22, paddingTop: 12, paddingBottom: 22, gap: 6 }}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20, gap: 6 }}>
         <T v="bodyS" c="ink-muted">{`Paid by ${mixText || 'nothing yet'}.`}</T>
         <T v="bodyS" c="ink-muted">{cash}</T>
       </View>

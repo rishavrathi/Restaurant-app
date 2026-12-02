@@ -10,7 +10,7 @@ import { useTheme } from '@/theme'
 import { T } from './text'
 import { Button, Chip, Press } from './controls'
 import { Field, Input } from './fields'
-import { alpha, haptic, useKeyboardScroll } from '@/lib/hooks'
+import { alpha, haptic, useKeyboardScroll, useLayout } from '@/lib/hooks'
 import { onMail } from '@resto/core'
 
 type ToastItem = { id: number; msg: string; tone: 'success' | 'danger'; action?: string; onAction?: () => void }
@@ -68,6 +68,7 @@ export function ToastHost() {
 
 export function Sheet({ open, onClose, title, sub, children, footer, scroll = true }: { open: boolean; onClose: () => void; title?: string; sub?: string; children: ReactNode; footer?: ReactNode; scroll?: boolean }) {
   const { c } = useTheme()
+  const { gutter } = useLayout()
   const insets = useSafeAreaInsets()
   const reduced = useReducedMotion()
   const { kb, ref: bodyRef, onScroll: onBodyScroll } = useKeyboardScroll()
@@ -109,7 +110,7 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
         </Animated.View>
         <Animated.View onLayout={(e: LayoutChangeEvent) => h.set(e.nativeEvent.layout.height)} accessibilityViewIsModal style={[{ maxHeight: '92%', backgroundColor: c.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, boxShadow: c['shadow-2'], paddingBottom: footer ? 0 : insets.bottom + 16 }, sheet]}>
           <GestureDetector gesture={pan}>
-            <View style={{ paddingTop: 10, paddingBottom: 6, paddingHorizontal: 24 }}>
+            <View style={{ paddingTop: 10, paddingBottom: 6, paddingHorizontal: gutter }}>
               <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: c['line-strong'], marginBottom: 14 }} />
               {(title || sub) && (
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
@@ -124,10 +125,10 @@ export function Sheet({ open, onClose, title, sub, children, footer, scroll = tr
               )}
             </View>
           </GestureDetector>
-          <Body {...(scroll ? { ref: bodyRef, onScroll: onBodyScroll, scrollEventThrottle: 32 } : {})} keyboardShouldPersistTaps="handled" contentContainerStyle={scroll ? { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24, gap: 20 } : undefined} style={scroll ? undefined : { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24, gap: 20 }}>
+          <Body {...(scroll ? { ref: bodyRef, onScroll: onBodyScroll, scrollEventThrottle: 32 } : {})} keyboardShouldPersistTaps="handled" contentContainerStyle={scroll ? { paddingHorizontal: gutter, paddingTop: 12, paddingBottom: 24, gap: 20 } : undefined} style={scroll ? undefined : { paddingHorizontal: gutter, paddingTop: 12, paddingBottom: 24, gap: 20 }}>
             {children}
           </Body>
-          {footer && <View style={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: kb ? 12 : insets.bottom + 16, borderTopWidth: 1, borderTopColor: c.line, gap: 10 }}>{footer}</View>}
+          {footer && <View style={{ paddingHorizontal: gutter, paddingTop: 12, paddingBottom: kb ? 12 : insets.bottom + 16, borderTopWidth: 1, borderTopColor: c.line, gap: 10 }}>{footer}</View>}
         </Animated.View>
       </View>
       {open ? <ToastHost /> : null}
@@ -193,7 +194,7 @@ export function Select<V extends string>({ label, value, options, onChange, plac
   const cur = options.find((o) => o.value === value)
   return (
     <>
-      <Press onPress={() => setOpen(true)} scale={0.99} accessibilityLabel={`${label}: ${cur?.label ?? placeholder}`} style={{ minHeight: touch.admin, borderRadius: radius.sm, borderWidth: 1, borderColor: c['line-strong'], backgroundColor: c['surface-2'], paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Press onPress={() => setOpen(true)} scale={0.99} accessibilityLabel={`${label}: ${cur?.label ?? placeholder}`} style={{ minHeight: 52, borderRadius: radius.sm, borderCurve: 'continuous', borderWidth: 1, borderColor: c.line, backgroundColor: c['surface-2'], paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <T v="body" c={cur ? 'ink' : 'ink-faint'} style={{ flex: 1 }} numberOfLines={1}>{cur?.label ?? placeholder}</T>
         <ChevronRight size={18} color={c['ink-muted']} style={{ transform: [{ rotate: '90deg' }] }} />
       </Press>
@@ -292,7 +293,7 @@ export function SlideAction({ label, doneLabel, onCommit, danger, disabled, disa
       )}
       {!done && (
         <GestureDetector gesture={pan}>
-          <Animated.View style={[{ position: 'absolute', left: inset, width: thumb, height: thumb, borderRadius: radius.pill, backgroundColor: disabled ? c['surface-3'] : danger ? c.danger : '#ffffff', alignItems: 'center', justifyContent: 'center', boxShadow: disabled ? undefined : '0 1px 2px #00000026, 0 2px 6px -2px #00000026' }, thumbStyle]}>
+          <Animated.View style={[{ position: 'absolute', left: inset, width: thumb, height: thumb, borderRadius: radius.pill, backgroundColor: disabled ? c['surface-3'] : danger ? c.danger : c.surface, alignItems: 'center', justifyContent: 'center', borderWidth: disabled ? 0 : 1, borderColor: c.line }, thumbStyle]}>
             <Icon size={24} color={disabled ? c['ink-faint'] : danger ? '#ffffff' : c.accent} />
           </Animated.View>
         </GestureDetector>

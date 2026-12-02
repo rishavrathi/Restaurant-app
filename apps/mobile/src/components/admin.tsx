@@ -1,15 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { router, type Href } from 'expo-router'
-import { BanknoteArrowUp, Bell, ClipboardList, ConciergeBell, CookingPot, GlassWater, Lock, Plus, ReceiptText, Truck } from '@/components/icons'
+import { type LucideIcon, BanknoteArrowUp, Bell, ClipboardList, ConciergeBell, CookingPot, GlassWater, Lock, Plus, ReceiptText, Truck } from '@/components/icons'
 import { radius } from '@resto/tokens'
 import { useStore } from '@resto/core'
 import { IconButton, Press } from './controls'
 import { T } from './text'
-import { mix } from '@/lib/hooks'
 import { Sheet } from './overlay'
 import { Row, Screen } from './screen'
-import { Card, Empty } from './display'
+import { Card, Empty, IconDisc } from './display'
 import { useTheme, type ColorToken } from '@/theme'
 
 type Ico = (p: { size?: number; color?: string; strokeWidth?: number }) => ReactNode
@@ -27,14 +26,8 @@ export const REQUEST: Record<'water' | 'waiter' | 'bill', { icon: Ico; tone: Col
   bill: { icon: ReceiptText, tone: 'accent', ask: 'the bill' },
 }
 
-export function IconTile({ icon: I, tone = 'accent', size = 36 }: { icon: Ico; tone?: ColorToken; size?: number }) {
-  const { c } = useTheme()
-  const col = c[tone] as string
-  return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: mix(col, c.surface, 0.16), alignItems: 'center', justifyContent: 'center' }}>
-      <I size={size * 0.52} color={mix(col, c.ink, 0.85)} strokeWidth={2} />
-    </View>
-  )
+export function IconTile({ icon, tone = 'accent', size = 36 }: { icon: Ico; tone?: ColorToken; size?: number }) {
+  return <IconDisc icon={icon as LucideIcon} token={tone} size={size} />
 }
 
 export function AdminActions() {
@@ -45,7 +38,7 @@ export function AdminActions() {
 export function Fab({ label, icon: I, onPress }: { label: string; icon: Ico; onPress: () => void }) {
   const { c } = useTheme()
   return (
-    <Press onPress={onPress} accessibilityLabel={label} style={{ position: 'absolute', right: 16, bottom: 16, height: 56, paddingLeft: 18, paddingRight: 22, borderRadius: radius.pill, backgroundColor: c.ink, flexDirection: 'row', alignItems: 'center', gap: 10, boxShadow: '0 8px 24px -8px rgba(0,0,0,0.35)' }}>
+    <Press onPress={onPress} accessibilityLabel={label} style={{ position: 'absolute', right: 16, bottom: 16, height: 56, paddingLeft: 18, paddingRight: 22, borderRadius: radius.pill, backgroundColor: c.ink, flexDirection: 'row', alignItems: 'center', gap: 10}}>
       <I size={22} color={c.canvas} strokeWidth={2.2} />
       <T v="button" color={c.canvas}>{label}</T>
     </Press>

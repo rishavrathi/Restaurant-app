@@ -96,7 +96,7 @@ export function Section({ title, action, children, style }: { title?: string; ac
 export function Row({ title, sub, meta, left, right, onPress, chevron = !!onPress, accessibilityLabel, minHeight = 60, last }: { title: ReactNode; sub?: ReactNode; meta?: ReactNode; left?: ReactNode; right?: ReactNode; onPress?: () => void; chevron?: boolean; accessibilityLabel?: string; minHeight?: number; last?: boolean }) {
   const { c } = useTheme()
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight, paddingVertical: 14, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight, paddingVertical: 14, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
       {left}
       <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
         {typeof title === 'string' ? <T v="bodySM" numberOfLines={2}>{title}</T> : title}

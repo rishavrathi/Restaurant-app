@@ -25,7 +25,7 @@ export function useLayout() {
     tablet: Math.min(width, height) >= layout.tabletFrom,
     landscape: width > height,
     narrow: width < layout.narrowUnder,
-    gutter: width >= layout.wideFrom ? layout.gutterWide : 20,
+    gutter: width >= layout.wideFrom ? layout.gutterWide : layout.gutter,
     cardPadding: width >= layout.tabletFrom ? layout.cardPaddingTablet : layout.cardPadding,
   }
 }

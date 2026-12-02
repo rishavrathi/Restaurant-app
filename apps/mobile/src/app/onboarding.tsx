@@ -124,7 +124,7 @@ export default function Onboarding() {
       sub: 'Your name goes on bookings. Your username shows on reviews and referrals.',
       keyboard: true,
       body: (
-        <View style={{ alignSelf: 'stretch', gap: 28 }}>
+        <View style={{ alignSelf: 'stretch', gap: 24 }}>
           <BigText value={v.name} onChangeText={(t) => set({ name: t })} placeholder="Your name" autoFocus={!edit || edit === 'name'} autoComplete="name" textContentType="name" accessibilityLabel="Name" returnKeyType="next" />
           <BigText prefix="@" value={v.username} onChangeText={(t) => set({ username: t.replace(/\s/g, '').toLowerCase() })} placeholder="username" autoFocus={edit === 'user'} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Username" returnKeyType="done" onSubmitEditing={() => next()} />
         </View>
@@ -137,7 +137,7 @@ export default function Onboarding() {
       secondary: 'Skip',
       onSecondary: () => go(),
       body: (
-        <View style={{ alignSelf: 'stretch', gap: 28 }}>
+        <View style={{ alignSelf: 'stretch', gap: 24 }}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 3 }}>
               <Wheel rows={3} label="Birthday month" values={MONTHS.map((_, i) => i + 1)} value={month} onChange={(m) => set({ birthday: `${pad(m)}-${pad(Math.min(day, new Date(2024, m, 0).getDate()))}` })} render={(m, on) => <T v={on ? 'title' : 'body'} c={on ? 'ink' : 'ink-muted'}>{MONTHS[m - 1]}</T>} />
@@ -270,7 +270,7 @@ export default function Onboarding() {
       primary: edit ? 'Save' : 'Finish',
       keyboard: true,
       body: (
-        <View style={{ alignSelf: 'stretch', gap: 28 }}>
+        <View style={{ alignSelf: 'stretch', gap: 24 }}>
           {!edit || edit === 'ref' ? <BigText value={referral} onChangeText={(t) => setReferral(t.toUpperCase().replace(/\s/g, ''))} placeholder="FRIEND CODE" autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Referral code" /> : null}
           <View style={{ borderRadius: radius.md, backgroundColor: c['surface-2'], paddingHorizontal: 20 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, borderBottomWidth: 1, borderBottomColor: c.line }}>
@@ -281,7 +281,7 @@ export default function Onboarding() {
               <Switch label="Offers by email" value={v.emailOffers} onChange={(on) => set({ emailOffers: on })} />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64 }}>
-              <T v="bodySM" style={{ flex: 1 }}>Remind me before bookings</T>
+              <T v="bodySM" numberOfLines={2} style={{ flex: 1, minWidth: 0 }}>Remind me before bookings</T>
               <Switch label="Booking reminders" value={v.push.bookings} onChange={(on) => set({ push: { ...v.push, bookings: on } })} />
             </View>
           </View>
@@ -365,7 +365,7 @@ export default function Onboarding() {
   const head = (
     <View style={{ alignItems: scroll ? 'flex-start' : 'center', gap: 8, alignSelf: 'stretch' }}>
       <T v="statLabel" c="accent-ink" tabular>{intro ? `Part ${part + 1} of ${PARTS.length}` : edit ? P.title : `${P.title} · ${step - from + 1} of ${to - from}`}</T>
-      <T v="headline" align={scroll ? 'left' : 'center'} accessibilityRole="header" style={{ fontFamily: fonts.medium, fontSize: intro ? 40 : 30, lineHeight: intro ? 46 : 36, letterSpacing: intro ? -1.2 : -0.8 }}>{intro ? P.title : cur.title}</T>
+      <T v="headline" align={scroll ? 'left' : 'center'} accessibilityRole="header" style={{ fontFamily: fonts.medium, fontSize: intro ? 40 : 30, lineHeight: intro ? 44 : 36, letterSpacing: -0.8 }}>{intro ? P.title : cur.title}</T>
       {intro || cur.sub ? <T v="body" c="ink-muted" align={scroll ? 'left' : 'center'} style={{ maxWidth: 360 }}>{intro ? P.body : cur.sub}</T> : null}
     </View>
   )
@@ -373,7 +373,7 @@ export default function Onboarding() {
     <Animated.View key={view} entering={rise(0, dy)} exiting={FadeOut.duration(120)} style={{ alignItems: 'center', gap: 32 }}>
       {head}
       {intro ? (
-        <View style={{ alignItems: 'center', gap: 14 }}>
+        <View style={{ alignItems: 'center', gap: 12 }}>
           {steps.slice(from, to).map((x, i) => (
             <Animated.View key={x.key} entering={rise(0, reduced ? 0 : -10, 100 + i * 50)}>
               <T v="body" c="ink-muted" align="center" numberOfLines={1}>{x.title}</T>
@@ -466,7 +466,7 @@ function Done({ name, points }: { name: string; points: number }) {
           </Animated.View>
         </View>
       </View>
-      <Animated.View entering={rise(0, reduced ? 0 : 28, 220, 420)} style={{ paddingHorizontal: gutter - 10, gap: 28 }}>
+      <Animated.View entering={rise(0, reduced ? 0 : 28, 220, 420)} style={{ paddingHorizontal: gutter - 10, gap: 24 }}>
         <View style={{ alignItems: 'center', gap: 8 }}>
           <T v="headline" align="center" accessibilityRole="header" style={{ fontSize: 34, lineHeight: 40, letterSpacing: -0.6 }}>Welcome, {name}.</T>
           <T v="body" c="ink-muted" align="center">Your welcome points are on your card, and a masala chiya is waiting in your offers.</T>

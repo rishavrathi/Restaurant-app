@@ -109,7 +109,7 @@ export default function Welcome() {
       <Scribble />
       <Animated.View style={[{ paddingTop: insets.top + 12, paddingHorizontal: 20, height: insets.top + 64, flexDirection: 'row', alignItems: 'center', gap: 10 }, head]}>
         <BrandMark size={28} />
-        <T v="cardTitle" style={{ flex: 1 }}>{s.settings.restaurant}</T>
+        <T v="cardTitle" numberOfLines={1} style={{ flex: 1 }}>{s.settings.restaurant}</T>
         {page < last ? (
           <Pressable onPress={start} accessibilityRole="button" accessibilityLabel="Skip the intro" hitSlop={12} style={{ height: 40, justifyContent: 'center', paddingHorizontal: 8 }}>
             <T v="bodySM" c="ink-muted">Skip</T>

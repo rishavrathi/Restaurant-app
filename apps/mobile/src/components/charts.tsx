@@ -202,7 +202,7 @@ export function HBars({ data, format, chunks = 24 }: { data: { label: string; va
   const { c } = useTheme()
   const max = Math.max(1, ...data.map((d) => d.value))
   return (
-    <View style={{ gap: 18 }}>
+    <View style={{ gap: 16 }}>
       {data.map((d, i) => {
         const on = Math.max(1, Math.round((d.value / max) * chunks))
         return (
@@ -214,7 +214,7 @@ export function HBars({ data, format, chunks = 24 }: { data: { label: string; va
               </T>
               <T v="bodySM" tabular>{format(d.value)}</T>
             </View>
-            <View style={{ flexDirection: 'row', gap: 3, height: 14 }}>
+            <View style={{ flexDirection: 'row', gap: 4, height: 14 }}>
               {Array.from({ length: chunks }, (_, k) => <View key={k} style={{ flex: 1, borderRadius: 2, backgroundColor: k < on ? (i === 0 ? c.accent : c['chart-2']) : c['surface-3'] }} />)}
             </View>
           </View>
@@ -263,7 +263,7 @@ export function Heatmap({ rows, cols, values, format, label }: { rows: string[];
   return (
     <View style={{ gap: 4 }} accessible accessibilityRole="image" accessibilityLabel={`${label}. Busiest is ${rows[pr]} at ${cols[pc]}, ${format(values[pr]?.[pc] ?? 0)}.`}>
       {rows.map((r, i) => (
-        <View key={r} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+        <View key={r} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <T v="caption" c="ink-faint" style={{ width: 32, fontSize: size.xs }}>{r}</T>
           {cols.map((col, j) => {
             const v = values[i]?.[j] ?? 0
@@ -272,7 +272,7 @@ export function Heatmap({ rows, cols, values, format, label }: { rows: string[];
           })}
         </View>
       ))}
-      <View style={{ flexDirection: 'row', gap: 3, paddingLeft: 35 }}>
+      <View style={{ flexDirection: 'row', gap: 4, paddingLeft: 35 }}>
         {cols.map((col, j) => <T key={col} v="caption" c="ink-faint" align="center" style={{ flex: 1, fontSize: size.micro }} numberOfLines={1}>{j % 3 === 0 ? col : ''}</T>)}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }}>

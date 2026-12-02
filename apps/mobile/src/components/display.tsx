@@ -7,7 +7,7 @@ import {
   ArrowDown, ArrowUp, Armchair, CalendarClock, Users, Receipt, Wallet, BrushCleaning, Inbox, CalendarCheck, DoorOpen, Ban, UserX, Hourglass, BellRing, CircleDot, Lock, Flag, MessageSquareWarning, MessageSquareReply, BadgeCheck, CircleX, CircleDashed, TriangleAlert, CircleCheck, Mail, ShieldOff, TimerOff, PenLine, Send, PackageCheck, ListChecks, CheckCheck, Flame, ChefHat, CirclePause, HandPlatter, Info, CircleAlert, GlassWater, type LucideIcon,
 } from '@/components/icons'
 import { ART, initials, stateToken, stateWord, tagFor, type Art as ArtName, type DiningTable } from '@resto/core'
-import { duration, ease, radius, space, type ColorToken, fonts } from '@resto/tokens'
+import { duration, ease, radius, type ColorToken, fonts } from '@resto/tokens'
 import { useTheme } from '@/theme'
 import { T } from './text'
 import { Press } from './controls'
@@ -110,11 +110,12 @@ export function TableStatus({ state, live }: { state: string; live?: boolean }) 
 
 export function Card({ title, sub, action, children, style, padded = true, onPress, icon, tone }: { title?: string; sub?: string; action?: ReactNode; children?: ReactNode; style?: StyleProp<ViewStyle>; padded?: boolean; onPress?: () => void; icon?: LucideIcon; tone?: string }) {
   const { c, name } = useTheme()
+  const { cardPadding } = useLayout()
   const col = tone ? ((c as Record<string, unknown>)[tone] as string) : undefined
   const body = (
     <>
       {(title || action) && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: padded ? 0 : space[6], paddingTop: padded ? 0 : space[6] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: padded ? 0 : cardPadding, paddingTop: padded ? 0 : cardPadding }}>
           {icon && tone ? <IconDisc icon={icon} token={tone} size={40} /> : null}
           <View style={{ flex: 1, gap: 2 }}>
             {title && <T v="cardTitle" accessibilityRole="header">{title}</T>}
@@ -126,7 +127,7 @@ export function Card({ title, sub, action, children, style, padded = true, onPre
       {children}
     </>
   )
-  const s: StyleProp<ViewStyle> = [{ backgroundColor: col ? mix(col, c.surface, name === 'evening' ? 0.07 : 0.1) : c.surface, borderRadius: radius.md, borderCurve: 'continuous', borderWidth: 1, borderColor: col ? mix(col, c.line, 0.22) : c.line, padding: padded ? space[6] : 0, gap: 16, overflow: 'hidden' }, style]
+  const s: StyleProp<ViewStyle> = [{ backgroundColor: col ? mix(col, c.surface, name === 'evening' ? 0.07 : 0.1) : c.surface, borderRadius: radius.md, borderCurve: 'continuous', borderWidth: 1, borderColor: col ? mix(col, c.line, 0.22) : c.line, padding: padded ? cardPadding : 0, gap: 16, overflow: 'hidden' }, style]
   return onPress ? <Press onPress={onPress} style={s}>{body}</Press> : <View style={s}>{body}</View>
 }
 
@@ -291,7 +292,7 @@ export function Banner({ tone = 'info', title, body, action }: { tone?: 'info' |
   const fg = tone === 'danger' ? c.danger : tone === 'accent' ? c['accent-ink'] : c.ink
   const Icon = tone === 'danger' ? CircleAlert : Info
   return (
-    <View accessibilityRole={tone === 'danger' ? 'alert' : undefined} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 18, borderRadius: radius.sm, backgroundColor: bg }}>
+    <View accessibilityRole={tone === 'danger' ? 'alert' : undefined} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 18, borderRadius: radius.sm, backgroundColor: bg }}>
       <Icon size={20} color={fg} />
       <View style={{ flex: 1, gap: 2 }}>
         {title && <T v="bodySM" style={{ fontSize: 15, lineHeight: 22 }}>{title}</T>}

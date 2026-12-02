@@ -75,7 +75,7 @@ export function BookForm({ special, onBooked }: { special?: string; onBooked: ()
   }
 
   return (
-    <View style={{ gap: 28 }}>
+    <View style={{ gap: 24 }}>
       {sp ? (
         <View style={{ alignItems: 'center', gap: 12 }}>
           <Food art={sp.art} size={180} />

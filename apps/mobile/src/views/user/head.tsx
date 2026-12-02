@@ -45,7 +45,7 @@ export function PointsCard({ s, user, onPress }: { s: State; user: User; onPress
   return (
     <Press onPress={onPress} disabled={!onPress} scale={0.97} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessibilityLabel={`${user.points} points, ${tier.name} member. ${short ? `${short} more for ${reward.name.toLowerCase()}` : `${reward.name} is ready`}`} style={{ flex: 1, minWidth: 168, maxWidth: 240 }}>
       {w ? (
-        <MemberCard compact width={w} tilt={false} name={user.name} points={user.points} tier={tier.name} tierId={tier.id} progress={p} foot={short ? `${short} more for ${reward.name.toLowerCase()}` : `${reward.name} is ready`} extra={<Press onPress={goCard} accessibilityLabel="Show member QR" hitSlop={8} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#ffffff59', alignItems: 'center', justifyContent: 'center' }}><QrCode size={18} color="#1b1a17" /></Press>} />
+        <MemberCard compact width={w} tilt={false} name={user.name} points={user.points} tier={tier.name} tierId={tier.id} progress={p} foot={short ? `${short} more for ${reward.name.toLowerCase()}` : `${reward.name} is ready`} extra={<Press onPress={goCard} accessibilityLabel="Show member QR" hitSlop={8} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#ffffff59', alignItems: 'center', justifyContent: 'center' }}><QrCode size={18} color="#1b1a17" /></Press>} />
       ) : <View style={{ height: 176 }} />}
     </Press>
   )

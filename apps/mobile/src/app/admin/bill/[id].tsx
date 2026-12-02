@@ -61,8 +61,8 @@ export default function BillDetail() {
 
       <Card>
         {t.lines.map((l, i) => (
-          <View key={l.id} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, opacity: l.state === 'voided' ? 0.55 : 1, paddingBottom: i === t.lines.length - 1 ? 0 : 12, borderBottomWidth: i === t.lines.length - 1 ? 0 : 1, borderBottomColor: c.line }}>
-            <View style={{ flex: 1, gap: 6 }}>
+          <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: l.state === 'voided' ? 0.55 : 1, paddingBottom: i === t.lines.length - 1 ? 0 : 12, borderBottomWidth: i === t.lines.length - 1 ? 0 : 1, borderBottomColor: c.line }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
               <T v="bodySM" strike={l.state === 'voided'}>
                 <T v="bodySM" tabular>{l.qty} ×</T> {l.name}
                 {l.mods ? <T v="bodySM" c="ink-muted">{` · ${l.mods}`}</T> : null}
@@ -74,7 +74,7 @@ export default function BillDetail() {
               </View>
             </View>
             <T v="numeric" tabular>{m(l.price * l.qty)}</T>
-            {!done && l.state !== 'voided' && t.kind === 'bill' ? <IconButton label={`Remove ${l.name}`} size={44} icon={(p) => <Ban {...p} />} tone={c['ink-muted']} onPress={() => setVoiding(l)} /> : null}
+            {!done && l.state !== 'voided' && t.kind === 'bill' ? <IconButton label={`Remove ${l.name}`} size={36} icon={(p) => <Ban {...p} />} tone={c.danger} bg={c['danger-soft']} onPress={() => setVoiding(l)} /> : null}
           </View>
         ))}
       </Card>

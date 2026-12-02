@@ -298,11 +298,11 @@ export function Stepper({ value, onChange, min = 0, max = 99, label, size = 'md'
   )
 }
 
-export function IconButton({ icon, label, onPress, badge, size = touch.admin, tone }: { icon: (p: { color: string; size: number }) => ReactNode; label: string; onPress?: () => void; badge?: number; size?: number; tone?: string }) {
+export function IconButton({ icon, label, onPress, badge, size = touch.admin, tone, bg }: { icon: (p: { color: string; size: number }) => ReactNode; label: string; onPress?: () => void; badge?: number; size?: number; tone?: string; bg?: string }) {
   const { c } = useTheme()
   return (
-    <Press onPress={onPress} accessibilityLabel={badge ? `${label}, ${badge} new` : label} hitSlop={4} scale={0.96} style={{ width: size, height: size, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c['surface-2'] }}>
-      {icon({ color: tone ?? c.ink, size: 20 })}
+    <Press onPress={onPress} accessibilityLabel={badge ? `${label}, ${badge} new` : label} hitSlop={Math.max(4, (44 - size) / 2)} scale={0.96} style={{ width: size, height: size, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: bg ?? c['surface-2'] }}>
+      {icon({ color: tone ?? c.ink, size: size < 40 ? 18 : 20 })}
       {!!badge && (
         <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
           <T v="caption" tabular color={c['on-accent']} style={{ fontSize: fs.xs, lineHeight: 14 }}>

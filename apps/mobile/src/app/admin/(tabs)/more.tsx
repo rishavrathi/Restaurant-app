@@ -4,58 +4,67 @@ import { router, type Href } from 'expo-router'
 import { BanknoteArrowDown, BanknoteArrowUp, Boxes, CalendarDays, ChartNoAxesCombined, CookingPot, Gem, History, Landmark, Lock, MessageCircleHeart, Moon, PartyPopper, Settings, ShieldCheck, Sun, TicketPercent, Truck, UsersRound, Wallet } from '@/components/icons'
 import { dueStatus, lowStock, paidOf, roleLabel, useStore, type State } from '@resto/core'
 import { radius } from '@resto/tokens'
-import { useTheme, type ColorToken } from '@/theme'
+import { useTheme } from '@/theme'
 import { Avatar, ListCard, Row, Screen, Section, Switch, T } from '@/components'
 import { AccountSheet } from '@/components/account'
-import { AdminActions, IconTile } from '@/components/admin'
+import { AdminActions } from '@/components/admin'
 import { useMe } from '@/lib/session'
 type Icon = typeof Wallet
-type Item = { href: string; label: string; icon: Icon; tone: ColorToken; owner?: boolean; danger?: boolean; count?: (s: State) => number }
+type Item = { href: string; label: string; icon: Icon; owner?: boolean; danger?: boolean; count?: (s: State) => number }
 
 const GROUPS: { label: string; items: Item[] }[] = [
   {
     label: 'Service',
     items: [
-      { href: '/admin/approvals', label: 'Approvals', icon: ShieldCheck, tone: 'accent', count: (s) => s.approvals.filter((a) => a.status === 'pending').length },
-      { href: '/admin/bookings', label: 'Bookings', icon: CalendarDays, tone: 'pop-sky' },
+      { href: '/admin/approvals', label: 'Approvals', icon: ShieldCheck, count: (s) => s.approvals.filter((a) => a.status === 'pending').length },
+      { href: '/admin/bookings', label: 'Bookings', icon: CalendarDays },
     ],
   },
   {
     label: 'Money',
     items: [
-      { href: '/admin/cash', label: 'Cash shift', icon: Wallet, tone: 'pop-mint' },
-      { href: '/admin/clearance', label: 'Close the day', icon: Landmark, tone: 'pop-sky' },
-      { href: '/admin/payables', label: 'To pay', icon: BanknoteArrowUp, tone: 'pop-butter', danger: true, count: (s) => s.payables.filter((p) => dueStatus(p.amount, paidOf(p), p.dueAt) === 'overdue').length },
-      { href: '/admin/receivables', label: 'To collect', icon: BanknoteArrowDown, tone: 'pop-mint' },
+      { href: '/admin/cash', label: 'Cash shift', icon: Wallet },
+      { href: '/admin/clearance', label: 'Close the day', icon: Landmark },
+      { href: '/admin/payables', label: 'To pay', icon: BanknoteArrowUp, danger: true, count: (s) => s.payables.filter((p) => dueStatus(p.amount, paidOf(p), p.dueAt) === 'overdue').length },
+      { href: '/admin/receivables', label: 'To collect', icon: BanknoteArrowDown },
     ],
   },
   {
     label: 'Kitchen and stock',
     items: [
-      { href: '/admin/menu', label: 'Menu', icon: CookingPot, tone: 'accent' },
-      { href: '/admin/stock', label: 'Stock', icon: Boxes, tone: 'pop-butter', danger: true, count: (s) => lowStock(s).length },
-      { href: '/admin/purchasing', label: 'Purchasing', icon: Truck, tone: 'pop-sky' },
+      { href: '/admin/menu', label: 'Menu', icon: CookingPot },
+      { href: '/admin/stock', label: 'Stock', icon: Boxes, danger: true, count: (s) => lowStock(s).length },
+      { href: '/admin/purchasing', label: 'Purchasing', icon: Truck },
     ],
   },
   {
     label: 'Guests',
     items: [
-      { href: '/admin/reports', label: 'Reports', icon: ChartNoAxesCombined, tone: 'pop-sky' },
-      { href: '/admin/guests', label: 'Guests and reviews', icon: MessageCircleHeart, tone: 'accent' },
-      { href: '/admin/loyalty', label: 'Loyalty', icon: Gem, tone: 'pop-rose', owner: true },
-      { href: '/admin/campaigns', label: 'Campaigns', icon: TicketPercent, tone: 'pop-butter' },
-      { href: '/admin/events', label: 'Events', icon: PartyPopper, tone: 'pop-mint' },
+      { href: '/admin/reports', label: 'Reports', icon: ChartNoAxesCombined },
+      { href: '/admin/guests', label: 'Guests and reviews', icon: MessageCircleHeart },
+      { href: '/admin/loyalty', label: 'Loyalty', icon: Gem, owner: true },
+      { href: '/admin/campaigns', label: 'Campaigns', icon: TicketPercent },
+      { href: '/admin/events', label: 'Events', icon: PartyPopper },
     ],
   },
   {
     label: 'Admin',
     items: [
-      { href: '/admin/people', label: 'People', icon: UsersRound, tone: 'pop-sky', owner: true },
-      { href: '/admin/audit', label: 'Audit log', icon: History, tone: 'pop-butter' },
-      { href: '/admin/settings', label: 'Settings', icon: Settings, tone: 'accent', owner: true },
+      { href: '/admin/people', label: 'People', icon: UsersRound, owner: true },
+      { href: '/admin/audit', label: 'Audit log', icon: History },
+      { href: '/admin/settings', label: 'Settings', icon: Settings, owner: true },
     ],
   },
 ]
+
+function Glyph({ icon: I }: { icon: Icon }) {
+  const { c } = useTheme()
+  return (
+    <View style={{ width: 28, alignItems: 'center' }}>
+      <I size={22} color={c.ink} strokeWidth={1.75} />
+    </View>
+  )
+}
 
 function Count({ n, danger }: { n: number; danger?: boolean }) {
   const { c } = useTheme()
@@ -90,7 +99,7 @@ export default function More() {
       ) : null}
       <ListCard>
         <Row
-          left={<IconTile icon={name === 'evening' ? Moon : Sun} tone="pop-butter" />}
+          left={<Glyph icon={name === 'evening' ? Moon : Sun} />}
           title="Dark mode"
           chevron={false}
           last
@@ -106,7 +115,7 @@ export default function More() {
                 <Row
                   key={it.href}
                   title={it.label}
-                  left={<IconTile icon={it.icon} tone={it.tone} />}
+                  left={<Glyph icon={it.icon} />}
                   right={
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       {it.owner && !owner ? <Lock size={14} color={c['ink-faint']} /> : null}

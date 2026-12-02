@@ -56,19 +56,21 @@ export const OrderCard = memo(function OrderCard({ t }: { t: Tab }) {
           const status = <Status token={def.token} size="sm">{def.word}</Status>
           return (
             <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
-              <T v="bodySM" style={{ flex: 1 }}>
+              <T v="bodySM" style={{ flex: 1, minWidth: 0 }}>
                 <T v="bodySM" tabular>{l.qty} ×</T> {l.name}
                 {l.mods ? <T v="bodySM" c="ink-faint">{` · ${l.mods}`}</T> : null}
                 {l.course && l.course > 1 ? <T v="bodySM" c="ink-faint">{` · course ${l.course}`}</T> : null}
               </T>
-              {def.next && l.state !== 'held' ? (
-                <Press onPress={() => advanceLine(t.id, l.id)} accessibilityLabel={`${l.name}: ${def.word}. Mark ${def.next.toLowerCase()}`} hitSlop={8}>
-                  {status}
-                </Press>
-              ) : (
-                status
-              )}
-              <IconButton label={`Remove ${l.name}`} size={44} tone={c['ink-muted']} icon={(p) => <Ban {...p} />} onPress={() => setVoiding(l)} />
+              <View style={{ width: 96, alignItems: 'flex-end', justifyContent: 'center' }}>
+                {def.next && l.state !== 'held' ? (
+                  <Press onPress={() => advanceLine(t.id, l.id)} accessibilityLabel={`${l.name}: ${def.word}. Mark ${def.next.toLowerCase()}`} hitSlop={8}>
+                    {status}
+                  </Press>
+                ) : (
+                  status
+                )}
+              </View>
+              <IconButton label={`Remove ${l.name}`} size={36} tone={c.danger} bg={c['danger-soft']} icon={(p) => <Ban {...p} />} onPress={() => setVoiding(l)} />
             </View>
           )
         })}

@@ -4,11 +4,11 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Plus, Minus, Search, Flame, Check, ChevronRight, Droplets, HandPlatter, Receipt, Trash2 } from 'lucide-react'
 import { computeBill } from '@resto/domain'
-import { useStore, money, tabTotals, placeOrder, advanceLine, fireCourse, serveAllReady, ackRequest, channelLabel, symbolFor, type DraftLine } from '@/lib/store'
-import { mins, since } from '@/lib/format'
+import { useStore, money, tabTotals, placeOrder, advanceLine, fireCourse, serveAllReady, ackRequest, channelLabel, symbolFor, type DraftLine } from '@resto/core'
+import { mins, since } from '@resto/core'
 import { PageHead, Button, Empty, Dialog, Field, Tabs, Art, Diet, toast, statusIcon } from '@/components/ui'
 import { useTick, useQueryFlag } from '@/components/bits'
-import type { Channel, LineState, MenuItem, Tab } from '@/lib/types'
+import type { Channel, LineState, MenuItem, Tab } from '@resto/core'
 
 const LINE: Record<LineState, { word: string; c: string; next?: string }> = {
   held: { word: 'Held', c: 'var(--ink-faint)', next: 'Fire' },

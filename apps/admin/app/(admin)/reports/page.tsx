@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
-import { useStore, money, channelLabel, methodLabel } from '@/lib/store'
-import { fmtDate, fmtNum, downloadCsv, hourLabel } from '@/lib/format'
+import { useStore, money, channelLabel, methodLabel } from '@resto/core'
+import { downloadCsv } from '@/lib/csv'
+import { fmtDate, fmtNum, hourLabel } from '@resto/core'
 import { PageHead, Card, Button, Stat, Tabs } from '@/components/ui'
 import { AreaChart, Bars, HBars, Mix, Heatmap } from '@/components/charts'
 import { CATS } from '@/components/bits'
-import type { DaySummary } from '@/lib/types'
+import type { DaySummary } from '@resto/core'
 
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 

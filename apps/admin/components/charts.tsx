@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { compactMoney } from '@/lib/format'
+import { compactMoney } from '@resto/core'
 
 export const MIX = ['var(--accent)', 'var(--pop-sky)', 'var(--pop-mint)', 'var(--pop-butter)', 'var(--pop-lilac)', 'var(--chart-2)']
 

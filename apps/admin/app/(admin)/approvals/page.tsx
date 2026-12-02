@@ -2,10 +2,10 @@
 
 import { useState } from 'react'
 import { Check, X, Percent, Ban, Undo2 } from 'lucide-react'
-import { useStore, money, isOwner, me, decideApproval } from '@/lib/store'
-import { since, fmtDateTime } from '@/lib/format'
+import { useStore, money, isOwner, me, decideApproval } from '@resto/core'
+import { since, fmtDateTime } from '@resto/core'
 import { PageHead, Card, Button, Status, Empty, Tabs, ConfirmDialog, toast, tone } from '@/components/ui'
-import type { Approval } from '@/lib/types'
+import type { Approval } from '@resto/core'
 
 const KIND = { discount: { icon: <Percent />, word: 'Discount', cls: 't-accent' }, void: { icon: <Ban />, word: 'Void', cls: 't-danger' }, refund: { icon: <Undo2 />, word: 'Refund', cls: 't-lilac' } }
 const ST: Record<Approval['status'], [string, string]> = { pending: ['Waiting', tone.butter], approved: ['Approved', tone.success], rejected: ['Rejected', tone.danger] }

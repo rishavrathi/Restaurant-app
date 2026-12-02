@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Plus, Search, Pencil, Trash2, ArrowUp, ArrowDown, X } from 'lucide-react'
 import { newId } from '@resto/domain'
-import { useStore, money, upsertItem, deleteItem, toggleAvailable, upsertCategory, deleteCategory, moveCategory, upsertModGroup, deleteModGroup, updateStation, symbolFor } from '@/lib/store'
-import { toPaisa, toRupees } from '@/lib/format'
+import { useStore, money, upsertItem, deleteItem, toggleAvailable, upsertCategory, deleteCategory, moveCategory, upsertModGroup, deleteModGroup, updateStation, symbolFor } from '@resto/core'
+import { toPaisa, toRupees } from '@resto/core'
 import { PageHead, Card, Button, Empty, Dialog, Field, Tabs, MoneyInput, Switch, Art, Diet, Spice, ConfirmDialog, toast } from '@/components/ui'
 import { useQueryFlag } from '@/components/bits'
-import { ART } from '@/lib/art'
-import type { Art as ArtName, Category, MenuItem, ModGroup } from '@/lib/types'
+import { ART } from '@resto/core'
+import type { Art as ArtName, Category, MenuItem, ModGroup } from '@resto/core'
 
 export default function Menu() {
   const s = useStore()

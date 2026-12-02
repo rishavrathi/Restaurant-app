@@ -3,10 +3,10 @@
 import { useEffect, useState } from 'react'
 import { Plus, Mail, HandCoins, Hourglass, Users, CheckCheck } from 'lucide-react'
 import { newId } from '@resto/domain'
-import { useStore, money, paidOf, collect, remindCustomer, upsertCustomer, symbolFor, methodLabel } from '@/lib/store'
-import { fmtDate, daysFrom, since, toPaisa, toRupees } from '@/lib/format'
+import { useStore, money, paidOf, collect, remindCustomer, upsertCustomer, symbolFor, methodLabel } from '@resto/core'
+import { fmtDate, daysFrom, since, toPaisa, toRupees } from '@resto/core'
 import { PageHead, Button, Status, Empty, Dialog, Field, Tabs, MoneyInput, Stat, Avatar, toast, tone } from '@/components/ui'
-import type { CreditCustomer, Receivable } from '@/lib/types'
+import type { CreditCustomer, Receivable } from '@resto/core'
 
 const age = (r: Receivable) => -daysFrom(r.issuedAt)
 const ageTone = (d: number) => (d >= 60 ? tone.danger : d >= 30 ? tone.butter : tone.sky)

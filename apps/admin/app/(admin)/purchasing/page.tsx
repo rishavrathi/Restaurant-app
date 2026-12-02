@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Plus, Send, PackageCheck, X, Truck, Pencil } from 'lucide-react'
 import { newId } from '@resto/domain'
-import { useStore, money, createPO, sendPO, cancelPO, receivePO, upsertSupplier, symbolFor } from '@/lib/store'
-import { fmtDate, toPaisa, toRupees } from '@/lib/format'
+import { useStore, money, createPO, sendPO, cancelPO, receivePO, upsertSupplier, symbolFor } from '@resto/core'
+import { fmtDate, toPaisa, toRupees } from '@resto/core'
 import { PageHead, Button, Status, Empty, Dialog, Field, Tabs, MoneyInput, ConfirmDialog, toast, tone } from '@/components/ui'
 import { useQueryFlag } from '@/components/bits'
-import type { POStatus, PurchaseOrder, Supplier } from '@/lib/types'
+import type { POStatus, PurchaseOrder, Supplier } from '@resto/core'
 
 const ST: Record<POStatus, [string, string]> = { draft: ['Draft', tone.muted], sent: ['Sent', tone.sky], partly_received: ['Part received', tone.butter], received: ['Received', tone.success], cancelled: ['Cancelled', tone.danger] }
 

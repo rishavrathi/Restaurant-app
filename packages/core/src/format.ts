@@ -48,15 +48,6 @@ export const toPaisa = (rupees: string | number) => Math.round(Number(rupees) * 
 
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
 
-export function downloadCsv(name: string, rows: (string | number)[][]) {
-  const csv = rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(',')).join('\n')
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
-  a.download = name
-  a.click()
-  URL.revokeObjectURL(a.href)
-}
-
 export const compactMoney = (paisa: number) => {
   const r = paisa / 100
   if (r >= 1e7) return `${+(r / 1e7).toFixed(1)}Cr`

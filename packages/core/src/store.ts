@@ -1,18 +1,25 @@
-'use client'
-
 import { useSyncExternalStore } from 'react'
 import { computeBill, formatMoney, newId, applyBps } from '@resto/domain'
 import { seed, STATE_VERSION, dayKey } from './seed'
-import type { AuditEvent, Channel, ClearMethod, Discount, DiningTable, Line, MenuItem, Notice, OutPayment, Payable, Person, PayMethod, POLine, Role, State, Tab, Category, ModGroup, StockItem, Supplier, CreditCustomer, Booking, Area, Settings } from './types'
+import type { AuditEvent, Channel, ClearMethod, Discount, DiningTable, Line, MenuItem, Notice, OutPayment, Payable, Person, PayMethod, POLine, Role, State, Tab, Category, ModGroup, StockItem, Supplier, CreditCustomer, Booking, Area, Settings, KitchenAlert } from './types'
+
+export type Storage = { getItem: (key: string) => string | null | undefined; setItem: (key: string, value: string) => void }
+export type StoreConfig = { storage: Storage; device: string }
 
 const KEY = 'puzzles-admin-demo'
+let config: StoreConfig | null = typeof localStorage !== 'undefined' ? { storage: localStorage, device: 'Web · this browser' } : null
 let state: State | null = null
 const listeners = new Set<() => void>()
+
+export function configureStore(c: StoreConfig) {
+  config = c
+  state = null
+}
 
 function load(): State {
   if (state) return state
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = config?.storage.getItem(KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as State
       if (parsed.version === STATE_VERSION && parsed.seededOn === dayKey(new Date())) {
@@ -31,7 +38,7 @@ function load(): State {
 
 function save() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state))
+    config?.storage.setItem(KEY, JSON.stringify(state))
   } catch {}
 }
 
@@ -68,12 +75,13 @@ const nowIso = () => new Date().toISOString()
 
 function actor(s: State) {
   const p = me(s)
-  return { name: p?.name ?? 'System', role: (p?.roles.includes('master_admin') ? 'master_admin' : 'admin') as Role, first: p?.name.split(' ')[0] ?? 'System' }
+  const role: Role = p?.roles.includes('master_admin') ? 'master_admin' : p?.roles.includes('admin') ? 'admin' : (p?.roles[0] ?? 'admin')
+  return { name: p?.name ?? 'System', role, first: p?.name.split(' ')[0] ?? 'System' }
 }
 
 function log(s: State, action: string, target: string, detail?: string, reason?: string) {
   const a = actor(s)
-  const ev: AuditEvent = { id: newId(), at: nowIso(), actor: a.name, role: a.role, action, target, detail, reason, device: 'Web · this browser' }
+  const ev: AuditEvent = { id: newId(), at: nowIso(), actor: a.name, role: a.role, action, target, detail, reason, device: config?.device ?? 'Unknown device' }
   s.events.unshift(ev)
 }
 
@@ -118,12 +126,12 @@ export const signOut = () => act((s) => {
   s.session = undefined
 })
 
-export function canSignIn(s: State, email: string): { ok: true; person: Person } | { ok: false; reason: string } {
+export function canSignIn(s: State, email: string, opts: { staff?: boolean } = {}): { ok: true; person: Person } | { ok: false; reason: string } {
   const p = s.people.find((x) => x.email.toLowerCase() === email.trim().toLowerCase())
   if (!p) return { ok: false, reason: 'This email has no invite for Puzzles. Ask the owner to invite you.' }
   if (p.status === 'revoked') return { ok: false, reason: 'Access for this email was revoked. Ask the owner to restore it.' }
   if (p.status === 'expired') return { ok: false, reason: 'This invite expired. Ask the owner to send a new one.' }
-  if (!p.roles.some((r) => r === 'admin' || r === 'master_admin')) return { ok: false, reason: 'The web dashboard is for admins and the owner. Use the Puzzles staff app for the kitchen and floor.' }
+  if (!opts.staff && !p.roles.some((r) => r === 'admin' || r === 'master_admin')) return { ok: false, reason: 'The web dashboard is for admins and the owner. Use the Puzzles staff app for the kitchen and floor.' }
   return { ok: true, person: p }
 }
 
@@ -387,6 +395,7 @@ export function voidLine(tabId: string, lineId: string, reason: string): Result 
   act((d) => {
     const t2 = d.tabs.find((x) => x.id === tabId)!
     const l2 = t2.lines.find((x) => x.id === lineId)!
+    if (l2.state !== 'held') l2.alert = { kind: 'cancelled', by: actor(d).first, at: nowIso() }
     l2.state = 'voided'
     l2.voidReason = reason
     log(d, 'item.void', t2.tableLabel ? `Table ${t2.tableLabel}` : `#${t2.no}`, `${l2.qty} × ${l2.name}`, reason)
@@ -477,6 +486,7 @@ export function decideApproval(id: string, approve: boolean, note?: string) {
       if (a.kind === 'void' && tab) {
         const l = tab.lines.find((x) => x.id === a.lineId)
         if (l) {
+          if (l.state !== 'held') l.alert = { kind: 'cancelled', by: a.by.split(' ')[0], at: nowIso() }
           l.state = 'voided'
           l.voidReason = a.reason
           syncTableState(s, tab)
@@ -702,6 +712,104 @@ export const setWaitStatus = (id: string, status: 'notified' | 'seated' | 'left'
 })
 export const addWait = (name: string, party: number, quoted: number) => act((s) => {
   s.waitlist.push({ id: newId(), name, party, quoted, joinedAt: nowIso(), status: 'waiting' })
+})
+
+export const stationOf = (s: Pick<State, 'menu'>, line: Line) => s.menu.find((m) => m.id === line.itemId)?.stationId
+
+export type Ticket = { tab: Tab; stationId: string; lines: Line[]; alerts: Line[]; held: number; since: string; started: boolean }
+
+export function ticketsFor(s: State, stationId: string): Ticket[] {
+  const out: Ticket[] = []
+  for (const tab of s.tabs) {
+    if (tab.kind !== 'bill' || tab.status === 'voided') continue
+    const mine = tab.lines.filter((l) => stationOf(s, l) === stationId)
+    const lines = mine.filter((l) => l.state === 'sent' || l.state === 'preparing')
+    const alerts = mine.filter((l) => l.alert && !l.alert.acked)
+    if (!lines.length && !alerts.length) continue
+    const since = lines.reduce((a, l) => (l.at < a ? l.at : a), lines[0]?.at ?? alerts[0]!.at)
+    out.push({ tab, stationId, lines, alerts, held: mine.filter((l) => l.state === 'held').length, since, started: lines.some((l) => l.state === 'preparing') })
+  }
+  const order = s.ticketOrder[stationId] ?? []
+  const rank = (id: string) => {
+    const i = order.indexOf(id)
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i
+  }
+  return out.sort((a, b) => rank(a.tab.id) - rank(b.tab.id) || a.since.localeCompare(b.since))
+}
+
+export function allDayCounts(s: State, stationId: string) {
+  const counts = new Map<string, number>()
+  for (const t of ticketsFor(s, stationId)) for (const l of t.lines) counts.set(l.itemId, (counts.get(l.itemId) ?? 0) + l.qty)
+  return s.menu.filter((m) => m.stationId === stationId).map((m) => ({ item: m, qty: counts.get(m.id) ?? 0 })).sort((a, b) => b.qty - a.qty || a.item.name.localeCompare(b.item.name))
+}
+
+const ticketTarget = (tab: Tab) => (tab.tableLabel ? `Table ${tab.tableLabel}` : `#${tab.no}`)
+
+export const startTicket = (tabId: string, stationId: string) => act((s) => {
+  const tab = s.tabs.find((x) => x.id === tabId)!
+  const at = nowIso()
+  tab.lines.forEach((l) => {
+    if (l.state === 'sent' && stationOf(s, l) === stationId) {
+      l.state = 'preparing'
+      l.startedAt = at
+    }
+  })
+  log(s, 'kitchen.start', ticketTarget(tab), s.stations.find((x) => x.id === stationId)?.name)
+})
+
+export const bumpLine = (tabId: string, lineId: string) => act((s) => {
+  const tab = s.tabs.find((x) => x.id === tabId)!
+  const l = tab.lines.find((x) => x.id === lineId)!
+  if (l.state === 'sent') l.startedAt = nowIso()
+  if (l.state !== 'sent' && l.state !== 'preparing') return
+  l.state = 'ready'
+  l.readyAt = nowIso()
+  log(s, 'kitchen.bump', ticketTarget(tab), `${l.qty} × ${l.name}`)
+  syncTableState(s, tab)
+})
+
+export const bumpTicket = (tabId: string, stationId: string) => act((s) => {
+  const tab = s.tabs.find((x) => x.id === tabId)!
+  const at = nowIso()
+  tab.lines.forEach((l) => {
+    if ((l.state === 'sent' || l.state === 'preparing') && stationOf(s, l) === stationId) {
+      l.state = 'ready'
+      l.readyAt = at
+    }
+  })
+  s.ticketOrder[stationId] = (s.ticketOrder[stationId] ?? []).filter((id) => id !== tabId)
+  log(s, 'kitchen.bump', ticketTarget(tab), 'Whole ticket')
+  syncTableState(s, tab)
+})
+
+export const ackKitchenAlert = (tabId: string, lineId: string) => act((s) => {
+  const l = s.tabs.find((x) => x.id === tabId)?.lines.find((x) => x.id === lineId)
+  if (l?.alert) l.alert.acked = true
+})
+
+export const moveTicket = (stationId: string, tabId: string, dir: -1 | 1) => act((s) => {
+  const ids = ticketsFor(s, stationId).map((t) => t.tab.id)
+  const i = ids.indexOf(tabId)
+  const j = i + dir
+  if (i < 0 || j < 0 || j >= ids.length) return
+  ;[ids[i], ids[j]] = [ids[j]!, ids[i]!]
+  s.ticketOrder[stationId] = ids
+})
+
+export function readyToDeliver(s: State) {
+  return s.tabs
+    .filter((t) => t.kind === 'bill' && t.status !== 'voided')
+    .flatMap((tab) => tab.lines.filter((l) => l.state === 'ready').map((line) => ({ tab, line, since: line.readyAt ?? line.at })))
+    .sort((a, b) => a.since.localeCompare(b.since))
+}
+
+export const deliverLine = (tabId: string, lineId: string) => act((s) => {
+  const tab = s.tabs.find((x) => x.id === tabId)!
+  const l = tab.lines.find((x) => x.id === lineId)!
+  if (l.state !== 'ready') return
+  l.state = 'served'
+  log(s, 'order.deliver', ticketTarget(tab), `${l.qty} × ${l.name}`)
+  syncTableState(s, tab)
 })
 
 export const markNotice = (id: string) => act((s) => {

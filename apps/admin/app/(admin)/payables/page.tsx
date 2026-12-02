@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Plus, Search, Trash2, Banknote, CircleAlert, CalendarClock, CalendarCheck, CheckCheck } from 'lucide-react'
-import { useStore, money, paidOf, dueStatus, addPayable, payPayable, deletePayable, symbolFor, methodLabel, type DueStatus } from '@/lib/store'
-import { fmtDate, dueText, daysFrom, toPaisa, toRupees, downloadCsv } from '@/lib/format'
+import { useStore, money, paidOf, dueStatus, addPayable, payPayable, deletePayable, symbolFor, methodLabel, type DueStatus } from '@resto/core'
+import { downloadCsv } from '@/lib/csv'
+import { fmtDate, dueText, daysFrom, toPaisa, toRupees } from '@resto/core'
 import { PageHead, Button, Status, Empty, Dialog, Field, Tabs, MoneyInput, Stat, ConfirmDialog, toast, tone } from '@/components/ui'
 import { useQueryFlag, CATS } from '@/components/bits'
-import type { Payable, PayableCategory } from '@/lib/types'
+import type { Payable, PayableCategory } from '@resto/core'
 
 const ST: Record<DueStatus, [string, string]> = { open: ['Open', tone.sky], partly_paid: ['Part paid', tone.butter], overdue: ['Overdue', tone.danger], paid: ['Paid', tone.success] }
 

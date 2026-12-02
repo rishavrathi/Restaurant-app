@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search, Smartphone, User, Percent, Split, Printer, Banknote, CreditCard, QrCode, BookUser, Undo2, X, Ban } from 'lucide-react'
 import { splitEvenly } from '@resto/domain'
-import { useStore, money, tabTotals, isToday, applyDiscount, removeDiscount, recordPayment, voidLine, requestRefund, methodLabel, channelLabel, symbolFor, isOwner, discountLabel } from '@/lib/store'
-import { fmtTime, fmtDateTime, toPaisa, toRupees } from '@/lib/format'
+import { useStore, money, tabTotals, isToday, applyDiscount, removeDiscount, recordPayment, voidLine, requestRefund, methodLabel, channelLabel, symbolFor, isOwner, discountLabel } from '@resto/core'
+import { fmtTime, fmtDateTime, toPaisa, toRupees } from '@resto/core'
 import { PageHead, Card, Button, Status, Empty, Dialog, Field, Tabs, MoneyInput, toast, tone } from '@/components/ui'
 import { useQueryFlag } from '@/components/bits'
-import type { Line, PayMethod, State, Tab } from '@/lib/types'
+import type { Line, PayMethod, State, Tab } from '@resto/core'
 
 const STATUS: Record<string, [string, string]> = {
   open: ['Open', tone.sky],

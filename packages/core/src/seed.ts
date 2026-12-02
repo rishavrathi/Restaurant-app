@@ -1,7 +1,7 @@
 import { newId, computeBill } from '@resto/domain'
 import type { Art, AuditEvent, Booking, Category, Channel, Clearance, CreditCustomer, DaySummary, DiningTable, Feedback, Guest, Line, MenuItem, ModGroup, Notice, Payable, PayableCategory, PayMethod, Person, PurchaseOrder, Receivable, Shift, State, StockItem, Supplier, Tab, Waste, Approval, Station, StockCount, WaitParty } from './types'
 
-export const STATE_VERSION = 6
+export const STATE_VERSION = 7
 
 function rng(seed: number) {
   return () => {
@@ -655,6 +655,7 @@ export function seed(): State {
     approvals,
     events,
     notices,
+    ticketOrder: {},
   }
 }
 

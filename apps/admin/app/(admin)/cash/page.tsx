@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Wallet, Lock, EyeOff } from 'lucide-react'
-import { useStore, money, isOwner, openShift, closeShift, expectedCash, symbolFor } from '@/lib/store'
-import { fmtTime, fmtDateLong, mins, toPaisa } from '@/lib/format'
+import { useStore, money, isOwner, openShift, closeShift, expectedCash, symbolFor } from '@resto/core'
+import { fmtTime, fmtDateLong, mins, toPaisa } from '@resto/core'
 import { PageHead, Card, Button, Status, Empty, Dialog, Field, MoneyInput, toast, tone } from '@/components/ui'
 
 const NOTES = [1000, 500, 100, 50, 20, 10, 5, 2, 1]

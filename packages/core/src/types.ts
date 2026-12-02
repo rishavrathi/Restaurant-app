@@ -75,7 +75,8 @@ export type MenuItem = {
 
 export type LineState = 'held' | 'sent' | 'preparing' | 'ready' | 'served' | 'voided'
 export type Origin = { kind: 'guest'; device: string } | { kind: 'staff'; name: string }
-export type Line = { id: string; itemId: string; name: string; qty: number; price: number; mods?: string; note?: string; course?: number; state: LineState; origin: Origin; at: string; voidReason?: string }
+export type KitchenAlert = { kind: 'cancelled'; by: string; at: string; acked?: boolean }
+export type Line = { id: string; itemId: string; name: string; qty: number; price: number; mods?: string; note?: string; course?: number; state: LineState; origin: Origin; at: string; voidReason?: string; startedAt?: string; readyAt?: string; alert?: KitchenAlert }
 export type PayMethod = 'cash' | 'card' | 'qr' | 'credit'
 export type Payment = { id: string; method: PayMethod; amount: number; at: string; by: string; ref?: string; customerId?: string }
 export type Channel = 'dine_in' | 'counter' | 'takeaway' | 'phone'
@@ -170,4 +171,5 @@ export type State = {
   approvals: Approval[]
   events: AuditEvent[]
   notices: Notice[]
+  ticketOrder: Record<string, string[]>
 }

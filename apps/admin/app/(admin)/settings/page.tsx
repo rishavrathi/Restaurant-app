@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { Save, Download, RotateCcw, ImageUp, Trash2 } from 'lucide-react'
-import { useStore, isOwner, updateSettings, resetDemo, getState } from '@/lib/store'
+import { useStore, isOwner, updateSettings, resetDemo, getState } from '@resto/core'
 import { PageHead, Card, Button, Field, ConfirmDialog, toast } from '@/components/ui'
 import { OwnerOnly } from '@/components/bits'
-import type { Settings } from '@/lib/types'
+import type { Settings } from '@resto/core'
 
 export default function SettingsPage() {
   const s = useStore()

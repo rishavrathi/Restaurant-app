@@ -182,6 +182,7 @@ export default function SignIn() {
                         }}
                         keyboardType="number-pad"
                         maxLength={6}
+                        selectTextOnFocus
                         textContentType={i === 0 ? 'oneTimeCode' : 'none'}
                         autoComplete={i === 0 ? 'one-time-code' : 'off'}
                         accessibilityLabel={`Digit ${i + 1}`}

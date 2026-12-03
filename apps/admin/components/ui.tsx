@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode, type ButtonHTMLAttributes, type KeyboardEvent } from 'react'
 import Link from 'next/link'
-import { X, ArrowUp, ArrowDown, Check, CircleAlert, ChevronRight, Armchair, CalendarClock, Users, UtensilsCrossed, Soup, Receipt, Wallet, Sparkles, Inbox, CalendarCheck, DoorOpen, Ban, UserX, Hourglass, BellRing, CircleDot, Lock, Flag, MessageSquareWarning, MessageSquareReply, BadgeCheck, CircleX, CircleDashed, TriangleAlert, CircleCheck, Mail, ShieldOff, TimerOff, PenLine, Send, PackageCheck, ListChecks, CheckCheck, Flame, ChefHat, CirclePause, type LucideIcon } from 'lucide-react'
+import { X, ArrowUp, ArrowDown, Check, CircleAlert, ChevronRight, Armchair, CalendarClock, Users, UtensilsCrossed, Soup, Receipt, Wallet, SprayCan, Inbox, CalendarCheck, DoorOpen, Ban, UserX, Hourglass, BellRing, CircleDot, Lock, Flag, MessageSquareWarning, MessageSquareReply, BadgeCheck, CircleX, CircleDashed, TriangleAlert, CircleCheck, Mail, ShieldOff, TimerOff, PenLine, Send, PackageCheck, ListChecks, CheckCheck, Flame, ChefHat, CirclePause, type LucideIcon } from 'lucide-react'
 import { ART } from '@resto/core'
 import type { Art as ArtName } from '@resto/core'
 import { initials, onMail } from '@resto/core'
@@ -29,7 +29,7 @@ export function Art({ name, className = '' }: { name: ArtName; className?: strin
 
 const ICONS: [string, LucideIcon][] = [
   ['free', Armchair], ['reserved', CalendarClock], ['held', CirclePause], ['seated', Users], ['ordered', UtensilsCrossed], ['served', Soup], ['bill', Receipt],
-  ['part', CircleDashed], ['paid', Wallet], ['cleaning', Sparkles], ['requested', Inbox], ['confirmed', CalendarCheck], ['arrived', DoorOpen], ['opened', DoorOpen],
+  ['part', CircleDashed], ['paid', Wallet], ['cleaning', SprayCan], ['requested', Inbox], ['confirmed', CalendarCheck], ['arrived', DoorOpen], ['opened', DoorOpen],
   ['cancelled', Ban], ['no-show', UserX], ['waiting', Hourglass], ['told', BellRing], ['open', CircleDot], ['closed', Lock], ['flagged', Flag],
   ['needs', MessageSquareWarning], ['answered', MessageSquareReply], ['approved', BadgeCheck], ['rejected', CircleX], ['overdue', TriangleAlert],
   ['active', CircleCheck], ['invited', Mail], ['revoked', ShieldOff], ['expired', TimerOff], ['draft', PenLine], ['sent', Send], ['received', PackageCheck],

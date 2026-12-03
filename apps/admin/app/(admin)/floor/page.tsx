@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type PointerEvent as RPointerEvent } from 'react'
 import Link from 'next/link'
-import { Users, Plus, Minus, QrCode, Settings2, RefreshCw, GlassWater, ConciergeBell, Receipt, Check, ArrowRightLeft, Trash2, Printer, Clock, Move, RotateCw, Armchair, UtensilsCrossed, Soup, Wallet, Sparkles, CalendarClock, TriangleAlert } from 'lucide-react'
+import { Users, Plus, Minus, QrCode, Settings2, RefreshCw, GlassWater, ConciergeBell, Receipt, Check, ArrowRightLeft, Trash2, Printer, Clock, Move, RotateCw, Armchair, UtensilsCrossed, Soup, Wallet, SprayCan, CalendarClock, TriangleAlert } from 'lucide-react'
 import { useStore, money, tabTotals, heldFor, closeEmptyTable, markClean, holdTable, releaseTable, newCode, ackRequest, requestBill, moveTab, upsertTable, deleteTable, upsertArea, placeTable, tableAllergy } from '@resto/core'
 import { mins, since } from '@resto/core'
 import { PageHead, Card, Button, Empty, Dialog, Field, Tabs, toast } from '@/components/ui'
@@ -13,7 +13,7 @@ import { seatHeld, walkIn } from '@/lib/floor'
 
 const REQ = { water: { icon: <GlassWater />, word: 'Water' }, waiter: { icon: <ConciergeBell />, word: 'Waiter' }, bill: { icon: <Receipt />, word: 'Bill' } }
 const W = 960
-const STATE_ICON: Record<DiningTable['state'], typeof Users> = { free: Armchair, reserved: CalendarClock, seated: Users, ordered: UtensilsCrossed, served: Soup, bill_requested: Receipt, paid: Wallet, cleaning: Sparkles }
+const STATE_ICON: Record<DiningTable['state'], typeof Users> = { free: Armchair, reserved: CalendarClock, seated: Users, ordered: UtensilsCrossed, served: Soup, bill_requested: Receipt, paid: Wallet, cleaning: SprayCan }
 
 function Chip({ state, live, children }: { state: DiningTable['state']; live?: boolean; children?: ReactNode }) {
   const Icon = STATE_ICON[state]

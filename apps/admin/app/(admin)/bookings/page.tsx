@@ -92,11 +92,11 @@ export default function Bookings() {
                       <td>
                         {['requested', 'confirmed', 'arrived'].includes(b.status) ? (
                           <select className="a-select" aria-label={`Table for ${b.name}`} value={b.tableId ?? ''} onChange={(e) => e.target.value && say(assignTable(b.id, e.target.value))}>
-                            <option value="">Pick a table</option>
-                            {b.tableId && !openTables(s, b.party, view === 'today' ? undefined : b.at).some((t) => t.id === b.tableId) ? <option value={b.tableId}>Table {s.tables.find((t) => t.id === b.tableId)?.label}</option> : null}
-                            {openTables(s, b.party, view === 'today' ? undefined : b.at).map((t) => <option key={t.id} value={t.id}>Table {t.label} · {t.seats} seats</option>)}
+                            <option value="">Pick</option>
+                            {b.tableId && !openTables(s, b.party, view === 'today' ? undefined : b.at).some((t) => t.id === b.tableId) ? <option value={b.tableId}>#{s.tables.find((t) => t.id === b.tableId)?.label}</option> : null}
+                            {openTables(s, b.party, view === 'today' ? undefined : b.at).map((t) => <option key={t.id} value={t.id}>#{t.label} · {t.seats} seats</option>)}
                           </select>
-                        ) : b.tableId ? `Table ${s.tables.find((t) => t.id === b.tableId)?.label}` : <span className="a-faint">None</span>}
+                        ) : b.tableId ? `#${s.tables.find((t) => t.id === b.tableId)?.label}` : <span className="a-faint">None</span>}
                       </td>
                       <td className="a-num">{deposit(s, b) ?? <span className="a-faint">None</span>}{b.preorder?.length ? <span className="a-faint"> · {b.preorder.reduce((a, p) => a + p.qty, 0)} pre-ordered</span> : null}</td>
                       <td>

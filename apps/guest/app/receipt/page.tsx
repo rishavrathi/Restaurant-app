@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Download, Sparkles } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { claimBill, currentUser, fmtDateTime, methodLabel, money, receiptFor, tabTotals, useStore, type Tab } from '@resto/core'
 import { useMounted, useParams, BASE } from '@/lib/web'
 import { saveReceipt } from '@/lib/receipt-image'
@@ -83,7 +83,7 @@ function Receipt({ tab }: { tab: Tab }) {
       <button type="button" className="m-btn m-btn-primary m-btn-block" onClick={save} disabled={busy}><Download size={18} /> {busy ? 'Making the image' : 'Save image'}</button>
 
       <section className="g-card" aria-labelledby="points">
-        <h3 id="points"><Sparkles size={18} style={{ display: 'inline', verticalAlign: '-3px' }} /> {mine || claimed ? 'Points collected' : `Collect ${estimate} points for this bill`}</h3>
+        <h3 id="points">{mine || claimed ? 'Points collected' : `Collect ${estimate} points for this bill`}</h3>
         {mine || claimed ? (
           <>
             <p className="g-muted">{claimed || `${tab.pointsPosted} points went to your card.`} This bill is saved on your account.</p>

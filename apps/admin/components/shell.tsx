@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  LayoutDashboard, ShieldCheck, Armchair, ClipboardList, Receipt, CalendarDays, Wallet, Landmark, ArrowUpRight, HandCoins, UtensilsCrossed, Package, Truck, ChartColumn, Star, Users, ScrollText, Settings, Search, Sun, Moon, Bell, PanelLeftClose, PanelLeftOpen, Menu as MenuIcon, LogOut, Plus, ArrowRight, Megaphone, PartyPopper, Sparkles,
+  LayoutDashboard, ShieldCheck, Armchair, ClipboardList, Receipt, CalendarDays, Wallet, Landmark, ArrowUpRight, HandCoins, UtensilsCrossed, Package, Truck, ChartColumn, Star, Users, ScrollText, Settings, Search, Sun, Moon, Bell, PanelLeftClose, PanelLeftOpen, Menu as MenuIcon, LogOut, Plus, ArrowRight, Megaphone, PartyPopper, Gift,
 } from 'lucide-react'
 import { useStore, me, isOwner, signOut, lowStock, paidOf, dueStatus, markNotice, markAllNotices, roleLabel, fmtDateLong, fmtTime, since, type State } from '@resto/core'
 import { Avatar, Button, ToastHost, Skeleton } from './ui'
@@ -41,7 +41,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
   { label: 'Users', items: [
     { href: '/campaigns', label: 'Campaigns', icon: <Megaphone /> },
     { href: '/events', label: 'Events', icon: <PartyPopper /> },
-    { href: '/loyalty', label: 'Loyalty', icon: <Sparkles />, owner: true },
+    { href: '/loyalty', label: 'Loyalty', icon: <Gift />, owner: true },
   ] },
   { label: 'Admin', items: [
     { href: '/people', label: 'People', icon: <Users />, owner: true },

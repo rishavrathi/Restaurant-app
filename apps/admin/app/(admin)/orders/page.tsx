@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Minus, Search, Flame, Check, ChevronRight, Droplets, HandPlatter, Receipt, Trash2 } from 'lucide-react'
+import { Plus, Minus, Search, Flame, Check, ChevronRight, GlassWater, ConciergeBell, Receipt, Trash2 } from 'lucide-react'
 import { computeBill } from '@resto/domain'
-import { useStore, money, tabTotals, placeOrder, advanceLine, fireCourse, serveAllReady, ackRequest, channelLabel, symbolFor, type DraftLine } from '@resto/core'
-import { mins, since } from '@resto/core'
+import { useStore, money, tabTotals, placeOrder, advanceLine, fireCourse, serveAllReady, ackRequest, channelLabel, type DraftLine } from '@resto/core'
+import { fmtTime, handOver, mins, since } from '@resto/core'
 import { PageHead, Button, Empty, Dialog, Field, Tabs, Art, Diet, toast, statusIcon } from '@/components/ui'
 import { useTick, useQueryFlag } from '@/components/bits'
 import type { Channel, LineState, MenuItem, Tab } from '@resto/core'
@@ -98,7 +98,7 @@ export default function Orders() {
           <div className="a-list">
             {requests.map((t) => (
               <div key={t.id} className="a-list-row">
-                <span className="a-ico-disc t-sky">{t.request!.kind === 'water' ? <Droplets /> : t.request!.kind === 'waiter' ? <HandPlatter /> : <Receipt />}</span>
+                <span className="a-ico-disc t-sky">{t.request!.kind === 'water' ? <GlassWater /> : t.request!.kind === 'waiter' ? <ConciergeBell /> : <Receipt />}</span>
                 <div className="a-cell-main a-grow">
                   <strong>
                     Table {t.label} asks for {t.request!.kind === 'water' ? 'water' : t.request!.kind === 'waiter' ? 'a waiter' : 'the bill'}
@@ -138,7 +138,8 @@ function Ticket({ t }: { t: Tab }) {
         <div className="a-cell-main">
           <strong style={{ fontSize: 16, lineHeight: '22px' }}>{t.tableLabel ? `Table ${t.tableLabel}` : t.name}</strong>
           <span>
-            #{t.no} · {channelLabel(t.channel)}
+            #{t.no} · {t.pickupAt ? `Pickup at ${fmtTime(t.pickupAt)}` : channelLabel(t.channel)}
+            {t.paidAhead || (t.pickupAt && t.payments.length) ? ' · Paid in the app' : ''}
           </span>
         </div>
         <span className={`a-num a-small ${age > 30 ? 'a-danger' : 'a-muted'}`}>{mins(t.openedAt)}</span>
@@ -168,6 +169,11 @@ function Ticket({ t }: { t: Tab }) {
       <div className="a-ticket-foot">
         <span className="a-num a-strong">{money(s, tabTotals(s, t).total)}</span>
         <div className="a-ticket-actions">
+          {t.paidAhead && (
+            <Button size="xs" variant="primary" icon={<Check />} onClick={() => { handOver(t.id); toast(`Order #${t.no} handed over.`) }}>
+              Hand over
+            </Button>
+          )}
           {held && (
             <Button size="xs" icon={<Flame />} onClick={() => { fireCourse(t.id); toast('Course 2 fired.') }}>
               Fire course 2
@@ -313,7 +319,7 @@ function Composer({ open, onClose, presetTable }: { open: boolean; onClose: () =
         <div className="a-cart" aria-label="Order">
           <div className="a-between" style={{ padding: '16px 16px 8px' }}>
             <span className="a-card-title">This order</span>
-            <span className="m-pill">{count} items</span>
+            <span className="m-pill">{count} {count === 1 ? 'item' : 'items'}</span>
           </div>
           <div className="a-cart-lines">
             {cart.length === 0 && <Empty art="plate" title="Nothing added yet." body="Tap a dish to add it. Dishes with options ask before adding." />}
@@ -366,12 +372,12 @@ function Composer({ open, onClose, presetTable }: { open: boolean; onClose: () =
           </div>
         </div>
       </div>
-      <ModPicker item={pick} onClose={() => setPick(null)} onAdd={(m, mods, extra) => add(m, mods, extra)} symbol={symbolFor(s)} />
+      <ModPicker item={pick} onClose={() => setPick(null)} onAdd={(m, mods, extra) => add(m, mods, extra)} />
     </Dialog>
   )
 }
 
-function ModPicker({ item, onClose, onAdd, symbol }: { item: MenuItem | null; onClose: () => void; onAdd: (m: MenuItem, mods: string, extra: number) => void; symbol: string }) {
+function ModPicker({ item, onClose, onAdd }: { item: MenuItem | null; onClose: () => void; onAdd: (m: MenuItem, mods: string, extra: number) => void }) {
   const s = useStore()
   const [chosen, setChosen] = useState<Record<string, string[]>>({})
   const groups = item ? s.modGroups.filter((g) => item.modGroupIds.includes(g.id)) : []
@@ -430,7 +436,7 @@ function ModPicker({ item, onClose, onAdd, symbol }: { item: MenuItem | null; on
                   }
                 />
                 <span className="a-grow">{o.name}</span>
-                {o.price > 0 && <span className="a-muted a-num">+{symbol} {o.price / 100}</span>}
+                {o.price > 0 && <span className="a-muted a-num">+{money(s, o.price)}</span>}
               </label>
             ))}
           </fieldset>

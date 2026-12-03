@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
-import { addBooking, addWait, fmtDateLong, useStore } from '@resto/core'
+import { useMemo, useState } from 'react'
+import { addBooking, addWait, fmtDateLong, freeAt, quoteFor, useStore } from '@resto/core'
 import { Button, Field, Input, Select, Sheet, Stepper, toast } from '@/components'
-import { haptic } from '@/lib/hooks'
+import { useChanged } from '@/lib/hooks'
 import { digits, inDays } from './common'
 
 const slotsFor = (opens: string, closes: string) => {
@@ -22,9 +22,10 @@ export function NewBooking({ open, onClose }: { open: boolean; onClose: () => vo
   const slots = useMemo(() => slotsFor(s.settings.opensAt, s.settings.closesAt), [s.settings.opensAt, s.settings.closesAt])
   const blank = { name: '', email: '', party: 2, date: inDays(0), time: slots.includes('19:30') ? '19:30' : slots[0]!, tableId: '', note: '' }
   const [f, setF] = useState(blank)
-  useEffect(() => {
+  const fresh = useChanged(open)
+  if (fresh) {
     if (open) setF({ ...blank, date: inDays(0) })
-  }, [open])
+  }
   const days = Array.from({ length: 31 }, (_, i) => {
     const d = inDays(i)
     return { value: d, label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : fmtDateLong(`${d}T12:00`) }
@@ -43,10 +44,9 @@ export function NewBooking({ open, onClose }: { open: boolean; onClose: () => vo
           label="Save booking"
           disabled={!ok}
           onPress={() => {
-            addBooking({ name: f.name.trim(), email: f.email.trim(), party: f.party, at: new Date(`${f.date}T${f.time}`).toISOString(), tableId: f.tableId || undefined, status: 'confirmed', note: f.note.trim() || undefined })
-            haptic.success()
-            toast(`Booking for ${f.name.trim()} saved.`)
-            onClose()
+            const r = addBooking({ name: f.name.trim(), email: f.email.trim(), party: f.party, at: new Date(`${f.date}T${f.time}`).toISOString(), tableId: f.tableId || undefined, status: 'confirmed', note: f.note.trim() || undefined })
+            toast(r.ok ? `${f.name.trim()}: ${r.msg}` : r.msg, { tone: r.ok ? 'success' : 'danger' })
+            if (r.ok) onClose()
           }}
         />
       }
@@ -67,7 +67,7 @@ export function NewBooking({ open, onClose }: { open: boolean; onClose: () => vo
         <Select label="Time" value={f.time} options={slots.map((t) => ({ value: t, label: t }))} onChange={(v) => setF({ ...f, time: v })} />
       </Field>
       <Field label="Table">
-        <Select label="Table" value={f.tableId} options={[{ value: '', label: 'Decide on the day' }, ...s.tables.filter((t) => t.seats >= f.party).map((t) => ({ value: t.id, label: `Table ${t.label} · ${t.seats} seats` }))]} onChange={(v) => setF({ ...f, tableId: v })} />
+        <Select label="Table" value={f.tableId} options={[{ value: '', label: 'Decide on the day' }, ...s.tables.filter((t) => t.seats >= f.party && freeAt(s, t.id, new Date(`${f.date}T${f.time}`).toISOString())).map((t) => ({ value: t.id, label: `Table ${t.label} · ${t.seats} seats` }))]} onChange={(v) => setF({ ...f, tableId: v })} />
       </Field>
       <Field label="Note">
         <Input value={f.note} onChangeText={(v) => setF({ ...f, note: v })} placeholder="Birthday, allergies, seating wishes" accessibilityLabel="Note" />
@@ -77,16 +77,20 @@ export function NewBooking({ open, onClose }: { open: boolean; onClose: () => vo
 }
 
 export function NewWait({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const s = useStore()
   const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
   const [party, setParty] = useState(2)
   const [quoted, setQuoted] = useState('15')
-  useEffect(() => {
+  const fresh = useChanged(open)
+  if (fresh) {
     if (open) {
       setName('')
+      setPhone('')
       setParty(2)
-      setQuoted('15')
+      setQuoted(String(quoteFor(s, 2)))
     }
-  }, [open])
+  }
   return (
     <Sheet
       open={open}
@@ -99,8 +103,7 @@ export function NewWait({ open, onClose }: { open: boolean; onClose: () => void 
           label="Add party"
           disabled={!name.trim() || quoted === ''}
           onPress={() => {
-            addWait(name.trim(), party, Number(quoted))
-            haptic.success()
+            addWait(name.trim(), party, Number(quoted), phone.trim() || undefined)
             toast(`${name.trim()} added to the waitlist.`)
             onClose()
           }}
@@ -111,9 +114,12 @@ export function NewWait({ open, onClose }: { open: boolean; onClose: () => void 
         <Input value={name} onChangeText={setName} autoCapitalize="words" accessibilityLabel="Name" />
       </Field>
       <Field label="Party size">
-        <Stepper value={party} onChange={setParty} min={1} max={60} label="Party size" />
+        <Stepper value={party} onChange={(v) => { setParty(v); setQuoted(String(quoteFor(s, v))) }} min={1} max={60} label="Party size" />
       </Field>
-      <Field label="Quoted wait, minutes">
+      <Field label="Phone">
+        <Input value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="For a call when the table is ready" accessibilityLabel="Phone" />
+      </Field>
+      <Field label="Quoted wait, minutes" help="Worked out from the tables in use. Change it if you know better.">
         <Input value={quoted} onChangeText={(v) => setQuoted(digits(v))} keyboardType="number-pad" accessibilityLabel="Quoted wait in minutes" />
       </Field>
     </Sheet>

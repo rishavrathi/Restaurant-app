@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Plus, Search, Trash2, Banknote, CircleAlert, CalendarClock, CalendarCheck, CheckCheck } from 'lucide-react'
-import { useStore, money, paidOf, dueStatus, addPayable, payPayable, deletePayable, symbolFor, methodLabel, type DueStatus } from '@resto/core'
+import { dayKey, useStore, money, paidOf, dueStatus, addPayable, payPayable, deletePayable, symbolFor, methodLabel, type DueStatus } from '@resto/core'
 import { downloadCsv } from '@/lib/csv'
 import { fmtDate, dueText, daysFrom, toPaisa, toRupees } from '@resto/core'
 import { PageHead, Button, Status, Empty, Dialog, Field, Tabs, MoneyInput, Stat, ConfirmDialog, toast, tone } from '@/components/ui'
@@ -155,7 +155,7 @@ function AddPayable({ open, onClose }: { open: boolean; onClose: () => void }) {
   const blank = { vendor: '', category: 'utilities' as PayableCategory, description: '', amount: '', due: '' }
   const [f, setF] = useState(blank)
   useEffect(() => {
-    if (open) setF({ ...blank, due: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10) })
+    if (open) setF({ ...blank, due: dayKey(new Date(Date.now() + 7 * 86_400_000)) })
   }, [open])
   return (
     <Dialog

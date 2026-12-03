@@ -1,13 +1,13 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { View } from 'react-native'
 import { router, type Href } from 'expo-router'
-import { Ban, Check, Flame } from 'lucide-react-native'
-import { advanceLine, channelLabel, fireCourse, isOwner, mins, serveAllReady, tabTotals, useStore, voidLine } from '@resto/core'
+import { Ban, Check, Flame } from '@/components/icons'
+import { advanceLine, channelLabel, fireCourse, fmtTime, handOver, isOwner, mins, serveAllReady, tabTotals, useStore, voidLine } from '@resto/core'
 import type { Line, Tab } from '@resto/core'
 import { Button, Card, ConfirmSheet, IconButton, Press, Status, T, toast } from '@/components'
 import { useTheme } from '@/theme'
 import { useMoney } from '@/lib/money'
-import { haptic } from '@/lib/hooks'
+import { useNow } from '@/lib/hooks'
 import { LINE, REASONS_VOID } from './shared'
 
 function Progress({ t }: { t: Tab }) {
@@ -26,24 +26,27 @@ function Progress({ t }: { t: Tab }) {
   )
 }
 
-export function OrderCard({ t }: { t: Tab }) {
-  const s = useStore()
+export const OrderCard = memo(function OrderCard({ t }: { t: Tab }) {
+  const owner = useStore(isOwner)
+  const settings = useStore((x) => x.settings)
+  const now = useNow()
   const { c } = useTheme()
   const { m } = useMoney()
   const [voiding, setVoiding] = useState<Line | null>(null)
   const held = t.lines.some((l) => l.state === 'held')
   const nextCourse = held ? Math.min(...t.lines.filter((l) => l.state === 'held').map((l) => l.course ?? 2)) : 0
   const ready = t.lines.some((l) => l.state === 'ready')
-  const age = (Date.now() - new Date(t.openedAt).getTime()) / 60_000
+  const age = (now - new Date(t.openedAt).getTime()) / 60_000
   const cooking = !!voiding && ['preparing', 'ready', 'served'].includes(voiding.state)
-  const needsOk = cooking && !isOwner(s)
+  const needsOk = cooking && !owner
   const title = t.tableLabel ? `Table ${t.tableLabel}` : t.name || `Order #${t.no}`
   return (
     <Card style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <T v="cardTitle" numberOfLines={1}>{title}</T>
-          <T v="caption" c="ink-muted">#{t.no} · {channelLabel(t.channel)}{t.tableLabel && t.name ? ` · ${t.name}` : ''}</T>
+          <T v="caption" c="ink-muted">#{t.no} · {t.pickupAt ? `Pickup at ${fmtTime(t.pickupAt)}` : channelLabel(t.channel)}{t.tableLabel && t.name ? ` · ${t.name}` : ''}</T>
+          {t.paidAhead || (t.pickupAt && t.payments.length) ? <Status token="success" size="sm">Paid in the app</Status> : null}
         </View>
         <T v="numeric" tabular c={age > 30 ? 'danger' : 'ink-muted'}>{mins(t.openedAt)}</T>
       </View>
@@ -54,35 +57,38 @@ export function OrderCard({ t }: { t: Tab }) {
           const status = <Status token={def.token} size="sm">{def.word}</Status>
           return (
             <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
-              <T v="bodySM" style={{ flex: 1 }}>
+              <T v="bodySM" style={{ flex: 1, minWidth: 0 }}>
                 <T v="bodySM" tabular>{l.qty} ×</T> {l.name}
                 {l.mods ? <T v="bodySM" c="ink-faint">{` · ${l.mods}`}</T> : null}
                 {l.course && l.course > 1 ? <T v="bodySM" c="ink-faint">{` · course ${l.course}`}</T> : null}
               </T>
-              {def.next && l.state !== 'held' ? (
-                <Press onPress={() => advanceLine(t.id, l.id)} accessibilityLabel={`${l.name}: ${def.word}. Mark ${def.next.toLowerCase()}`} hitSlop={8}>
-                  {status}
-                </Press>
-              ) : (
-                status
-              )}
-              <IconButton label={`Void ${l.name}`} size={44} tone={c['ink-muted']} icon={(p) => <Ban {...p} />} onPress={() => setVoiding(l)} />
+              <View style={{ width: 96, alignItems: 'flex-end', justifyContent: 'center' }}>
+                {def.next && l.state !== 'held' ? (
+                  <Press onPress={() => advanceLine(t.id, l.id)} accessibilityLabel={`${l.name}: ${def.word}. Mark ${def.next.toLowerCase()}`} hitSlop={8}>
+                    {status}
+                  </Press>
+                ) : (
+                  status
+                )}
+              </View>
+              <IconButton label={`Remove ${l.name}`} size={36} tone={c.danger} bg={c['danger-soft']} icon={(p) => <Ban {...p} />} onPress={() => setVoiding(l)} />
             </View>
           )
         })}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <T v="numeric" tabular style={{ flex: 1, minWidth: 80 }}>{m(tabTotals(s, t).total)}</T>
-        {held ? <Button size="sm" label={`Fire course ${nextCourse}`} icon={(p) => <Flame {...p} />} onPress={() => { fireCourse(t.id); haptic.commit(); toast(`Course ${nextCourse} fired.`) }} /> : null}
-        {ready ? <Button size="sm" label="Mark served" icon={(p) => <Check {...p} />} onPress={() => { serveAllReady(t.id); haptic.commit(); toast('Ready dishes marked served.') }} accessibilityLabel={`Serve all ready dishes for ${title}`} /> : null}
+        <T v="numeric" tabular style={{ flex: 1, minWidth: 80 }}>{m(tabTotals({ settings }, t).total)}</T>
+        {t.paidAhead ? <Button size="sm" variant="primary" label="Hand over" icon={(p) => <Check {...p} />} onPress={() => { handOver(t.id); toast(`Order #${t.no} handed over.`) }} /> : null}
+        {held ? <Button size="sm" label="Cook next" icon={(p) => <Flame {...p} />} onPress={() => { fireCourse(t.id); toast(`Round ${nextCourse} sent to the kitchen.`) }} /> : null}
+        {ready ? <Button size="sm" label="Mark served" icon={(p) => <Check {...p} />} onPress={() => { serveAllReady(t.id); toast('Ready dishes marked served.') }} accessibilityLabel={`Serve all ready dishes for ${title}`} /> : null}
         <Button size="sm" variant="ghost" label="Open bill" onPress={() => router.push(`/admin/bill/${t.id}` as Href)} accessibilityLabel={`Open bill for ${title}`} />
       </View>
       <ConfirmSheet
         open={!!voiding}
         onClose={() => setVoiding(null)}
-        title={voiding ? `Void ${voiding.qty} × ${voiding.name}?` : ''}
-        body={needsOk ? 'Cooking has started, so the owner approves this void. The item stays on the bill until then.' : 'The item comes off the bill. The kitchen sees the cancellation.'}
-        confirm={needsOk ? 'Ask to void' : 'Void item'}
+        title={voiding ? `Remove ${voiding.qty} × ${voiding.name}?` : ''}
+        body={needsOk ? 'Cooking has started, so the owner has to OK this. The item stays on the bill until then.' : 'The item comes off the bill. The kitchen sees the cancellation.'}
+        confirm={needsOk ? 'Ask the owner' : 'Remove item'}
         keepLabel="Keep item"
         note="Logged with your name and reason."
         danger
@@ -96,4 +102,4 @@ export function OrderCard({ t }: { t: Tab }) {
       />
     </Card>
   )
-}
+})

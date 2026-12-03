@@ -2,16 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type PointerEvent as RPointerEvent } from 'react'
 import Link from 'next/link'
-import QRCode from 'qrcode'
-import { Users, Plus, Minus, QrCode, Settings2, RefreshCw, Droplets, HandPlatter, Receipt, Check, ArrowRightLeft, Trash2, Printer, Clock, Move, RotateCw, Armchair, UtensilsCrossed, Soup, Wallet, Sparkles, CalendarClock } from 'lucide-react'
-import { useStore, money, tabTotals, openTable, closeEmptyTable, markClean, holdTable, releaseTable, newCode, ackRequest, requestBill, moveTab, upsertTable, deleteTable, upsertArea, placeTable } from '@resto/core'
+import { Users, Plus, Minus, QrCode, Settings2, RefreshCw, GlassWater, ConciergeBell, Receipt, Check, ArrowRightLeft, Trash2, Printer, Clock, Move, RotateCw, Armchair, UtensilsCrossed, Soup, Wallet, Sparkles, CalendarClock, TriangleAlert } from 'lucide-react'
+import { useStore, money, tabTotals, heldFor, closeEmptyTable, markClean, holdTable, releaseTable, newCode, ackRequest, requestBill, moveTab, upsertTable, deleteTable, upsertArea, placeTable, tableAllergy } from '@resto/core'
 import { mins, since } from '@resto/core'
 import { PageHead, Card, Button, Empty, Dialog, Field, Tabs, toast } from '@/components/ui'
 import { stateWord, stateColor, useTick } from '@/components/bits'
 import type { DiningTable, TableShape } from '@resto/core'
 import { newId } from '@resto/domain'
+import { seatHeld, walkIn } from '@/lib/floor'
 
-const REQ = { water: { icon: <Droplets />, word: 'Water' }, waiter: { icon: <HandPlatter />, word: 'Waiter' }, bill: { icon: <Receipt />, word: 'Bill' } }
+const REQ = { water: { icon: <GlassWater />, word: 'Water' }, waiter: { icon: <ConciergeBell />, word: 'Waiter' }, bill: { icon: <Receipt />, word: 'Bill' } }
 const W = 960
 const STATE_ICON: Record<DiningTable['state'], typeof Users> = { free: Armchair, reserved: CalendarClock, seated: Users, ordered: UtensilsCrossed, served: Soup, bill_requested: Receipt, paid: Wallet, cleaning: Sparkles }
 
@@ -309,6 +309,13 @@ function Plan({ areaId, name, sel, onSelect, arrange }: { areaId: string; name: 
               <text className="fp-label" y={live || t.state === 'reserved' ? -2 : 5} textAnchor="middle">{t.label}</text>
               {live && t.seatedAt && <text className="fp-sub" y={13} textAnchor="middle">{mins(t.seatedAt)}</text>}
               {t.state === 'reserved' && <text className="fp-sub" y={13} textAnchor="middle">held</text>}
+              {tableAllergy(s, t.id) && (
+                <g className="fp-flag fp-allergy" transform={`translate(${-Math.min(g.w, g.h) / 2 * 0.7 - 6} ${-Math.min(g.w, g.h) / 2 * 0.7 - 6})`}>
+                  <title>{tableAllergy(s, t.id)}</title>
+                  <circle r={9} />
+                  <text y={3.5} textAnchor="middle">A</text>
+                </g>
+              )}
               {req && (
                 <g className="fp-flag" transform={`translate(${Math.min(g.w, g.h) / 2 * 0.7 + 6} ${-Math.min(g.w, g.h) / 2 * 0.7 - 6})`}>
                   <circle r={9} />
@@ -359,6 +366,7 @@ function Tip({ t, seat }: { t: DiningTable; seat: number | null }) {
         {totals && t.state !== 'seated' && (<><dt>Running</dt><dd>{money(s, totals.total)} · {totals.items} items</dd></>)}
         {live && t.server && (<><dt>Server</dt><dd>{t.server}</dd></>)}
         {t.state === 'reserved' && (<><dt>Held for</dt><dd>{t.reservedFor}</dd></>)}
+        {tableAllergy(s, t.id) && (<><dt>Allergy</dt><dd className="a-danger">{tableAllergy(s, t.id)!.replace('Allergy: ', '')}</dd></>)}
         {t.request && (<><dt>Asks for</dt><dd>{REQ[t.request.kind].word} · {since(t.request.at)}{t.request.acked ? ' · on it' : ''}</dd></>)}
       </dl>
     </div>
@@ -389,6 +397,13 @@ function Detail({ t, onMove }: { t: DiningTable; onMove: (id: string) => void })
         <Chip state={t.state} live={live} />
       </div>
       <Seating t={t} />
+
+      {tableAllergy(s, t.id) && (
+        <div className="a-banner" style={{ background: 'var(--danger-soft)', boxShadow: 'none' }}>
+          <TriangleAlert />
+          <span>{tableAllergy(s, t.id)}. The kitchen sees it on every ticket.</span>
+        </div>
+      )}
 
       {t.request && (
         <div className="a-banner" style={{ background: 'color-mix(in oklab, var(--pop-sky) 14%, transparent)', boxShadow: 'none' }}>
@@ -424,7 +439,7 @@ function Detail({ t, onMove }: { t: DiningTable; onMove: (id: string) => void })
             </div>
             {guests > t.seats && <p className="a-help">More guests than seats. Add chairs or merge a table.</p>}
           </div>
-          <Button variant="primary" block onClick={() => { openTable(t.id, guests); toast(`Table ${t.label} opened for ${guests}.`) }}>
+          <Button variant="primary" block onClick={() => walkIn(t.id, guests)}>
             Open table for {guests}
           </Button>
           {!hold ? (
@@ -443,9 +458,11 @@ function Detail({ t, onMove }: { t: DiningTable; onMove: (id: string) => void })
       {t.state === 'reserved' && (
         <div className="a-stack">
           <p className="a-muted">Held for {t.reservedFor}.</p>
-          <Button variant="primary" block onClick={() => { openTable(t.id, Math.min(t.seats, 4)); toast(`Table ${t.label} seated.`) }}>
-            Seat the booking
-          </Button>
+          {heldFor(s, t) ? (
+            <Button variant="primary" block onClick={() => seatHeld(s, t)}>
+              Seat {heldFor(s, t)!.name}, {heldFor(s, t)!.party}
+            </Button>
+          ) : null}
           <Button variant="ghost" block onClick={() => releaseTable(t.id)}>
             Release the hold
           </Button>
@@ -676,7 +693,7 @@ function ManageTables({ open, onClose }: { open: boolean; onClose: () => void })
                       <td><Chip state={t.state} /></td>
                       <td className="is-actions">
                         <Button size="xs" variant="ghost" onClick={() => setEdit({ id: t.id, label: t.label, areaId: t.areaId, seats: String(t.seats), shape: t.shape })}>Edit</Button>
-                        <Button size="xs" variant="ghost" icon={<Trash2 />} aria-label={`Remove Table ${t.label}`} disabled={t.state !== 'free'} onClick={() => { deleteTable(t.id); toast(`Table ${t.label} removed.`) }} />
+                        <Button size="xs" variant="ghost" icon={<Trash2 />} aria-label={`Remove Table ${t.label}`} disabled={t.state !== 'free'} onClick={() => { deleteTable(t.id); toast(`Table ${t.label} removed.`, { action: 'Undo', onAction: () => { upsertTable({ ...t }); placeTable(t.id, t.x, t.y, t.rot) } }) }} />
                       </td>
                     </tr>
                   ))}
@@ -697,7 +714,10 @@ function QrSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const key = useMemo(() => s.tables.map((t) => t.id).join(), [s.tables])
   useEffect(() => {
     if (!open) return
-    Promise.all(s.tables.map(async (t) => [t.id, await QRCode.toDataURL(link(t.id), { margin: 1, width: 280, color: { dark: '#1b1a17', light: '#ffffff' } })] as const)).then((x) => setUrls(Object.fromEntries(x)))
+    import('qrcode')
+      .then(({ default: QRCode }) => Promise.all(s.tables.map(async (t) => [t.id, await QRCode.toDataURL(link(t.id), { margin: 1, width: 280, color: { dark: '#1b1a17', light: '#ffffff' } })] as const)))
+      .then((x) => setUrls(Object.fromEntries(x)))
+      .catch(() => toast('Could not make the QR codes. Try again.', { tone: 'danger' }))
   }, [open, key])
   const print = () => {
     const w = window.open('', '_blank', 'width=900,height=700')

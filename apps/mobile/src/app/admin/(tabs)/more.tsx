@@ -1,58 +1,76 @@
+import { useState } from 'react'
 import { View } from 'react-native'
 import { router, type Href } from 'expo-router'
-import { ArrowUpRight, Bell, CalendarDays, ChartColumn, HandCoins, Landmark, Lock, Package, ScrollText, Settings, ShieldCheck, Star, Truck, UtensilsCrossed, Users, Wallet } from 'lucide-react-native'
-import { dueStatus, lowStock, paidOf, useStore, type State } from '@resto/core'
+import { BanknoteArrowDown, BanknoteArrowUp, Boxes, CalendarDays, ChartNoAxesCombined, CookingPot, Gem, History, Landmark, Lock, MessageCircleHeart, Moon, PartyPopper, Settings, ShieldCheck, Sun, TicketPercent, Truck, UsersRound, Wallet } from '@/components/icons'
+import { dueStatus, lowStock, paidOf, roleLabel, useStore, type State } from '@resto/core'
 import { radius } from '@resto/tokens'
 import { useTheme } from '@/theme'
-import { ListCard, Row, Screen, Section, T } from '@/components'
+import { Avatar, ListCard, Row, Screen, Section, Switch, T } from '@/components'
+import { AccountSheet } from '@/components/account'
 import { AdminActions } from '@/components/admin'
 import { useMe } from '@/lib/session'
-
 type Icon = typeof Wallet
 type Item = { href: string; label: string; icon: Icon; owner?: boolean; danger?: boolean; count?: (s: State) => number }
 
 const GROUPS: { label: string; items: Item[] }[] = [
-  { label: 'Overview', items: [{ href: '/admin/approvals', label: 'Approvals', icon: ShieldCheck, count: (s) => s.approvals.filter((a) => a.status === 'pending').length }] },
-  { label: 'Service', items: [{ href: '/admin/bookings', label: 'Bookings', icon: CalendarDays }] },
+  {
+    label: 'Service',
+    items: [
+      { href: '/admin/approvals', label: 'Approvals', icon: ShieldCheck, count: (s) => s.approvals.filter((a) => a.status === 'pending').length },
+      { href: '/admin/bookings', label: 'Bookings', icon: CalendarDays },
+    ],
+  },
   {
     label: 'Money',
     items: [
       { href: '/admin/cash', label: 'Cash shift', icon: Wallet },
-      { href: '/admin/clearance', label: 'Clearance', icon: Landmark },
-      { href: '/admin/payables', label: 'To pay', icon: ArrowUpRight, danger: true, count: (s) => s.payables.filter((p) => dueStatus(p.amount, paidOf(p), p.dueAt) === 'overdue').length },
-      { href: '/admin/receivables', label: 'To collect', icon: HandCoins },
+      { href: '/admin/clearance', label: 'Close the day', icon: Landmark },
+      { href: '/admin/payables', label: 'To pay', icon: BanknoteArrowUp, danger: true, count: (s) => s.payables.filter((p) => dueStatus(p.amount, paidOf(p), p.dueAt) === 'overdue').length },
+      { href: '/admin/receivables', label: 'To collect', icon: BanknoteArrowDown },
     ],
   },
   {
-    label: 'Kitchen & stock',
+    label: 'Kitchen and stock',
     items: [
-      { href: '/admin/menu', label: 'Menu', icon: UtensilsCrossed },
-      { href: '/admin/stock', label: 'Stock', icon: Package, danger: true, count: (s) => lowStock(s).length },
+      { href: '/admin/menu', label: 'Menu', icon: CookingPot },
+      { href: '/admin/stock', label: 'Stock', icon: Boxes, danger: true, count: (s) => lowStock(s).length },
       { href: '/admin/purchasing', label: 'Purchasing', icon: Truck },
     ],
   },
   {
-    label: 'Insights',
+    label: 'Guests',
     items: [
-      { href: '/admin/reports', label: 'Reports', icon: ChartColumn },
-      { href: '/admin/guests', label: 'Guests', icon: Star },
+      { href: '/admin/reports', label: 'Reports', icon: ChartNoAxesCombined },
+      { href: '/admin/guests', label: 'Guests and reviews', icon: MessageCircleHeart },
+      { href: '/admin/loyalty', label: 'Loyalty', icon: Gem, owner: true },
+      { href: '/admin/campaigns', label: 'Campaigns', icon: TicketPercent },
+      { href: '/admin/events', label: 'Events', icon: PartyPopper },
     ],
   },
   {
     label: 'Admin',
     items: [
-      { href: '/admin/people', label: 'People', icon: Users, owner: true },
-      { href: '/admin/audit', label: 'Audit log', icon: ScrollText },
+      { href: '/admin/people', label: 'People', icon: UsersRound, owner: true },
+      { href: '/admin/audit', label: 'Audit log', icon: History },
       { href: '/admin/settings', label: 'Settings', icon: Settings, owner: true },
     ],
   },
 ]
 
+function Glyph({ icon: I }: { icon: Icon }) {
+  const { c } = useTheme()
+  return (
+    <View style={{ width: 28, alignItems: 'center' }}>
+      <I size={22} color={c.ink} strokeWidth={1.75} />
+    </View>
+  )
+}
+
 function Count({ n, danger }: { n: number; danger?: boolean }) {
   const { c } = useTheme()
   if (n <= 0) return null
   return (
-    <View style={{ minWidth: 24, height: 24, paddingHorizontal: 8, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? c['danger-soft'] : c.accent }}>
+    <View style={{ minWidth: 26, height: 26, paddingHorizontal: 8, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? c['danger-soft'] : c.accent }}>
       <T v="caption" tabular color={danger ? c.danger : c['on-accent']}>{n}</T>
     </View>
   )
@@ -60,23 +78,44 @@ function Count({ n, danger }: { n: number; danger?: boolean }) {
 
 export default function More() {
   const s = useStore()
-  const { owner } = useMe()
-  const { c } = useTheme()
-  const unread = s.notices.filter((n) => !n.read).length
+  const { owner, person } = useMe()
+  const { c, name, setName } = useTheme()
+  const [account, setAccount] = useState(false)
   const go = (href: string) => router.push(href as Href)
   return (
     <Screen title="More" actions={<AdminActions />}>
+      {person ? (
+        <ListCard>
+          <Row
+            left={<Avatar name={person.name} size={44} />}
+            title={<T v="title">{person.name}</T>}
+            sub={person.roles.map(roleLabel).join(', ')}
+            minHeight={72}
+            last
+            onPress={() => setAccount(true)}
+            accessibilityLabel={`Account, ${person.name}`}
+          />
+        </ListCard>
+      ) : null}
+      <ListCard>
+        <Row
+          left={<Glyph icon={name === 'evening' ? Moon : Sun} />}
+          title="Dark mode"
+          chevron={false}
+          last
+          right={<Switch label="Dark mode" value={name === 'evening'} onChange={(on) => setName(on ? 'evening' : 'daylight')} />}
+        />
+      </ListCard>
       {GROUPS.map((g) => (
         <Section key={g.label} title={g.label}>
           <ListCard>
             {g.items.map((it, i) => {
               const n = it.count?.(s) ?? 0
-              const Icon = it.icon
               return (
                 <Row
                   key={it.href}
                   title={it.label}
-                  left={<Icon size={20} color={c['ink-muted']} />}
+                  left={<Glyph icon={it.icon} />}
                   right={
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       {it.owner && !owner ? <Lock size={14} color={c['ink-faint']} /> : null}
@@ -92,9 +131,7 @@ export default function More() {
           </ListCard>
         </Section>
       ))}
-      <ListCard>
-        <Row title="Notifications" left={<Bell size={20} color={c['ink-muted']} />} right={<Count n={unread} />} accessibilityLabel={`Notifications, ${unread} unread`} last onPress={() => go('/admin/notices')} />
-      </ListCard>
+      <AccountSheet open={account} onClose={() => setAccount(false)} />
     </Screen>
   )
 }

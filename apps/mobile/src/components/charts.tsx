@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { View, type LayoutChangeEvent } from 'react-native'
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg'
+import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg'
 import Animated, { useAnimatedProps, useReducedMotion, useSharedValue, withTiming, Easing } from 'react-native-reanimated'
 import { GestureDetector, usePanGesture, useTapGesture, useSimultaneousGestures } from 'react-native-gesture-handler'
 import { scheduleOnRN } from 'react-native-worklets'
@@ -25,7 +25,7 @@ const niceStep = (v: number) => {
 
 export function useMixColors() {
   const { c } = useTheme()
-  return [c.accent, c['pop-sky'], c['pop-mint'], c['pop-butter'], c['pop-lilac'], c['chart-2']]
+  return [c.accent, c['pop-sky'], c['pop-mint'], c['pop-butter'], c['pop-rose'], c['chart-2']]
 }
 
 export function AreaChart({ data, prev, labels = [], height = 220, format, axis = compactMoney, label, curLabel = 'This period', prevLabel = 'Period before' }: { data: number[]; prev?: number[]; labels?: string[]; height?: number; format: (n: number) => string; axis?: (n: number) => string; label: string; curLabel?: string; prevLabel?: string }) {
@@ -83,13 +83,6 @@ export function AreaChart({ data, prev, labels = [], height = 220, format, axis 
         <GestureDetector gesture={g}>
           <View>
             <Svg width={W} height={height}>
-              <Defs>
-                <LinearGradient id="area" x1="0" x2="0" y1="0" y2="1">
-                  <Stop offset="0" stopColor={c['pop-sky']} stopOpacity={0.28} />
-                  <Stop offset="0.7" stopColor={c['pop-sky']} stopOpacity={0.06} />
-                  <Stop offset="1" stopColor={c['pop-sky']} stopOpacity={0} />
-                </LinearGradient>
-              </Defs>
               {ticks.map((t) => (
                 <Line key={`g${t}`} x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke={c['line-strong']} strokeOpacity={0.55} strokeDasharray={t === 0 ? undefined : '3 5'} />
               ))}
@@ -99,7 +92,7 @@ export function AreaChart({ data, prev, labels = [], height = 220, format, axis 
                 </SvgText>
               ))}
               {prev && <Path d={path(prev)} fill="none" stroke={c['pop-mint']} strokeWidth={1.5} strokeDasharray="4 5" strokeOpacity={0.75} />}
-              <Path d={`${path(data)}L${x(n - 1)},${y(0)}L${x(0)},${y(0)}Z`} fill="url(#area)" />
+              <Path d={`${path(data)}L${x(n - 1)},${y(0)}L${x(0)},${y(0)}Z`} fill={c['pop-sky']} fillOpacity={0.14} />
               <Path d={path(data)} fill="none" stroke={c['pop-sky']} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
               {hover !== null && <Line x1={tx} x2={tx} y1={padT} y2={padT + PH} stroke={c['ink-muted']} />}
               {hover !== null && prev && <Circle cx={tx} cy={y(prev[i] ?? 0)} r={3.5} fill={c['pop-mint']} stroke={c.surface} strokeWidth={2} />}
@@ -209,7 +202,7 @@ export function HBars({ data, format, chunks = 24 }: { data: { label: string; va
   const { c } = useTheme()
   const max = Math.max(1, ...data.map((d) => d.value))
   return (
-    <View style={{ gap: 18 }}>
+    <View style={{ gap: 16 }}>
       {data.map((d, i) => {
         const on = Math.max(1, Math.round((d.value / max) * chunks))
         return (
@@ -221,7 +214,7 @@ export function HBars({ data, format, chunks = 24 }: { data: { label: string; va
               </T>
               <T v="bodySM" tabular>{format(d.value)}</T>
             </View>
-            <View style={{ flexDirection: 'row', gap: 3, height: 14 }}>
+            <View style={{ flexDirection: 'row', gap: 4, height: 14 }}>
               {Array.from({ length: chunks }, (_, k) => <View key={k} style={{ flex: 1, borderRadius: 2, backgroundColor: k < on ? (i === 0 ? c.accent : c['chart-2']) : c['surface-3'] }} />)}
             </View>
           </View>
@@ -232,7 +225,6 @@ export function HBars({ data, format, chunks = 24 }: { data: { label: string; va
 }
 
 export function Mix({ data, format }: { data: { label: string; value: number; color?: string }[]; format: (n: number) => string }) {
-  const { c } = useTheme()
   const palette = useMixColors()
   const total = Math.max(1, data.reduce((a, d) => a + d.value, 0))
   const color = (i: number) => data[i]?.color ?? palette[i % palette.length]!
@@ -271,7 +263,7 @@ export function Heatmap({ rows, cols, values, format, label }: { rows: string[];
   return (
     <View style={{ gap: 4 }} accessible accessibilityRole="image" accessibilityLabel={`${label}. Busiest is ${rows[pr]} at ${cols[pc]}, ${format(values[pr]?.[pc] ?? 0)}.`}>
       {rows.map((r, i) => (
-        <View key={r} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+        <View key={r} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <T v="caption" c="ink-faint" style={{ width: 32, fontSize: size.xs }}>{r}</T>
           {cols.map((col, j) => {
             const v = values[i]?.[j] ?? 0
@@ -280,7 +272,7 @@ export function Heatmap({ rows, cols, values, format, label }: { rows: string[];
           })}
         </View>
       ))}
-      <View style={{ flexDirection: 'row', gap: 3, paddingLeft: 35 }}>
+      <View style={{ flexDirection: 'row', gap: 4, paddingLeft: 35 }}>
         {cols.map((col, j) => <T key={col} v="caption" c="ink-faint" align="center" style={{ flex: 1, fontSize: size.micro }} numberOfLines={1}>{j % 3 === 0 ? col : ''}</T>)}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }}>

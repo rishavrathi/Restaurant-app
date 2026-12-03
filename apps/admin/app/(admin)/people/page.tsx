@@ -36,7 +36,7 @@ export default function People() {
           </Button>
         }
       />
-      <div className="a-grid" style={{ alignItems: 'start' }}>
+      <div className="a-grid">
         <div className="a-span-8">
           <div className="a-card is-flush">
             <div className="a-table-wrap">
@@ -231,7 +231,7 @@ function RolesDialog({ p, onClose }: { p: Person | null; onClose: () => void }) 
       onSubmit={() => {
         if (!p) return
         setRoles(p.id, roles)
-        toast(`Roles for ${p.name} updated. They get an email.`)
+        toast(`Roles for ${p.name} updated.`)
         onClose()
       }}
       footer={

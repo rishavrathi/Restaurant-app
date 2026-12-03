@@ -5,9 +5,17 @@
   "scripts": {
     "db:generate": "pnpm -F @resto/db generate",
     "db:migrate": "pnpm -F @resto/db migrate",
-    "db:studio": "pnpm -F @resto/db studio"
+    "db:studio": "pnpm -F @resto/db studio",
+    "build:api": "node scripts/build-api.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@resto/core": "workspace:*",
+    "@resto/domain": "workspace:*",
+    "@vercel/functions": "^3.12.0"
   }
 }

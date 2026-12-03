@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ChevronUp, ShoppingBag, Trash2 } from 'lucide-react-native'
+import { ChevronUp, ShoppingBag, Trash2 } from '@/components/icons'
 import { computeBill } from '@resto/domain'
 import { channelLabel, placeOrder, useStore } from '@resto/core'
 import type { Channel, MenuItem } from '@resto/core'
-import { Button, Chip, Diet, Empty, Field, IconButton, Input, Press, Screen, SearchInput, Segmented, Select, Sheet, Spice, Stepper, T, toast } from '@/components'
+import { Button, Chip, Diet, Empty, IconButton, Input, Press, Rail, Screen, SearchInput, Segmented, Select, Sheet, Spice, Stepper, T, toast } from '@/components'
 import { useTheme } from '@/theme'
-import { haptic } from '@/lib/hooks'
 import { useMoney } from '@/lib/money'
 import { ItemSheet, type Picked } from '@/views/admin/orders/item-sheet'
 
@@ -30,7 +29,7 @@ export default function OrderNew() {
 
   const items = useMemo(() => s.menu.filter((x) => (cat === 'all' || x.categoryId === cat) && x.name.toLowerCase().includes(q.toLowerCase())), [s.menu, cat, q])
   const tables = s.tables.filter((t) => ['free', 'seated', 'ordered', 'served', 'bill_requested'].includes(t.state))
-  const totals = computeBill(cart.map((l) => ({ unitPrice: l.price, qty: l.qty })), { serviceChargeBps: channel === 'dine_in' ? s.settings.serviceChargeBps : 0, taxBps: 0, taxOnServiceCharge: false, roundTo: s.settings.roundTo })
+  const totals = computeBill(cart.map((l) => ({ unitPrice: l.price, qty: l.qty })), { serviceChargeBps: channel === 'dine_in' ? s.settings.serviceChargeBps : 0, taxBps: s.settings.taxBps, taxOnServiceCharge: false, roundTo: s.settings.roundTo })
   const count = cart.reduce((a, l) => a + l.qty, 0)
   const valid = cart.length > 0 && (channel !== 'dine_in' || !!tableId)
 
@@ -53,7 +52,6 @@ export default function OrderNew() {
       guests: channel === 'dine_in' ? guests : undefined,
       lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty, mods: l.mods, extra: l.extra, note: l.note, course: l.course })),
     })
-    haptic.success()
     toast(`Order #${no} sent to the kitchen.`)
     router.back()
   }
@@ -62,7 +60,7 @@ export default function OrderNew() {
     <Screen
       back="Orders"
       title="New order"
-      sub="Pick the channel, add dishes, then send it to the kitchen. Later courses wait until you fire them."
+      sub="Pick the channel, add dishes, then send it to the kitchen. Later courses wait until you send them."
       footer={
         <Press onPress={() => setCartOpen(true)} accessibilityLabel={`Open order, ${count} items, ${m(totals.total)}`} style={{ minHeight: 56, borderRadius: 28, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c['surface-2'], borderWidth: 1, borderColor: c.line }}>
           <ShoppingBag size={20} color={c.ink} />
@@ -85,10 +83,10 @@ export default function OrderNew() {
         <Input value={name} onChangeText={setName} placeholder={channel === 'phone' ? 'Caller name' : 'Guest name (optional)'} accessibilityLabel="Guest name" />
       )}
       <SearchInput value={q} onChange={setQ} placeholder="Search the menu" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 16 }} accessibilityLabel="Category">
+      <Rail bleed label="Category">
         <Chip label="All" selected={cat === 'all'} onPress={() => setCat('all')} />
         {[...s.categories].sort((a, b) => a.order - b.order).map((x) => <Chip key={x.id} label={x.name} selected={cat === x.id} onPress={() => setCat(x.id)} />)}
-      </ScrollView>
+      </Rail>
       <View>
         {items.map((x, i) => (
           <Press key={x.id} disabled={!x.available} scale={0.99} onPress={() => setPick(x)} accessibilityLabel={`Add ${x.name}, ${m(x.price)}${x.available ? '' : ', unavailable'}`} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: i === items.length - 1 ? 0 : 1, borderBottomColor: c.line, opacity: x.available ? 1 : 0.45 }}>

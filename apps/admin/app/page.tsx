@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, Check, Heart, Minus } from 'lucide-react'
 import { Pattern } from '@/components/pattern'
 import { BrandMark } from '@/components/brand'
-import { ART } from '@resto/core'
+import { ART } from '@resto/core/art'
 
 const NAV = [
   { href: '#service', label: 'Service' },
@@ -54,7 +54,7 @@ const GALLERY = [
   { shot: 'orders', title: 'Orders', body: 'Open tickets by table and channel.' },
   { shot: 'bills', title: 'Bills', body: 'Who added what, and how it was paid.' },
   { shot: 'payables', title: 'To pay', body: 'Rent, utilities and salaries with due dates.' },
-  { shot: 'reports', title: 'Reports', body: 'Sales, best sellers and busy hours.' },
+  { shot: 'reports', title: 'Reports', body: 'Sales, best sellers and profit.' },
 ]
 
 const DAY = [

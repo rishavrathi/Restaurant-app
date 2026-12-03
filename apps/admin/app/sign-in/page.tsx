@@ -51,6 +51,10 @@ export default function SignIn() {
     const data = res ? await res.json().catch(() => ({})) : {}
     if (!res?.ok || data.email !== email.trim().toLowerCase()) {
       setBusy(false)
+      if (res) {
+        setCode(['', '', '', '', '', ''])
+        cells.current[0]?.focus()
+      }
       return setError(res ? (data.error ?? 'Could not check the code. Try again.') : 'No connection. Check your internet and try again.')
     }
     const r = await startSession(data.session, 'admin')
